@@ -4405,7 +4405,7 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
     return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">Access denied.</div>;
   }
 
-  const members = people.filter((person) => person.source === "member");
+  const members = people.filter((person) => person.source === "member" || person.source === "consultant");
   const invitations = people.filter((person) => person.source === "invite");
   const activeDepartments = departments.filter((department) => department.isActive !== false);
 

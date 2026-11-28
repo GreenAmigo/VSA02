@@ -62,6 +62,21 @@ describe("ConsultantHomeHeader", () => {
       expect(useMutationMock).toHaveBeenCalledWith(api.admin.updateWorkspacePersonName);
     });
 
+    test("People shows the Consultant as a read-only Consultant in Consultancy", () => {
+      useQueryMock.mockImplementationOnce(() => [
+        { id: "consultant:user_1", userId: "user_1", name: "Frazer Maxwell", email: "frazer@example.com", role: "vs-consultant", departmentId: null, departmentName: "Consultancy", status: "active", source: "consultant" },
+      ]);
+      useQueryMock.mockImplementationOnce(() => []);
+      const html = renderToStaticMarkup(<ConsultantWorkspacePeoplePage companyId="company-1" />);
+      expect(html).toContain("Frazer Maxwell");
+      expect(html).toContain("Consultant");
+      expect(html).toContain("Department: Consultancy");
+      expect(html).not.toContain("No workspace members yet.");
+      expect(html).not.toContain("Edit name");
+      expect(html).not.toContain("Deactivate");
+      expect(html).not.toContain("Save department");
+    });
+
     test("vendor contacts offers the same name editor", () => {
       useQueryMock.mockImplementationOnce(() => [{ vendorId: "vendor-1", name: "Vendor" }]);
       useQueryMock.mockImplementationOnce(() => [
