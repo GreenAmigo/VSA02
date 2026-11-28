@@ -7,6 +7,7 @@ import { getScorerDisplayNames, getWorkspacePersonName, resolveScorerDisplayName
 
 const companyAdminRole = "company-admin" as const;
 const consultantRole = "vs-consultant" as const;
+const CONSULTANT_DEPARTMENT_NAME = "Consultancy";
 
 function slugify(value: string): string {
   return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "company";
@@ -324,7 +325,10 @@ export const createCompany = mutation({
   handler: async (ctx, args) => {
     const identity = await assertConsultantAccess(ctx);
 
-    const canonicalUserId = identity.subject ?? identity.tokenIdentifier ?? "system";
+    // Record the creator by the same user ID their Consultant record uses, so the
+    // People list can show them as this workspace's Consultant.
+    const creatorConsultant = await getActiveConsultantRow(ctx, getIdentityUserIds(identity));
+    const canonicalUserId = creatorConsultant?.userId ?? identity.subject ?? identity.tokenIdentifier ?? "system";
     const workspaceName = args.name.trim();
     const now = Date.now();
     const companyId = await ctx.db.insert("companies", {
@@ -337,7 +341,7 @@ export const createCompany = mutation({
       isTestData: false,
     });
 
-    const defaultDepartmentId = await ctx.db.insert("workspaceDepartments", {
+    await ctx.db.insert("workspaceDepartments", {
       companyId,
       name: "General",
       createdByUserId: canonicalUserId,
@@ -346,28 +350,9 @@ export const createCompany = mutation({
       isTestData: false,
     });
 
-    await ctx.db.insert("companyMembers", {
-      companyId,
-      userId: canonicalUserId,
-      email: identity.email ?? undefined,
-      displayName: identity.name ?? "Admin",
-      role: companyAdminRole,
-      departmentId: defaultDepartmentId,
-      isActive: true,
-      createdAt: now,
-      isTestData: false,
-    });
-
-    await ctx.db.insert("departmentMembers", {
-      companyId,
-      departmentId: defaultDepartmentId,
-      userId: canonicalUserId,
-      email: identity.email ?? undefined,
-      displayName: identity.name ?? "Admin",
-      role: companyAdminRole,
-      createdAt: now,
-      isActive: true,
-    });
+    // The creating Consultant is NOT added as a company member: Consultants already
+    // have access to every workspace. The People list shows them as a read-only
+    // "Consultant" entry instead (see listWorkspacePeople).
 
     await recordActivity(ctx, {
       actorUserId: canonicalUserId,
@@ -1966,7 +1951,40 @@ export const listWorkspacePeople = query({
       }
     }
 
-    const memberEntries = Array.from(canonicalMembers.values()).map((member) => ({
+    // Consultants linked to this workspace (its creator, plus any Consultant who has an
+    // older auto-added membership row) are shown as one read-only "Consultant" entry each.
+    const company = await ctx.db.get(args.companyId);
+    const candidateConsultantIds = new Set<string>(
+      [company?.createdBy, ...members.map((member) => member.userId)].filter((value): value is string => Boolean(value)),
+    );
+    const consultantEntries: Array<{
+      id: string; userId: string; name: string; email: string; role: string;
+      departmentId: null; departmentName: string; status: "active"; source: "consultant";
+    }> = [];
+    for (const userId of candidateConsultantIds) {
+      const consultant = await ctx.db
+        .query("consultants")
+        .withIndex("by_user", (q) => q.eq("userId", userId))
+        .filter((q) => q.eq(q.field("isActive"), true))
+        .first();
+      if (!consultant) continue;
+      consultantEntries.push({
+        id: `consultant:${consultant.userId}`,
+        userId: consultant.userId,
+        name: consultant.displayName,
+        email: consultant.email ?? "",
+        role: consultantRole,
+        departmentId: null,
+        departmentName: CONSULTANT_DEPARTMENT_NAME,
+        status: "active",
+        source: "consultant",
+      });
+    }
+    const consultantUserIds = new Set(consultantEntries.map((entry) => entry.userId));
+
+    const memberEntries = Array.from(canonicalMembers.values())
+      .filter((member) => member.role === "vendor" || !consultantUserIds.has(member.userId))
+      .map((member) => ({
       id: member._id,
       userId: member.userId,
       name: member.displayName,
@@ -1983,7 +2001,7 @@ export const listWorkspacePeople = query({
       .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
       .collect();
 
-    const memberEmails = new Set(memberEntries.map((member) => member.email.trim().toLowerCase()).filter(Boolean));
+    const memberEmails = new Set([...memberEntries, ...consultantEntries].map((member) => member.email.trim().toLowerCase()).filter(Boolean));
     const inviteEntries = invites
       .filter((invite) => invite.status !== "active")
       .filter((invite) => !memberEmails.has(invite.email.trim().toLowerCase()))
@@ -1999,7 +2017,8 @@ export const listWorkspacePeople = query({
         source: "invite" as const,
       }));
 
-    return [...memberEntries, ...inviteEntries].sort((a, b) => a.name.localeCompare(b.name));
+    const sortedPeople = [...memberEntries, ...inviteEntries].sort((a, b) => a.name.localeCompare(b.name));
+    return [...consultantEntries, ...sortedPeople];
   },
 });
 
@@ -2662,16 +2681,29 @@ export const createProject = mutation({
       isTestData: false,
     });
 
-    await ctx.db.insert("projectMembers", {
-      companyId: args.companyId,
-      projectId,
-      userId: canonicalUserId,
-      role: companyAdminRole,
-      displayName: identity.name ?? "Admin",
-      isActive: true,
-      createdAt: Date.now(),
-      isTestData: false,
-    });
+    // Consultants already see every project, so they are not added as a member.
+    // A company admin who creates a project is added under their workspace name.
+    const creatorUserIds = getIdentityUserIds(identity);
+    const creatorConsultant = await getActiveConsultantRow(ctx, creatorUserIds);
+    if (!creatorConsultant) {
+      const creatorMembership = await ctx.db
+        .query("companyMembers")
+        .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
+        .filter((q: any) => q.or(...creatorUserIds.map((userId) => q.eq(q.field("userId"), userId))))
+        .filter((q: any) => q.eq(q.field("isActive"), true))
+        .filter((q: any) => q.eq(q.field("role"), companyAdminRole))
+        .first();
+      await ctx.db.insert("projectMembers", {
+        companyId: args.companyId,
+        projectId,
+        userId: creatorMembership?.userId ?? canonicalUserId,
+        role: companyAdminRole,
+        displayName: creatorMembership?.displayName ?? identity.name ?? "Company admin",
+        isActive: true,
+        createdAt: Date.now(),
+        isTestData: false,
+      });
+    }
 
     return {
       projectId,
@@ -3207,9 +3239,17 @@ export const listProjectMembers = query({
       .withIndex("by_company_project", (q) => q.eq("companyId", project.companyId).eq("projectId", args.projectId))
       .collect();
 
+    // Older projects may hold an auto-added "Admin" row for the creating Consultant; hide it.
+    const consultantMemberIds = new Set<string>();
+    for (const member of members) {
+      if (member.role === companyAdminRole && await getActiveConsultantRow(ctx, member.userId)) {
+        consultantMemberIds.add(member.userId);
+      }
+    }
+
     const displayNameByUserId = await getScorerDisplayNames(ctx, project);
     const visibleMembers = members
-      .filter((member) => member.role !== "vendor" && !isLegacyGeneratedUserId(member.userId))
+      .filter((member) => member.role !== "vendor" && !isLegacyGeneratedUserId(member.userId) && !consultantMemberIds.has(member.userId))
       .map((member) => member.role === "company-scorer" ? {
         ...member,
         displayName: resolveScorerDisplayName({ enteredByUserId: member.userId, enteredByDisplayName: member.displayName, displayNameByUserId }),

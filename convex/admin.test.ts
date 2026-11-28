@@ -329,8 +329,9 @@ describe("admin console actions", () => {
 
       expect(company.name).toBe("Acme Health");
       expect(project.companyId).toBe(company.companyId);
-      expect(members.some((member) => member.role === "company-admin")).toBe(true);
-      expect(projectMembers.some((member) => member.role === "company-admin")).toBe(true);
+      // The creating Consultant is not added as a company or project admin (they already see everything).
+      expect(members.some((member) => member.role === "company-admin")).toBe(false);
+      expect(projectMembers.some((member) => member.role === "company-admin")).toBe(false);
     });
   });
 
@@ -1661,5 +1662,38 @@ describe("admin console actions", () => {
       expect(companyAccess.some((item) => item._id === company.companyId)).toBe(true);
     });
   });
-});
 
+  test("the creating Consultant shows in People as a read-only Consultant in Consultancy, not as a company admin", async () => {
+    await withConsultantGrantEnvironment(async () => {
+      const t = convexTest({ schema, modules });
+      await grantConsultant(t, "creator-consultant", "frazer@consultant.example", "Frazer");
+      const consultant = t.withIdentity({ tokenIdentifier: "creator-consultant" });
+      const company = await consultant.mutation(api.admin.createCompany, { name: "Creator Workspace" });
+
+      const people = await consultant.query(api.admin.listWorkspacePeople, { companyId: company.companyId });
+      expect(people).toHaveLength(1);
+      expect(people[0]).toMatchObject({
+        name: "Frazer", email: "frazer@consultant.example", role: "vs-consultant",
+        departmentName: "Consultancy", source: "consultant", status: "active",
+      });
+
+      // No hidden company-admin membership is created for the Consultant.
+      const memberships = await t.run(async (ctx) => ctx.db.query("companyMembers")
+        .withIndex("by_company_user", (q) => q.eq("companyId", company.companyId).eq("userId", "creator-consultant"))
+        .collect());
+      expect(memberships).toHaveLength(0);
+
+      // An older auto-added "Admin" row for a Consultant is shown as the Consultant entry instead.
+      await t.run(async (ctx) => {
+        await ctx.db.insert("companyMembers", {
+          companyId: company.companyId, userId: "creator-consultant", displayName: "Admin",
+          role: "company-admin", isActive: true, createdAt: Date.now(), isTestData: false,
+        });
+      });
+      const after = await consultant.query(api.admin.listWorkspacePeople, { companyId: company.companyId });
+      expect(after).toHaveLength(1);
+      expect(after[0].role).toBe("vs-consultant");
+      expect(after.some((person: any) => person.name === "Admin")).toBe(false);
+    });
+  });
+});

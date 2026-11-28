@@ -97,6 +97,10 @@ function requirementCardClassName(type: "user-story" | "nfr") {
     : "border-emerald-500/25 bg-emerald-500/5";
 }
 
+export function workspacePersonRoleLabel(role: string) {
+  return role === "vs-consultant" ? "Consultant" : role;
+}
+
 export function priorityLabel(priority: 9 | 3 | 1 | 0) {
   if (priority === 9) {
     return "Must";
@@ -4632,14 +4636,14 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
                         }
                       />
                       <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-slate-300">
-                        {person.role}
+                        {workspacePersonRoleLabel(person.role)}
                       </span>
                     </div>
                   </div>
 
-                  <PersonNameEditor companyId={companyId} person={person} />
+                  {person.source === "consultant" ? null : <PersonNameEditor companyId={companyId} person={person} />}
 
-                  {person.status === "active" && person.userId && person.role !== "vendor" ? (
+                  {person.source !== "consultant" && person.status === "active" && person.userId && person.role !== "vendor" ? (
                     <div className="mt-3 flex flex-col gap-2 md:flex-row md:items-center">
                       <select
                         value={departmentDrafts[person.id] ?? person.departmentId ?? ""}
@@ -4662,7 +4666,7 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
                     </div>
                   ) : null}
 
-                  {person.status === "active" && person.userId ? (
+                  {person.source !== "consultant" && person.status === "active" && person.userId ? (
                     <div className="mt-3 flex justify-end">
                       <button
                         type="button"
@@ -4719,7 +4723,7 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
                         }
                       />
                       <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-slate-300">
-                        {person.role}
+                        {workspacePersonRoleLabel(person.role)}
                       </span>
                     </div>
                   </div>
