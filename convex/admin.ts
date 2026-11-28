@@ -287,7 +287,7 @@ async function assertProjectAccess(ctx: any, projectId: string, companyId: strin
   }
 
   const userIds = getIdentityUserIds(identity);
-  const companyMatches: Array<{ userId: string }> = await ctx.db
+  const companyMatches: Array<{ userId: string; role?: string }> = await ctx.db
     .query("companyMembers")
     .filter((q: any) => q.eq(q.field("companyId"), companyId))
     .filter((q: any) => q.or(
@@ -296,6 +296,12 @@ async function assertProjectAccess(ctx: any, projectId: string, companyId: strin
     ))
     .filter((q: any) => q.eq(q.field("isActive"), true))
     .collect();
+
+  // An active company admin can manage every project in their own company,
+  // including projects created by someone else (for example the Consultant).
+  if (companyMatches.some((match: { role?: string }) => match.role === companyAdminRole)) {
+    return project;
+  }
 
   const candidateUserIds = new Set([...userIds, ...companyMatches.map((member: { userId: string }) => member.userId)]);
   const member = await ctx.db

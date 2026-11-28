@@ -1696,4 +1696,36 @@ describe("admin console actions", () => {
       expect(after.some((person: any) => person.name === "Admin")).toBe(false);
     });
   });
+
+  test("a company admin can add a scorer to a project the Consultant created, but another company's admin cannot", async () => {
+    await withConsultantGrantEnvironment(async () => {
+      const t = convexTest({ schema, modules });
+      await grantConsultant(t, "live-consultant", "frazer@consultant.example", "Frazer");
+      const consultant = t.withIdentity({ tokenIdentifier: "live-consultant" });
+      const company = await consultant.mutation(api.admin.createCompany, { name: "Live Test Workspace" });
+      const other = await consultant.mutation(api.admin.createCompany, { name: "Other Workspace" });
+      const project = await consultant.mutation(api.admin.createProject, { companyId: company.companyId, name: "Consultant Project" });
+      const departmentId = await getFirstDepartmentId(consultant, company.companyId);
+      const otherDepartmentId = await getFirstDepartmentId(consultant, other.companyId);
+
+      await consultant.mutation(api.admin.inviteWorkspacePerson, { companyId: company.companyId, name: "Frank", email: "frank@client.example", role: "company-admin", departmentId });
+      await consultant.mutation(api.admin.inviteWorkspacePerson, { companyId: company.companyId, name: "Green Test1", email: "green1@client.example", role: "company-scorer", departmentId });
+      await consultant.mutation(api.admin.inviteWorkspacePerson, { companyId: other.companyId, name: "Other Admin", email: "other@client.example", role: "company-admin", departmentId: otherDepartmentId });
+      await t.mutation(internal.access.acceptPendingInvitesForUser, { userId: "user_frank", email: "frank@client.example", displayName: "Frank" });
+      await t.mutation(internal.access.acceptPendingInvitesForUser, { userId: "user_green1", email: "green1@client.example", displayName: "Green Test1" });
+      await t.mutation(internal.access.acceptPendingInvitesForUser, { userId: "user_other", email: "other@client.example", displayName: "Other Admin" });
+
+      const otherAdmin = t.withIdentity({ tokenIdentifier: "user_other" });
+      await expect(otherAdmin.mutation(api.admin.addProjectScorer, {
+        companyId: company.companyId, projectId: project.projectId, userId: "user_green1",
+      })).rejects.toThrow();
+
+      const frank = t.withIdentity({ tokenIdentifier: "user_frank" });
+      const added = await frank.mutation(api.admin.addProjectScorer, {
+        companyId: company.companyId, projectId: project.projectId, userId: "user_green1",
+      });
+      expect(added.userId).toBe("user_green1");
+      expect(added.displayName).toBe("Green Test1");
+    });
+  });
 });
