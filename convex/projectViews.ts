@@ -67,7 +67,7 @@ async function assertProjectViewAccess(ctx: any, projectId: string) {
     throw new Error("Project access denied");
   }
 
-  const member = await ctx.db
+  let member = await ctx.db
     .query("projectMembers")
     .filter((q: any) => q.eq(q.field("projectId"), projectId))
     .filter((q: any) => q.eq(q.field("isActive"), true))
@@ -75,6 +75,24 @@ async function assertProjectViewAccess(ctx: any, projectId: string) {
       ...userIds.map((userId) => q.eq(q.field("userId"), userId)),
     ))
     .first();
+
+  // An active company admin can see every project in their own company,
+  // even when they are not a member of that project.
+  if (!member || member.role === "vendor" || member.companyId !== project.companyId) {
+    const companyAdmin = await ctx.db
+      .query("companyMembers")
+      .filter((q: any) => q.eq(q.field("companyId"), project.companyId))
+      .filter((q: any) => q.or(
+        ...userIds.map((userId) => q.eq(q.field("userId"), userId)),
+        ...(normalizedEmail ? [q.eq(q.field("email"), normalizedEmail)] : []),
+      ))
+      .filter((q: any) => q.eq(q.field("isActive"), true))
+      .filter((q: any) => q.eq(q.field("role"), "company-admin"))
+      .first();
+    if (companyAdmin) {
+      member = { companyId: project.companyId, projectId, userId: companyAdmin.userId, role: "company-admin", isActive: true } as any;
+    }
+  }
 
   const consultant = await ctx.db
     .query("consultants")

@@ -110,6 +110,28 @@ async function assertProjectDeadlineAccess(ctx: any, projectId: string) {
     };
   }
 
+  // Consultants can manage every project, even when they are not a project member.
+  const consultant = await ctx.db
+    .query("consultants")
+    .filter((q: any) => q.eq(q.field("isActive"), true))
+    .filter((q: any) => q.or(
+      ...userIds.map((userId) => q.eq(q.field("userId"), userId)),
+      ...(normalizedEmail ? [q.eq(q.field("email"), normalizedEmail)] : []),
+    ))
+    .first();
+  if (consultant) {
+    return {
+      project,
+      identity,
+      member: {
+        companyId: project.companyId,
+        projectId,
+        userId: consultant.userId,
+        role: "company-admin",
+      },
+    };
+  }
+
   throw new Error("Project access denied");
 }
 

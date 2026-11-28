@@ -1726,6 +1726,14 @@ describe("admin console actions", () => {
       });
       expect(added.userId).toBe("user_green1");
       expect(added.displayName).toBe("Green Test1");
+
+      // Frank (company admin, not a project member) can load the other project pages too.
+      await expect(frank.query(api.projectViews.listProjectViews, { projectId: project.projectId })).resolves.toBeDefined();
+      await expect(frank.query(api.deadlines.listProjectDeadlines, { projectId: project.projectId })).resolves.toBeDefined();
+      await expect(otherAdmin.query(api.projectViews.listProjectViews, { projectId: project.projectId })).rejects.toThrow();
+
+      // The Consultant (not a project member either) can load deadlines.
+      await expect(consultant.query(api.deadlines.listProjectDeadlines, { projectId: project.projectId })).resolves.toBeDefined();
     });
   });
 });
