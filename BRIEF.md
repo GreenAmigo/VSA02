@@ -164,6 +164,10 @@ Note (Nov 2026): the old `/projects/...` routes, `middleware.ts` (duplicate of `
 - WorkOS Production: redirect https://vs.maxwellknight.co.uk/auth/callback (default), sign-out redirect and homepage https://vs.maxwellknight.co.uk.
 - Releasing: the Vercel build does NOT deploy Convex. To release: merge into `main`, run `npx convex deploy` (confirm little-egret-984) BEFORE pushing `main`, so the database functions are ready before the website calls them.
 - First production Consultant (Frazer) granted 24 Nov 2026.
+- Live end-to-end test passed 28 Nov 2026 (workspace, invites, import, vendor answers, scoring, dashboard, report, sign-out).
+- Consultant in People (28 Nov 2026): Consultants are NOT added as company or project members when they create a workspace or project (they already have access to everything). The workspace People list shows the creating Consultant as a read-only entry: their Consultant name, role "Consultant", department "Consultancy" (a label only, not a real department). Older auto-added "Admin" rows for Consultants are shown the same way and hidden from project member lists.
+- Company admins can manage every project in their own company (add scorers/vendors, project views, deadlines), whether or not they are a member of that project.
+- Sign-out returns to the live home page, which immediately shows the sign-in page. This is expected.
 
 ## Deployment to-do
 - Production Convex deployment: set APP_ENVIRONMENT=production (this locks all test/seed/repair tools) and set CONVEX_CONSULTANT_GRANT_SECRET to a random value of at least 32 characters (generate with: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"; keep it in a password manager).
