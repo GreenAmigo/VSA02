@@ -271,8 +271,7 @@ async function resolveScorerScopes(ctx: any, project: any, userIds: string[]) {
 async function getScorerDepartmentSnapshot(ctx: any, companyId: Id<"companies">, scorerUserId: string) {
   const member = await ctx.db
     .query("companyMembers")
-    .filter((q: any) => q.eq(q.field("companyId"), companyId))
-    .filter((q: any) => q.eq(q.field("userId"), scorerUserId))
+    .withIndex("by_company_user", (q: any) => q.eq("companyId", companyId).eq("userId", scorerUserId))
     .filter((q: any) => q.eq(q.field("isActive"), true))
     .first();
 
@@ -323,8 +322,7 @@ function isProductionEnvironment(): boolean {
 async function resolveMemberDepartmentSnapshot(ctx: any, companyId: Id<"companies">, scorerUserId: string) {
   const member = await ctx.db
     .query("companyMembers")
-    .filter((q: any) => q.eq(q.field("companyId"), companyId))
-    .filter((q: any) => q.eq(q.field("userId"), scorerUserId))
+    .withIndex("by_company_user", (q: any) => q.eq("companyId", companyId).eq("userId", scorerUserId))
     .first();
   if (!member?.departmentId) {
     return { scorerDepartmentId: undefined, scorerDepartmentName: undefined };
@@ -816,8 +814,7 @@ export const getProjectScoringProgress = query({
 
       const member = await ctx.db
         .query("companyMembers")
-        .filter((q: any) => q.eq(q.field("companyId"), project.companyId))
-        .filter((q: any) => q.eq(q.field("userId"), assignment.userId))
+        .withIndex("by_company_user", (q: any) => q.eq("companyId", project.companyId).eq("userId", assignment.userId))
         .filter((q: any) => q.eq(q.field("isActive"), true))
         .first();
 

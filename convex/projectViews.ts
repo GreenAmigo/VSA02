@@ -21,8 +21,7 @@ const listProjectViewsValidator = v.object({
 async function resolveScorerDepartmentSnapshot(ctx: any, companyId: Id<"companies">, scorerUserId: string) {
   const companyMember = await ctx.db
     .query("companyMembers")
-    .filter((q: any) => q.eq(q.field("companyId"), companyId))
-    .filter((q: any) => q.eq(q.field("userId"), scorerUserId))
+    .withIndex("by_company_user", (q: any) => q.eq("companyId", companyId).eq("userId", scorerUserId))
     .filter((q: any) => q.eq(q.field("isActive"), true))
     .first();
 

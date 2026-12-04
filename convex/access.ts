@@ -29,7 +29,7 @@ async function migrateLegacyConsultantMemberships(ctx: any, userIds?: string[]) 
 
     const existingConsultant = await ctx.db
       .query("consultants")
-      .filter((q: any) => q.eq(q.field("userId"), membership.userId))
+      .withIndex("by_user", (q: any) => q.eq("userId", membership.userId))
       .filter((q: any) => q.eq(q.field("isActive"), true))
       .first();
 
@@ -55,7 +55,7 @@ async function getActiveConsultantRecord(ctx: any, identity: { subject?: string;
   for (const userId of userIds) {
     const activeConsultant = await ctx.db
       .query("consultants")
-      .filter((q: any) => q.eq(q.field("userId"), userId))
+      .withIndex("by_user", (q: any) => q.eq("userId", userId))
       .filter((q: any) => q.eq(q.field("isActive"), true))
       .first();
 
@@ -69,7 +69,7 @@ async function getActiveConsultantRecord(ctx: any, identity: { subject?: string;
   for (const userId of userIds) {
     const migratedConsultant = await ctx.db
       .query("consultants")
-      .filter((q: any) => q.eq(q.field("userId"), userId))
+      .withIndex("by_user", (q: any) => q.eq("userId", userId))
       .filter((q: any) => q.eq(q.field("isActive"), true))
       .first();
 
@@ -547,8 +547,7 @@ export const acceptPendingInvitesForUser = internalMutation({
       if (inviteNeedsDepartment && invite.departmentId) {
         const activeAssignments = await ctx.db
           .query("departmentMembers")
-          .filter((q: any) => q.eq(q.field("companyId"), invite.companyId))
-          .filter((q: any) => q.eq(q.field("userId"), args.userId))
+          .withIndex("by_company_user", (q: any) => q.eq("companyId", invite.companyId).eq("userId", args.userId))
           .collect();
 
         for (const assignment of activeAssignments) {
@@ -576,8 +575,7 @@ export const acceptPendingInvitesForUser = internalMutation({
       } else {
         const activeAssignments = await ctx.db
           .query("departmentMembers")
-          .filter((q: any) => q.eq(q.field("companyId"), invite.companyId))
-          .filter((q: any) => q.eq(q.field("userId"), args.userId))
+          .withIndex("by_company_user", (q: any) => q.eq("companyId", invite.companyId).eq("userId", args.userId))
           .filter((q: any) => q.eq(q.field("isActive"), true))
           .collect();
         for (const assignment of activeAssignments) {

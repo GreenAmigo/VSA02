@@ -19,7 +19,7 @@ const protectedTestDataUserEmails = new Set(["frazer@maxwellknight.co.uk"]);
 async function upsertTestCompanyBySlug(ctx: any, companyName: string, companySlug: string) {
   const matches = await ctx.db
     .query("companies")
-    .filter((q: any) => q.eq(q.field("slug"), companySlug))
+    .withIndex("by_slug", (q: any) => q.eq("slug", companySlug))
     .filter((q: any) => q.eq(q.field("isTestData"), true))
     .collect();
 
@@ -87,7 +87,7 @@ async function getActiveConsultantRow(ctx: any, userIds: string | string[]) {
   for (const userId of candidateIds) {
     const row = await ctx.db
       .query("consultants")
-      .filter((q: any) => q.eq(q.field("userId"), userId))
+      .withIndex("by_user", (q: any) => q.eq("userId", userId))
       .filter((q: any) => q.eq(q.field("isActive"), true))
       .first();
 
@@ -99,7 +99,7 @@ async function getActiveConsultantRow(ctx: any, userIds: string | string[]) {
   for (const userId of candidateIds) {
     const legacyConsultantRows = await ctx.db
       .query("companyMembers")
-      .filter((q: any) => q.eq(q.field("userId"), userId))
+      .withIndex("by_user", (q: any) => q.eq("userId", userId))
       .filter((q: any) => q.eq(q.field("role"), consultantRole))
       .filter((q: any) => q.eq(q.field("isActive"), true))
       .collect();
@@ -108,7 +108,7 @@ async function getActiveConsultantRow(ctx: any, userIds: string | string[]) {
       const [legacyRow] = legacyConsultantRows;
       const existingConsultant = await ctx.db
         .query("consultants")
-        .filter((q: any) => q.eq(q.field("userId"), userId))
+        .withIndex("by_user", (q: any) => q.eq("userId", userId))
         .filter((q: any) => q.eq(q.field("isActive"), true))
         .first();
 
@@ -135,7 +135,7 @@ async function getActiveConsultantRow(ctx: any, userIds: string | string[]) {
 
       return await ctx.db
         .query("consultants")
-        .filter((q: any) => q.eq(q.field("userId"), userId))
+        .withIndex("by_user", (q: any) => q.eq("userId", userId))
         .filter((q: any) => q.eq(q.field("isActive"), true))
         .first();
     }
@@ -243,8 +243,7 @@ async function syncDepartmentMembership(
 ) {
   const existingAssignments = await ctx.db
     .query("departmentMembers")
-    .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
-    .filter((q: any) => q.eq(q.field("userId"), args.userId))
+    .withIndex("by_company_user", (q: any) => q.eq("companyId", args.companyId).eq("userId", args.userId))
     .collect();
 
   for (const assignment of existingAssignments) {
@@ -455,7 +454,7 @@ export const deleteCompany = mutation({
 
     const projects = await ctx.db
       .query("projects")
-      .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
+      .withIndex("by_company", (q: any) => q.eq("companyId", args.companyId))
       .collect();
 
     for (const project of projects) {
@@ -588,7 +587,7 @@ export const grantConsultantRole = internalMutation({
 
     const legacyConsultantRows = await ctx.db
       .query("companyMembers")
-      .filter((q: any) => q.eq(q.field("userId"), targetUserId))
+      .withIndex("by_user", (q: any) => q.eq("userId", targetUserId))
       .filter((q: any) => q.eq(q.field("role"), consultantRole))
       .filter((q: any) => q.eq(q.field("isActive"), true))
       .collect();
@@ -665,7 +664,7 @@ export const linkWorkOSUserToCompanyAdmin = internalMutation({
 
     const staleConsultantMemberships = await ctx.db
       .query("companyMembers")
-      .filter((q: any) => q.eq(q.field("userId"), args.workosUserId))
+      .withIndex("by_user", (q: any) => q.eq("userId", args.workosUserId))
       .filter((q: any) => q.eq(q.field("role"), consultantRole))
       .filter((q: any) => q.eq(q.field("isActive"), true))
       .collect();
@@ -684,8 +683,7 @@ export const linkWorkOSUserToCompanyAdmin = internalMutation({
 
     const seededMembership = await ctx.db
       .query("companyMembers")
-      .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
-      .filter((q: any) => q.eq(q.field("userId"), args.seededUserId))
+      .withIndex("by_company_user", (q: any) => q.eq("companyId", args.companyId).eq("userId", args.seededUserId))
       .filter((q: any) => q.eq(q.field("isActive"), true))
       .first();
 
@@ -707,8 +705,7 @@ export const linkWorkOSUserToCompanyAdmin = internalMutation({
 
     const projectMemberships = await ctx.db
       .query("projectMembers")
-      .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
-      .filter((q: any) => q.eq(q.field("userId"), args.seededUserId))
+      .withIndex("by_company_user", (q: any) => q.eq("companyId", args.companyId).eq("userId", args.seededUserId))
       .filter((q: any) => q.eq(q.field("isActive"), true))
       .collect();
 
@@ -775,8 +772,7 @@ export const seedPreviewWorkspaceData = internalMutation({
       const adminUserId = `test-admin-${company.slug}`;
       const existingAdminMember = await ctx.db
         .query("companyMembers")
-        .filter((q: any) => q.eq(q.field("companyId"), companyRecord._id))
-        .filter((q: any) => q.eq(q.field("userId"), adminUserId))
+        .withIndex("by_company_user", (q: any) => q.eq("companyId", companyRecord._id).eq("userId", adminUserId))
         .first();
 
       if (!existingAdminMember) {
@@ -797,7 +793,7 @@ export const seedPreviewWorkspaceData = internalMutation({
       for (const projectName of projectNames) {
         const projectMatch = await ctx.db
           .query("projects")
-          .filter((q: any) => q.eq(q.field("companyId"), companyRecord._id))
+          .withIndex("by_company", (q: any) => q.eq("companyId", companyRecord._id))
           .filter((q: any) => q.eq(q.field("name"), projectName))
           .first();
 
@@ -815,13 +811,13 @@ export const seedPreviewWorkspaceData = internalMutation({
 
       const projectOne = await ctx.db
         .query("projects")
-        .filter((q: any) => q.eq(q.field("companyId"), companyRecord._id))
+        .withIndex("by_company", (q: any) => q.eq("companyId", companyRecord._id))
         .filter((q: any) => q.eq(q.field("name"), `${company.name} Core Review`))
         .first();
 
       const projectTwo = await ctx.db
         .query("projects")
-        .filter((q: any) => q.eq(q.field("companyId"), companyRecord._id))
+        .withIndex("by_company", (q: any) => q.eq("companyId", companyRecord._id))
         .filter((q: any) => q.eq(q.field("name"), `${company.name} Renewal Review`))
         .first();
 
@@ -1221,8 +1217,7 @@ export const addWorkspaceVendor = mutation({
 
     const existingVendor = await ctx.db
       .query("vendorOrganizations")
-      .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
-      .filter((q: any) => q.eq(q.field("name"), normalizedName))
+      .withIndex("by_company_name", (q: any) => q.eq("companyId", args.companyId).eq("name", normalizedName))
       .first();
 
     if (existingVendor) {
@@ -1585,9 +1580,8 @@ export const cancelVendorContactInvite = mutation({
     const normalizedEmail = args.email.trim().toLowerCase();
     const invite = await ctx.db
       .query("workspaceInvites")
-      .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
+      .withIndex("by_company_email", (q: any) => q.eq("companyId", args.companyId).eq("email", normalizedEmail))
       .filter((q: any) => q.eq(q.field("vendorId"), args.vendorId))
-      .filter((q: any) => q.eq(q.field("email"), normalizedEmail))
       .first();
 
     if (!invite) {
@@ -1630,8 +1624,7 @@ export const deactivateVendorContact = mutation({
 
     const member = await ctx.db
       .query("companyMembers")
-      .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
-      .filter((q: any) => q.eq(q.field("userId"), args.userId))
+      .withIndex("by_company_user", (q: any) => q.eq("companyId", args.companyId).eq("userId", args.userId))
       .filter((q: any) => q.eq(q.field("vendorId"), args.vendorId))
       .first();
 
@@ -1670,8 +1663,7 @@ export const reactivateVendorContact = mutation({
 
     const member = await ctx.db
       .query("companyMembers")
-      .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
-      .filter((q: any) => q.eq(q.field("userId"), args.userId))
+      .withIndex("by_company_user", (q: any) => q.eq("companyId", args.companyId).eq("userId", args.userId))
       .filter((q: any) => q.eq(q.field("vendorId"), args.vendorId))
       .first();
 
@@ -1774,8 +1766,7 @@ export const inviteWorkspacePerson = mutation({
       } else {
         const departmentAssignments = await ctx.db
           .query("departmentMembers")
-          .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
-          .filter((q: any) => q.eq(q.field("userId"), existingMember.userId))
+          .withIndex("by_company_user", (q: any) => q.eq("companyId", args.companyId).eq("userId", existingMember.userId))
           .filter((q: any) => q.eq(q.field("isActive"), true))
           .collect();
 
@@ -2065,13 +2056,12 @@ export const reactivateWorkspacePerson = mutation({
     const member = normalizedEmail
       ? await ctx.db
           .query("companyMembers")
+          .withIndex("by_email", (q: any) => q.eq("email", normalizedEmail))
           .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
-          .filter((q: any) => q.eq(q.field("email"), normalizedEmail))
           .first()
       : await ctx.db
           .query("companyMembers")
-          .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
-          .filter((q: any) => q.eq(q.field("userId"), args.userId ?? ""))
+          .withIndex("by_company_user", (q: any) => q.eq("companyId", args.companyId).eq("userId", args.userId ?? ""))
           .first();
 
     if (!member) {
@@ -2093,8 +2083,7 @@ export const reactivateWorkspacePerson = mutation({
 
     const invite = await ctx.db
       .query("workspaceInvites")
-      .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
-      .filter((q: any) => q.eq(q.field("email"), (member.email ?? normalizedEmail ?? "").toLowerCase()))
+      .withIndex("by_company_email", (q: any) => q.eq("companyId", args.companyId).eq("email", (member.email ?? normalizedEmail ?? "").toLowerCase()))
       .first();
 
     if (invite) {
@@ -2144,8 +2133,7 @@ export const createWorkspaceDepartment = mutation({
 
     const existingDepartment = await ctx.db
       .query("workspaceDepartments")
-      .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
-      .filter((q: any) => q.eq(q.field("name"), normalizedName))
+      .withIndex("by_company_name", (q: any) => q.eq("companyId", args.companyId).eq("name", normalizedName))
       .filter((q: any) => q.eq(q.field("isActive"), true))
       .first();
 
@@ -2202,8 +2190,7 @@ export const renameWorkspaceDepartment = mutation({
 
     const duplicate = await ctx.db
       .query("workspaceDepartments")
-      .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
-      .filter((q: any) => q.eq(q.field("name"), nextName))
+      .withIndex("by_company_name", (q: any) => q.eq("companyId", args.companyId).eq("name", nextName))
       .filter((q: any) => q.eq(q.field("isActive"), true))
       .first();
 
@@ -2257,8 +2244,7 @@ export const deactivateWorkspaceDepartment = mutation({
 
     const activeDeptMemberships = await ctx.db
       .query("departmentMembers")
-      .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
-      .filter((q: any) => q.eq(q.field("departmentId"), args.departmentId))
+      .withIndex("by_company_department", (q: any) => q.eq("companyId", args.companyId).eq("departmentId", args.departmentId))
       .filter((q: any) => q.eq(q.field("isActive"), true))
       .collect();
     for (const row of activeDeptMemberships) {
@@ -2296,8 +2282,7 @@ export const updateWorkspacePersonDepartment = mutation({
 
     const member = await ctx.db
       .query("companyMembers")
-      .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
-      .filter((q: any) => q.eq(q.field("userId"), args.userId))
+      .withIndex("by_company_user", (q: any) => q.eq("companyId", args.companyId).eq("userId", args.userId))
       .filter((q: any) => q.eq(q.field("isActive"), true))
       .first();
 
@@ -2362,8 +2347,7 @@ export const addWorkspaceDepartmentMember = mutation({
 
     const member = await ctx.db
       .query("companyMembers")
-      .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
-      .filter((q: any) => q.eq(q.field("userId"), args.userId))
+      .withIndex("by_company_user", (q: any) => q.eq("companyId", args.companyId).eq("userId", args.userId))
       .filter((q: any) => q.eq(q.field("isActive"), true))
       .first();
 
@@ -2479,8 +2463,7 @@ export const cancelWorkspaceInvite = mutation({
     const normalizedEmail = args.email.trim().toLowerCase();
     const invite = await ctx.db
       .query("workspaceInvites")
-      .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
-      .filter((q: any) => q.eq(q.field("email"), normalizedEmail))
+      .withIndex("by_company_email", (q: any) => q.eq("companyId", args.companyId).eq("email", normalizedEmail))
       .first();
 
     if (!invite) {
@@ -2557,14 +2540,13 @@ export const deactivateWorkspacePerson = mutation({
     const member = normalizedEmail
       ? await ctx.db
           .query("companyMembers")
+          .withIndex("by_email", (q: any) => q.eq("email", normalizedEmail))
           .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
-          .filter((q: any) => q.eq(q.field("email"), normalizedEmail))
           .filter((q: any) => q.eq(q.field("isActive"), true))
           .first()
       : await ctx.db
           .query("companyMembers")
-          .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
-          .filter((q: any) => q.eq(q.field("userId"), args.userId ?? ""))
+          .withIndex("by_company_user", (q: any) => q.eq("companyId", args.companyId).eq("userId", args.userId ?? ""))
           .filter((q: any) => q.eq(q.field("isActive"), true))
           .first();
 
@@ -2578,8 +2560,7 @@ export const deactivateWorkspacePerson = mutation({
 
     const invite = await ctx.db
       .query("workspaceInvites")
-      .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
-      .filter((q: any) => q.eq(q.field("email"), (member.email ?? normalizedEmail ?? "").toLowerCase()))
+      .withIndex("by_company_email", (q: any) => q.eq("companyId", args.companyId).eq("email", (member.email ?? normalizedEmail ?? "").toLowerCase()))
       .first();
 
     if (invite) {
@@ -2933,8 +2914,7 @@ export const migrateDepartmentModelStep1 = internalMutation({
 
       let fallbackDepartment = await ctx.db
         .query("workspaceDepartments")
-        .filter((q: any) => q.eq(q.field("companyId"), company._id))
-        .filter((q: any) => q.eq(q.field("name"), fallbackDepartmentName))
+        .withIndex("by_company_name", (q: any) => q.eq("companyId", company._id).eq("name", fallbackDepartmentName))
         .first();
 
       if (!fallbackDepartment) {
@@ -3014,8 +2994,7 @@ export const migrateDepartmentModelStep1 = internalMutation({
       for (const project of projects) {
         const projectScorers = await ctx.db
           .query("projectMembers")
-          .filter((q: any) => q.eq(q.field("companyId"), company._id))
-          .filter((q: any) => q.eq(q.field("projectId"), project._id))
+          .withIndex("by_company_project", (q: any) => q.eq("companyId", company._id).eq("projectId", project._id))
           .filter((q: any) => q.eq(q.field("role"), "company-scorer"))
           .filter((q: any) => q.eq(q.field("isActive"), true))
           .collect();
@@ -3043,10 +3022,9 @@ export const migrateDepartmentModelStep1 = internalMutation({
           for (const person of deptPeople) {
             const existingIndividual = await ctx.db
               .query("projectMembers")
+              .withIndex("by_project_user", (q: any) => q.eq("projectId", project._id).eq("userId", person.userId))
               .filter((q: any) => q.eq(q.field("companyId"), company._id))
-              .filter((q: any) => q.eq(q.field("projectId"), project._id))
               .filter((q: any) => q.eq(q.field("role"), "company-scorer"))
-              .filter((q: any) => q.eq(q.field("userId"), person.userId))
               .filter((q: any) => q.eq(q.field("isActive"), true))
               .first();
 
@@ -3090,8 +3068,7 @@ export const migrateDepartmentModelStep1 = internalMutation({
 
         const member = await ctx.db
           .query("companyMembers")
-          .filter((q: any) => q.eq(q.field("companyId"), company._id))
-          .filter((q: any) => q.eq(q.field("userId"), row.enteredByUserId))
+          .withIndex("by_company_user", (q: any) => q.eq("companyId", company._id).eq("userId", row.enteredByUserId))
           .first();
 
         const memberDepartment = member?.departmentId ? await ctx.db.get(member.departmentId) : null;
@@ -3127,8 +3104,7 @@ export const migrateDepartmentModelStep1 = internalMutation({
 
         const member = await ctx.db
           .query("companyMembers")
-          .filter((q: any) => q.eq(q.field("companyId"), company._id))
-          .filter((q: any) => q.eq(q.field("userId"), row.updatedByUserId))
+          .withIndex("by_company_user", (q: any) => q.eq("companyId", company._id).eq("userId", row.updatedByUserId))
           .first();
         const memberDepartment = member?.departmentId ? await ctx.db.get(member.departmentId) : null;
 
@@ -3239,8 +3215,7 @@ export const addProjectVendor = mutation({
 
       const existingVendor = await ctx.db
         .query("vendorOrganizations")
-        .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
-        .filter((q: any) => q.eq(q.field("name"), vendorName))
+        .withIndex("by_company_name", (q: any) => q.eq("companyId", args.companyId).eq("name", vendorName))
         .first();
 
       if (!existingVendor) {
@@ -3272,8 +3247,7 @@ export const addProjectVendor = mutation({
 
     const projectVendorCount = await ctx.db
       .query("projectVendors")
-      .filter((q: any) => q.eq(q.field("projectId"), args.projectId))
-      .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
+      .withIndex("by_company_project", (q: any) => q.eq("companyId", args.companyId).eq("projectId", args.projectId))
       .collect();
 
     if (projectVendorCount.length >= 10) {
@@ -3282,8 +3256,7 @@ export const addProjectVendor = mutation({
 
     const existingAssignment = await ctx.db
       .query("projectVendors")
-      .filter((q: any) => q.eq(q.field("projectId"), args.projectId))
-      .filter((q: any) => q.eq(q.field("vendorId"), vendorId))
+      .withIndex("by_project_vendor", (q: any) => q.eq("projectId", args.projectId).eq("vendorId", vendorId))
       .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
       .first();
 
@@ -3363,8 +3336,7 @@ export const addProjectScorer = mutation({
 
     const member = await ctx.db
       .query("companyMembers")
-      .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
-      .filter((q: any) => q.eq(q.field("userId"), selectedUserId))
+      .withIndex("by_company_user", (q: any) => q.eq("companyId", args.companyId).eq("userId", selectedUserId))
       .filter((q: any) => q.eq(q.field("isActive"), true))
       .first();
 
@@ -3387,11 +3359,10 @@ export const addProjectScorer = mutation({
 
     const duplicate = await ctx.db
       .query("projectMembers")
-      .filter((q: any) => q.eq(q.field("projectId"), args.projectId))
+      .withIndex("by_project_user", (q: any) => q.eq("projectId", args.projectId).eq("userId", selectedUserId))
       .filter((q: any) => q.eq(q.field("companyId"), args.companyId))
       .filter((q: any) => q.eq(q.field("role"), "company-scorer"))
       .filter((q: any) => q.eq(q.field("isActive"), true))
-      .filter((q: any) => q.eq(q.field("userId"), selectedUserId))
       .first();
 
     if (duplicate) {
