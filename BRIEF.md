@@ -169,6 +169,7 @@ Note (Nov 2026): the old `/projects/...` routes, `middleware.ts` (duplicate of `
 - Consultant in People (28 Nov 2026): Consultants are NOT added as company or project members when they create a workspace or project (they already have access to everything). The workspace People list shows the creating Consultant as a read-only entry: their Consultant name, role "Consultant", department "Consultancy" (a label only, not a real department). Older auto-added "Admin" rows for Consultants are shown the same way and hidden from project member lists.
 - Company admins can manage every project in their own company (add scorers/vendors, project views, deadlines), whether or not they are a member of that project.
 - Shared project access (Dec 2026): all per-project permission checks (scoring, dashboard/report, scorer screens, requirements, deadlines, project views, adding scorers/vendors, project page, member list) use `convex/projectAccess.ts`, tested in `convex/projectAccess.test.ts`. The project list keeps its own department-aware rule.
+- Database indexes (Dec 2026): 90 of 103 whole-table lookups now use indexes, with results in the same order as before (two lists sort oldest-first explicitly). Added `workspaceInvites.by_email` for the sign-in invitation check. Left as table scans on purpose: two 'first match by name/email' lookups, and rare preview/test-data and workspace-deletion tools. New queries must use `.withIndex()`.
 - Sign-out returns to the live home page, which immediately shows the sign-in page. This is expected.
 
 ## Deployment to-do
