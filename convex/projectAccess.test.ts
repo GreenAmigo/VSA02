@@ -4,6 +4,7 @@ import { describe, expect, test } from "vitest";
 import { convexTest } from "convex-test";
 import schema from "./schema";
 import { loadProjectAccess } from "./projectAccess";
+import { api } from "./_generated/api";
 
 const modules: Record<string, () => Promise<unknown>> = import.meta.glob("./**/*.ts");
 
@@ -31,6 +32,7 @@ async function setup() {
     await projectMember("user_scorer", "company-scorer");
     await projectMember("user_admin_scorer", "company-scorer");
     await projectMember("user_stale_vendor", "company-admin");
+    await projectMember("user_project_only_admin", "company-admin");
     return { project };
   });
   const access = (identity: { tokenIdentifier?: string; subject?: string; email?: string; emailVerified?: boolean }) =>
@@ -106,5 +108,28 @@ describe("shared project access", () => {
     const { t, project } = await setup();
     await t.run(async (ctx) => ctx.db.delete(project));
     await expect(t.run((ctx) => loadProjectAccess(ctx, project, { tokenIdentifier: "user_admin" }))).rejects.toThrow("Project not found");
+  });
+
+  test("dashboard: Consultants and company admins only (not vendors, scorers or project-level-only admins)", async () => {
+    const { t, project } = await setup();
+    const dashboard = (tokenIdentifier: string) => t.withIdentity({ tokenIdentifier }).query(api.dashboard.getProjectDashboard, { projectId: project });
+    await expect(dashboard("user_consultant")).resolves.toBeDefined();
+    await expect(dashboard("user_admin")).resolves.toBeDefined();
+    await expect(dashboard("user_admin_scorer")).resolves.toBeDefined();
+    for (const refused of ["user_scorer", "user_vendor", "user_stale_vendor", "user_project_only_admin", "user_other_admin", "user_stranger"]) {
+      await expect(dashboard(refused)).rejects.toThrow("Only consultants and company admins can review vendor responses");
+    }
+  });
+
+  test("scorer workboard: assigned scorers only; vendors and unassigned admins are refused", async () => {
+    const { t, project } = await setup();
+    const workboard = (tokenIdentifier: string) => t.withIdentity({ tokenIdentifier }).query(api.scores.getScorerWorkboard, { projectId: project });
+    const scorer = await workboard("user_scorer");
+    expect(scorer.activeScopeKey).toBe("individual:user_scorer");
+    const adminScorer = await workboard("user_admin_scorer");
+    expect(adminScorer.activeScopeKey).toBe("individual:user_admin_scorer");
+    for (const refused of ["user_vendor", "user_stale_vendor", "user_admin", "user_consultant", "user_stranger"]) {
+      await expect(workboard(refused)).rejects.toThrow("Only assigned scorers can score this project");
+    }
   });
 });

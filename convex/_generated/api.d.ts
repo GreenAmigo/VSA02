@@ -15,6 +15,7 @@ import type * as dashboard from "../dashboard.js";
 import type * as deadlines from "../deadlines.js";
 import type * as identityEmail from "../identityEmail.js";
 import type * as importLimits from "../importLimits.js";
+import type * as projectAccess from "../projectAccess.js";
 import type * as projectVendors from "../projectVendors.js";
 import type * as projectViews from "../projectViews.js";
 import type * as report from "../report.js";
@@ -44,6 +45,7 @@ declare const fullApi: ApiFromModules<{
   deadlines: typeof deadlines;
   identityEmail: typeof identityEmail;
   importLimits: typeof importLimits;
+  projectAccess: typeof projectAccess;
   projectVendors: typeof projectVendors;
   projectViews: typeof projectViews;
   report: typeof report;

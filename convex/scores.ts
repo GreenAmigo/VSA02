@@ -1,14 +1,14 @@
 import { internalMutation, mutation, query } from "./_generated/server";
-import { verifiedIdentityEmail } from "./identityEmail";
 import { computeVendorTotals, scorerOutcome } from "./scoreTotals";
 import type { QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
-import { findProjectVendorByUserId, findVendorMembershipForIdentity, getProjectVendors, resolveProjectVendorContact } from "./projectVendors";
+import { findProjectVendorByUserId, getProjectVendors } from "./projectVendors";
 import { getScorerDisplayNames, getWorkspacePersonName, personDisplayName, recordedPersonName, resolveScorerDisplayName } from "./scorerNames";
 import { getProjectVendorAnswerState, getUnconflictedVendorAnswers, requireWritableVendorAnswer } from "./vendorAnswers";
 import { assertWritableScorerHistory, getVendorScorerCompletion, getVendorScorerHistory, scorerHistoryNeedsMigration } from "./scorerHistory";
 import { getVendorDeadline, requireWritableVendorDeadline, vendorDeadlinesNeedMigration } from "./vendorDeadlines";
+import { loadProjectAccess } from "./projectAccess";
 
 const scoreRowValidator = v.object({
   projectId: v.id("projects"),
@@ -139,39 +139,21 @@ async function recordActivity(
   });
 }
 
-function isAllowedAdminOrConsultant(ctx: any, identity: any, companyId: string) {
-  const userIds = [identity.subject, identity.tokenIdentifier].filter(Boolean) as string[];
-  const normalizedEmail = verifiedIdentityEmail(identity);
+type ScoringActor =
+  | { companyId: Id<"companies">; projectId: string; userId: string; role: "vendor"; vendorId: Id<"vendorOrganizations">; vendorName: string }
+  | { companyId: Id<"companies">; projectId: string; userId: string; role: "company-admin" | "company-scorer"; vendorId?: undefined; vendorName?: undefined };
 
-  return ctx.db
-    .query("companyMembers")
-    .filter((q: any) => q.eq(q.field("companyId"), companyId))
-    .filter((q: any) => q.or(
-      ...userIds.map((userId) => q.eq(q.field("userId"), userId)),
-      ...(normalizedEmail ? [q.eq(q.field("email"), normalizedEmail)] : []),
-    ))
-    .filter((q: any) => q.eq(q.field("isActive"), true))
-    .filter((q: any) => q.eq(q.field("role"), "company-admin"))
-    .first()
-    .then((member: any) => Boolean(member));
-}
-
-async function assertScoringAccess(ctx: any, projectId: string): Promise<{ project: any; identity: any; member: any }> {
+async function assertScoringAccess(ctx: any, projectId: string): Promise<{ project: any; identity: any; member: ScoringActor }> {
   const identity = await ctx.auth.getUserIdentity();
   if (!identity) {
     throw new Error("Not signed in");
   }
 
-  const project: any = await ctx.db.get(projectId as any);
-  if (!project) {
-    throw new Error("Project not found");
-  }
+  const access = await loadProjectAccess(ctx, projectId as Id<"projects">, identity);
+  const project: any = access.project;
 
-  const userIds = getIdentityUserIds(identity);
-  const normalizedEmail = verifiedIdentityEmail(identity);
-
-  if (await findVendorMembershipForIdentity(ctx, project.companyId, identity)) {
-    const contact = await resolveProjectVendorContact(ctx, project, identity);
+  if (access.isVendorIdentity) {
+    const contact = access.vendor;
     if (!contact) throw new Error("Project access denied");
     return {
       project, identity,
@@ -179,67 +161,20 @@ async function assertScoringAccess(ctx: any, projectId: string): Promise<{ proje
     };
   }
 
-  const member = await ctx.db
-    .query("projectMembers")
-    .filter((q: any) => q.eq(q.field("projectId"), projectId))
-    .filter((q: any) => q.eq(q.field("isActive"), true))
-    .filter((q: any) => q.or(
-      ...userIds.map((userId) => q.eq(q.field("userId"), userId)),
-    ))
-    .first();
-
-  if (member && member.companyId === project.companyId && (member.role === "company-admin" || member.role === "company-scorer")) {
-    return { project, identity, member };
+  // Order matters for scoring: the caller's own project role comes first, so a company admin
+  // who is also an assigned scorer scores as a scorer. Then company admin, then Consultant.
+  if (access.projectMember) {
+    const row = access.projectMember;
+    return { project, identity, member: { companyId: row.companyId, projectId, userId: row.userId, role: row.role as "company-admin" | "company-scorer" } };
   }
 
-  const companyMemberships = await ctx.db
-    .query("companyMembers")
-    .filter((q: any) => q.eq(q.field("companyId"), project.companyId))
-    .filter((q: any) => q.or(
-      ...userIds.map((userId) => q.eq(q.field("userId"), userId)),
-      ...(normalizedEmail ? [q.eq(q.field("email"), normalizedEmail)] : []),
-    ))
-    .filter((q: any) => q.eq(q.field("isActive"), true))
-    .collect();
-
-  const companyAdminMembership = companyMemberships.find((row: any) => row.role === "company-admin") ?? null;
-  if (companyAdminMembership) {
+  const manager = access.companyAdmin ?? access.consultant;
+  if (manager) {
     return {
       project,
       identity,
-      member: {
-        companyId: project.companyId,
-        projectId,
-        userId: companyAdminMembership.userId,
-        role: "company-admin",
-      },
+      member: { companyId: project.companyId, projectId, userId: manager.userId, role: "company-admin" },
     };
-  }
-
-  const consultant = await ctx.db
-    .query("consultants")
-    .filter((q: any) => q.eq(q.field("isActive"), true))
-    .filter((q: any) => q.or(
-      ...userIds.map((userId) => q.eq(q.field("userId"), userId)),
-      ...(normalizedEmail ? [q.eq(q.field("email"), normalizedEmail)] : []),
-    ))
-    .first();
-
-  if (consultant) {
-    return {
-      project,
-      identity,
-      member: {
-        companyId: project.companyId,
-        projectId,
-        userId: consultant.userId,
-        role: "company-admin",
-      },
-    };
-  }
-
-  if (member && member.companyId !== project.companyId) {
-    throw new Error("Project access denied");
   }
 
   throw new Error("Project access denied");
@@ -251,44 +186,20 @@ export async function assertVendorReviewAccess(ctx: any, projectId: string): Pro
     throw new Error("Not signed in");
   }
 
-  const project: any = await ctx.db.get(projectId as any);
-  if (!project) {
-    throw new Error("Project not found");
+  const denied = "Only consultants and company admins can review vendor responses";
+  if (getIdentityUserIds(identity).length === 0) {
+    throw new Error(denied);
   }
 
-  const userIds = getIdentityUserIds(identity);
-  if (userIds.length === 0) {
-    throw new Error("Only consultants and company admins can review vendor responses");
-  }
-  if (await findVendorMembershipForIdentity(ctx, project.companyId, identity)) {
-    throw new Error("Only consultants and company admins can review vendor responses");
-  }
-
-  const companyAdmin = await ctx.db
-    .query("companyMembers")
-    .filter((q: any) => q.eq(q.field("companyId"), project.companyId))
-    .filter((q: any) => q.eq(q.field("role"), "company-admin"))
-    .filter((q: any) => q.eq(q.field("isActive"), true))
-    .filter((q: any) => q.or(
-      ...userIds.map((userId) => q.eq(q.field("userId"), userId)),
-      ...(verifiedIdentityEmail(identity) ? [q.eq(q.field("email"), verifiedIdentityEmail(identity)!)] : []),
-    ))
-    .first();
-
-  const consultant = await ctx.db
-    .query("consultants")
-    .filter((q: any) => q.eq(q.field("isActive"), true))
-    .filter((q: any) => q.or(
-      ...userIds.map((userId) => q.eq(q.field("userId"), userId)),
-      ...(verifiedIdentityEmail(identity) ? [q.eq(q.field("email"), verifiedIdentityEmail(identity)!)] : []),
-    ))
-    .first();
-
-  if (!companyAdmin && !consultant) {
-    throw new Error("Only consultants and company admins can review vendor responses");
+  const access = await loadProjectAccess(ctx, projectId as Id<"projects">, identity);
+  const project: any = access.project;
+  // Reviewing vendor responses (dashboard, comparison, report) needs a company-level admin
+  // or a Consultant; a project-level admin row alone is not enough. Vendors never qualify.
+  if (access.isVendorIdentity || (!access.companyAdmin && !access.consultant)) {
+    throw new Error(denied);
   }
 
-  const actorUserId = companyAdmin?.userId ?? consultant?.userId ?? identity.subject ?? identity.tokenIdentifier ?? "system";
+  const actorUserId = access.companyAdmin?.userId ?? access.consultant?.userId ?? identity.subject ?? identity.tokenIdentifier ?? "system";
   const actorDisplayName = await getWorkspacePersonName(ctx, project.companyId, actorUserId, identity.name);
 
   return { project, identity, actorUserId, actorDisplayName };
@@ -320,16 +231,12 @@ async function assertScorerAccess(ctx: any, projectId: string): Promise<{ projec
     throw new Error("Not signed in");
   }
 
-  const project: any = await ctx.db.get(projectId as any);
-  if (!project) {
-    throw new Error("Project not found");
-  }
-
-  const userIds = getIdentityUserIds(identity);
-  if (await findVendorMembershipForIdentity(ctx, project.companyId, identity)) {
+  const access = await loadProjectAccess(ctx, projectId as Id<"projects">, identity);
+  if (access.isVendorIdentity) {
     throw new Error("Only assigned scorers can score this project");
   }
-  return { project, identity, userIds };
+  // Whether the caller is an assigned scorer is decided by resolveScorerScopes.
+  return { project: access.project as any, identity, userIds: access.userIds };
 }
 
 async function resolveScorerScopes(ctx: any, project: any, userIds: string[]) {
