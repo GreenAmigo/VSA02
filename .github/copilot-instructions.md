@@ -41,3 +41,11 @@
 - Scoring rule: for each requirement, average the scorers' 0/1 scores; 0.5 or more = Met (1), under 0.5 = Not Met (0); a 50/50 split counts as Met. Weighted total = priority x verdict. Out of scope (0) and withdrawn requirements are excluded; nothing is ever subtracted. Vendor self-scores are shown for comparison only.
 - Single calculation rule: all totals, verdicts, ranges and leaders come from `convex/scoreTotals.ts`. Never write another copy of the scoring maths (in Convex functions, screens, reports or exports); call or display the shared results instead.
 - Left menu order rule: on every page and for every role, the left menu boxes are in this order: Workspace actions (consultants) or Vendor links (vendors) first, then Signed in, then Company. Any new box is added below these.
+
+## Project access rule
+
+- Every per-project permission check goes through `convex/projectAccess.ts` (`loadProjectAccess`). It returns the facts (vendor contact, Consultant, company admin, project member) plus `canManage` and `canView`.
+- Never write a new "can this person open this project" lookup in another file. If a new rule is needed, add it to `projectAccess.ts` with tests in `convex/projectAccess.test.ts`.
+- Vendors never get admin or scorer powers, even if an old admin or scorer row exists for them.
+- Company admins can manage every project in their own company; Consultants can manage every project.
+- Exception: the project LIST (`getAccessibleProjectIdsForUser` in `convex/access.ts`) also includes department-based access and stays separate.

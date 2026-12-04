@@ -168,6 +168,7 @@ Note (Nov 2026): the old `/projects/...` routes, `middleware.ts` (duplicate of `
 - Live end-to-end test passed 28 Nov 2026 (workspace, invites, import, vendor answers, scoring, dashboard, report, sign-out).
 - Consultant in People (28 Nov 2026): Consultants are NOT added as company or project members when they create a workspace or project (they already have access to everything). The workspace People list shows the creating Consultant as a read-only entry: their Consultant name, role "Consultant", department "Consultancy" (a label only, not a real department). Older auto-added "Admin" rows for Consultants are shown the same way and hidden from project member lists.
 - Company admins can manage every project in their own company (add scorers/vendors, project views, deadlines), whether or not they are a member of that project.
+- Shared project access (Dec 2026): all per-project permission checks (scoring, dashboard/report, scorer screens, requirements, deadlines, project views, adding scorers/vendors, project page, member list) use `convex/projectAccess.ts`, tested in `convex/projectAccess.test.ts`. The project list keeps its own department-aware rule.
 - Sign-out returns to the live home page, which immediately shows the sign-in page. This is expected.
 
 ## Deployment to-do
