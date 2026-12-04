@@ -430,7 +430,7 @@ export const acceptPendingInvitesForUser = internalMutation({
     const targetEmail = args.email.trim().toLowerCase();
     const pendingInvites = await ctx.db
       .query("workspaceInvites")
-      .filter((q: any) => q.eq(q.field("email"), targetEmail))
+      .withIndex("by_email", (q: any) => q.eq("email", targetEmail))
       .filter((q: any) => q.or(q.eq(q.field("status"), "invited"), q.eq(q.field("status"), "active")))
       .collect();
 
@@ -1088,15 +1088,17 @@ async function findActiveCompanyMembershipsForIdentity(
   const userIds = getIdentityUserIds(identity);
   const normalizedEmail = verifiedIdentityEmail(identity);
 
-  return await ctx.db
+  const rows = await ctx.db
     .query("companyMembers")
-    .filter((q: any) => q.eq(q.field("companyId"), companyId))
+    .withIndex("by_company_user", (q: any) => q.eq("companyId", companyId))
     .filter((q: any) => q.or(
       ...userIds.map((userId) => q.eq(q.field("userId"), userId)),
       ...(normalizedEmail ? [q.eq(q.field("email"), normalizedEmail)] : []),
     ))
     .filter((q: any) => q.eq(q.field("isActive"), true))
     .collect();
+  // Oldest first, as before the index was used (callers may take the first row).
+  return rows.sort((a: any, b: any) => a._creationTime - b._creationTime);
 }
 
 async function getAccessibleProjectIdsForUser(
@@ -1119,7 +1121,7 @@ async function getAccessibleProjectIdsForUser(
 
   const directMemberships = await ctx.db
     .query("projectMembers")
-    .filter((q: any) => q.eq(q.field("companyId"), companyId))
+    .withIndex("by_company_project", (q: any) => q.eq("companyId", companyId))
     .filter((q: any) => q.or(
       ...Array.from(candidateUserIds).map((userId) => q.eq(q.field("userId"), userId)),
     ))
@@ -1134,7 +1136,7 @@ async function getAccessibleProjectIdsForUser(
 
   const departmentMemberships = await ctx.db
     .query("departmentMembers")
-    .filter((q: any) => q.eq(q.field("companyId"), companyId))
+    .withIndex("by_company_department", (q: any) => q.eq("companyId", companyId))
     .filter((q: any) => q.or(
       ...Array.from(candidateUserIds).map((userId) => q.eq(q.field("userId"), userId)),
       ...(verifiedIdentityEmail(identity) ? [q.eq(q.field("email"), verifiedIdentityEmail(identity)!)] : []),
@@ -1146,7 +1148,7 @@ async function getAccessibleProjectIdsForUser(
     const departmentIds = departmentMemberships.map((member: { departmentId: Id<"workspaceDepartments"> }) => member.departmentId);
     const departmentProjectMemberships = await ctx.db
       .query("projectMembers")
-      .filter((q: any) => q.eq(q.field("companyId"), companyId))
+      .withIndex("by_company_project", (q: any) => q.eq("companyId", companyId))
       .filter((q: any) => q.or(...departmentIds.map((departmentId: Id<"workspaceDepartments">) => q.eq(q.field("departmentId"), departmentId))))
       .filter((q: any) => q.eq(q.field("isActive"), true))
       .collect();
@@ -1168,7 +1170,7 @@ async function getAccessibleProjectIdsForUser(
 
       const fallbackAssignments = await ctx.db
         .query("projectMembers")
-        .filter((q: any) => q.eq(q.field("companyId"), companyId))
+        .withIndex("by_company_project", (q: any) => q.eq("companyId", companyId))
         .filter((q: any) => q.eq(q.field("role"), "company-scorer"))
         .filter((q: any) => q.eq(q.field("isActive"), true))
         .collect();
@@ -1342,7 +1344,7 @@ export const listWorkspaceScoringSummary = query({
       const scopeKeys = new Set<string>();
       const scorerAssignments = await ctx.db
         .query("projectMembers")
-        .filter((q: any) => q.eq(q.field("projectId"), project._id))
+        .withIndex("by_project_user", (q: any) => q.eq("projectId", project._id))
         .filter((q: any) => q.eq(q.field("role"), "company-scorer"))
         .filter((q: any) => q.eq(q.field("isActive"), true))
         .collect();

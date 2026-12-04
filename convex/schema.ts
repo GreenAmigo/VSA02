@@ -70,6 +70,7 @@ export default defineSchema({
     expiredAt: v.optional(v.number()),
     isTestData: v.optional(v.boolean()),
   }).index("by_company_email", ["companyId", "email"])
+    .index("by_email", ["email"])
     .index("by_company_status", ["companyId", "status"]),
 
   workspaceDepartments: defineTable({

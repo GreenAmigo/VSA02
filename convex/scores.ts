@@ -244,7 +244,7 @@ async function resolveScorerScopes(ctx: any, project: any, userIds: string[]) {
 
   const projectScorerMemberships = await ctx.db
     .query("projectMembers")
-    .filter((q: any) => q.eq(q.field("projectId"), project._id))
+    .withIndex("by_project_user", (q: any) => q.eq("projectId", project._id))
     .filter((q: any) => q.eq(q.field("role"), "company-scorer"))
     .filter((q: any) => q.eq(q.field("isActive"), true))
     .collect();
@@ -493,8 +493,8 @@ export const saveVendorAnswer = mutation({
 
     const requirement = await ctx.db
       .query("requirements")
+      .withIndex("by_company_requirement", (q: any) => q.eq("companyId", project.companyId).eq("requirementId", args.requirementId))
       .filter((q: any) => q.eq(q.field("projectId"), args.projectId))
-      .filter((q: any) => q.eq(q.field("requirementId"), args.requirementId))
       .first();
 
     if (!requirement) {
@@ -787,10 +787,12 @@ export const getProjectScoringProgress = query({
 
     const scorerAssignments = await ctx.db
       .query("projectMembers")
-      .filter((q: any) => q.eq(q.field("projectId"), args.projectId))
+      .withIndex("by_project_user", (q: any) => q.eq("projectId", args.projectId))
       .filter((q: any) => q.eq(q.field("role"), "company-scorer"))
       .filter((q: any) => q.eq(q.field("isActive"), true))
       .collect();
+    // Oldest assignment first, as before the index was used (sets the on-screen order within a department).
+    scorerAssignments.sort((a: any, b: any) => a._creationTime - b._creationTime);
 
     const displayNameByUserId = await getScorerDisplayNames(ctx, project);
     const scorerRows: Array<{
@@ -1118,7 +1120,7 @@ export const getProjectRequirementComparison = query({
     }));
     const scorerAssignments = await ctx.db
       .query("projectMembers")
-      .filter((q: any) => q.eq(q.field("projectId"), args.projectId))
+      .withIndex("by_project_user", (q: any) => q.eq("projectId", args.projectId))
       .filter((q: any) => q.eq(q.field("role"), "company-scorer"))
       .filter((q: any) => q.eq(q.field("isActive"), true))
       .collect();
@@ -1728,7 +1730,7 @@ export const backfillMissingScorerDepartmentSnapshots = internalMutation({
     const scorerScores = args.projectId
       ? await ctx.db
           .query("scorerScores")
-          .filter((q: any) => q.eq(q.field("projectId"), args.projectId))
+          .withIndex("by_project_vendor", (q: any) => q.eq("projectId", args.projectId))
           .collect()
       : await ctx.db.query("scorerScores").collect();
 
@@ -1760,7 +1762,7 @@ export const backfillMissingScorerDepartmentSnapshots = internalMutation({
     const scorerCompletions = args.projectId
       ? await ctx.db
           .query("scorerCompletions")
-          .filter((q: any) => q.eq(q.field("projectId"), args.projectId))
+          .withIndex("by_project_vendor", (q: any) => q.eq("projectId", args.projectId))
           .collect()
       : await ctx.db.query("scorerCompletions").collect();
 
@@ -1802,17 +1804,17 @@ export const clearProjectScorerData = internalMutation({
 
     const scorerScores = await ctx.db
       .query("scorerScores")
-      .filter((q: any) => q.eq(q.field("projectId"), args.projectId))
+      .withIndex("by_project_vendor", (q: any) => q.eq("projectId", args.projectId))
       .collect();
 
     const scorerCompletions = await ctx.db
       .query("scorerCompletions")
-      .filter((q: any) => q.eq(q.field("projectId"), args.projectId))
+      .withIndex("by_project_vendor", (q: any) => q.eq("projectId", args.projectId))
       .collect();
 
     const scorerViews = await ctx.db
       .query("projectViews")
-      .filter((q: any) => q.eq(q.field("projectId"), args.projectId))
+      .withIndex("by_project_vendor", (q: any) => q.eq("projectId", args.projectId))
       .collect();
 
     for (const row of scorerScores) {
@@ -1866,8 +1868,8 @@ export const submitScore = mutation({
 
     const requirement = await ctx.db
       .query("requirements")
+      .withIndex("by_company_requirement", (q: any) => q.eq("companyId", project.companyId).eq("requirementId", args.requirementId))
       .filter((q: any) => q.eq(q.field("projectId"), args.projectId))
-      .filter((q: any) => q.eq(q.field("requirementId"), args.requirementId))
       .first();
 
     if (!requirement) {
@@ -1985,8 +1987,8 @@ export const amendVendorScore = mutation({
 
     const requirement = await ctx.db
       .query("requirements")
+      .withIndex("by_company_requirement", (q: any) => q.eq("companyId", project.companyId).eq("requirementId", args.requirementId))
       .filter((q: any) => q.eq(q.field("projectId"), args.projectId))
-      .filter((q: any) => q.eq(q.field("requirementId"), args.requirementId))
       .first();
 
     if (!requirement) {
