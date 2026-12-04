@@ -132,4 +132,32 @@ describe("shared project access", () => {
       await expect(workboard(refused)).rejects.toThrow("Only assigned scorers can score this project");
     }
   });
+
+  test("requirement priorities: Consultants and company admins pass the access check; others are refused", async () => {
+    const { t, project } = await setup();
+    const change = (tokenIdentifier: string) => t.withIdentity({ tokenIdentifier })
+      .mutation(api.requirements.updateRequirementPriority, { projectId: project, requirementId: "REQ-404", priority: 9 });
+    // Passing the access check means the next error is about the missing requirement.
+    for (const allowed of ["user_consultant", "user_admin", "user_project_only_admin"]) {
+      await expect(change(allowed)).rejects.toThrow("Requirement not found");
+    }
+    for (const refused of ["user_scorer", "user_vendor", "user_stale_vendor", "user_other_admin", "user_stranger"]) {
+      await expect(change(refused)).rejects.toThrow("Only consultants and company admins can change priorities");
+    }
+  });
+
+  test("project page and member list: the right people get in", async () => {
+    const { t, project } = await setup();
+    const asUser = (tokenIdentifier: string) => t.withIdentity({ tokenIdentifier });
+    await expect(asUser("user_admin").query(api.access.getProject, { projectId: project })).resolves.toMatchObject({ _id: project });
+    await expect(asUser("user_consultant").query(api.access.getProject, { projectId: project })).resolves.toMatchObject({ _id: project });
+    await expect(asUser("user_other_admin").query(api.access.getProject, { projectId: project })).rejects.toThrow("Project access denied");
+
+    await expect(asUser("user_scorer").query(api.admin.listProjectMembers, { projectId: project })).resolves.toBeDefined();
+    await expect(asUser("user_admin").query(api.admin.listProjectMembers, { projectId: project })).resolves.toBeDefined();
+    const vendorView = await asUser("user_vendor").query(api.admin.listProjectMembers, { projectId: project });
+    expect(vendorView).toHaveLength(1);
+    expect(vendorView[0].role).toBe("vendor");
+    await expect(asUser("user_other_admin").query(api.admin.listProjectMembers, { projectId: project })).rejects.toThrow("Project access denied");
+  });
 });

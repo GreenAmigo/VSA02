@@ -3158,13 +3158,11 @@ export const listProjectMembers = query({
       return [] as const;
     }
 
-    const project = await ctx.db.get(args.projectId);
-    if (!project) {
-      throw new Error("Project not found");
-    }
+    const access = await loadProjectAccess(ctx, args.projectId, identity);
+    const project = access.project;
 
-    if (await findVendorMembershipForIdentity(ctx, project.companyId, identity)) {
-      const contact = await resolveProjectVendorContact(ctx, project, identity);
+    if (access.isVendorIdentity) {
+      const contact = access.vendor;
       if (!contact) throw new Error("Project access denied");
       return [{
         _id: contact.assignment._id,
@@ -3178,32 +3176,9 @@ export const listProjectMembers = query({
       }];
     }
 
-    const userIds = getIdentityUserIds(identity);
-    const companyMemberships = await ctx.db
-      .query("companyMembers")
-      .filter((q: any) => q.eq(q.field("companyId"), project.companyId))
-      .filter((q: any) => q.or(
-        ...userIds.map((userId) => q.eq(q.field("userId"), userId)),
-        ...(verifiedIdentityEmail(identity) ? [q.eq(q.field("email"), verifiedIdentityEmail(identity)!)] : []),
-      ))
-      .filter((q: any) => q.eq(q.field("isActive"), true))
-      .collect();
-
-    const hasCompanyAdminAccess = companyMemberships.some((member) => member.role === "company-admin");
-    const consultantAccess = await getActiveConsultantRow(ctx, userIds);
-
-    const projectMemberships = await ctx.db
-      .query("projectMembers")
-      .filter((q: any) => q.eq(q.field("projectId"), args.projectId))
-      .filter((q: any) => q.eq(q.field("isActive"), true))
-      .filter((q: any) => q.or(
-        ...userIds.map((userId) => q.eq(q.field("userId"), userId)),
-      ))
-      .collect();
-
-    const hasProjectAccess = projectMemberships.some((member) => member.companyId === project.companyId && member.role !== "vendor");
+    // Consultants, company admins and the project's own members (scorers and project admins).
     const projectVendors = await getProjectVendors(ctx, project);
-    if (!hasCompanyAdminAccess && !hasProjectAccess && !consultantAccess) {
+    if (!access.canView) {
       throw new Error("Project access denied");
     }
 

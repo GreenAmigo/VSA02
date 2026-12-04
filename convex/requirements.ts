@@ -1,7 +1,7 @@
 import { mutation } from "./_generated/server";
-import { verifiedIdentityEmail } from "./identityEmail";
 import { v } from "convex/values";
-import { findVendorMembershipForIdentity } from "./projectVendors";
+import type { Id } from "./_generated/dataModel";
+import { loadProjectAccess } from "./projectAccess";
 import { requirementImportLimitError } from "./importLimits";
 
 const requirementRowValidator = v.object({
@@ -12,63 +12,10 @@ const requirementRowValidator = v.object({
   status: v.optional(v.union(v.literal("active"), v.literal("withdrawn"))),
 });
 
-function getIdentityUserIds(identity: { subject?: string; tokenIdentifier?: string }) {
-  return Array.from(new Set([identity.subject, identity.tokenIdentifier].filter((value): value is string => Boolean(value))));
-}
-
-async function getActiveConsultantRow(ctx: any, userIds: string | string[]) {
-  const candidateIds = Array.isArray(userIds) ? userIds : [userIds];
-  for (const userId of candidateIds) {
-    const row = await ctx.db
-      .query("consultants")
-      .filter((q: any) => q.eq(q.field("userId"), userId))
-      .filter((q: any) => q.eq(q.field("isActive"), true))
-      .first();
-    if (row) {
-      return row;
-    }
-  }
-  return null;
-}
-
 async function canImportOrEditRequirements(ctx: any, projectId: string, identity: any) {
-  const project = await ctx.db.get(projectId as any);
-  if (!project) {
-    throw new Error("Project not found");
-  }
-  if (await findVendorMembershipForIdentity(ctx, project.companyId, identity)) {
-    return { project, identity, allowed: false };
-  }
-
-  const userIds = getIdentityUserIds(identity);
-  const projectMembership = await ctx.db
-    .query("projectMembers")
-    .filter((q: any) => q.eq(q.field("projectId"), projectId))
-    .filter((q: any) => q.or(
-      ...userIds.map((userId) => q.eq(q.field("userId"), userId)),
-    ))
-    .filter((q: any) => q.eq(q.field("isActive"), true))
-    .first();
-
-  const companyMembership = await ctx.db
-    .query("companyMembers")
-    .filter((q: any) => q.eq(q.field("companyId"), project.companyId))
-    .filter((q: any) => q.or(
-      ...userIds.map((userId) => q.eq(q.field("userId"), userId)),
-      ...(verifiedIdentityEmail(identity) ? [q.eq(q.field("email"), verifiedIdentityEmail(identity)!)] : []),
-    ))
-    .filter((q: any) => q.eq(q.field("isActive"), true))
-    .first();
-
-  const consultantRow = await getActiveConsultantRow(ctx, userIds);
-  const isAdminProjectMember = projectMembership && projectMembership.role === "company-admin";
-  const isAdminCompanyMember = companyMembership && companyMembership.role === "company-admin";
-
-  if (consultantRow || isAdminProjectMember || isAdminCompanyMember) {
-    return { project, identity, allowed: true };
-  }
-
-  return { project, identity, allowed: false };
+  // Consultants and company admins (company-level or project-level) only; never vendors.
+  const access = await loadProjectAccess(ctx, projectId as Id<"projects">, identity);
+  return { project: access.project, identity, allowed: access.canManage };
 }
 
 function buildRequirementPlan(projectId: string, companyId: string, existing: any[], rows: any[]) {
@@ -312,50 +259,9 @@ export const updateRequirementPriority = mutation({
       throw new Error("Not signed in");
     }
 
-    const project = await ctx.db.get(args.projectId);
-    if (!project) {
-      throw new Error("Project not found");
-    }
-    if (await findVendorMembershipForIdentity(ctx, project.companyId, identity)) {
-      throw new Error("Only consultants and company admins can change priorities");
-    }
-
-    const userIds = getIdentityUserIds(identity);
-    const projectMembership = await ctx.db
-      .query("projectMembers")
-      .filter((q: any) => q.eq(q.field("projectId"), args.projectId))
-      .filter((q: any) => q.or(
-        ...userIds.map((userId) => q.eq(q.field("userId"), userId)),
-      ))
-      .filter((q: any) => q.eq(q.field("isActive"), true))
-      .first();
-
-    const companyMembership = await ctx.db
-      .query("companyMembers")
-      .filter((q: any) => q.eq(q.field("companyId"), project.companyId))
-      .filter((q: any) => q.or(
-        ...userIds.map((userId) => q.eq(q.field("userId"), userId)),
-        ...(verifiedIdentityEmail(identity) ? [q.eq(q.field("email"), verifiedIdentityEmail(identity)!)] : []),
-      ))
-      .filter((q: any) => q.eq(q.field("isActive"), true))
-      .first();
-
-    const consultantRecord = await ctx.db
-      .query("consultants")
-      .filter((q: any) => q.or(
-        ...userIds.map((userId) => q.eq(q.field("userId"), userId)),
-        ...(verifiedIdentityEmail(identity) ? [q.eq(q.field("email"), verifiedIdentityEmail(identity)!)] : []),
-      ))
-      .filter((q: any) => q.eq(q.field("isActive"), true))
-      .first();
-
-    const canManagePriority = Boolean(
-      consultantRecord ||
-      (projectMembership && projectMembership.role === "company-admin") ||
-      (companyMembership && companyMembership.role === "company-admin"),
-    );
-
-    if (!canManagePriority) {
+    const access = await loadProjectAccess(ctx, args.projectId, identity);
+    const project = access.project;
+    if (!access.canManage) {
       throw new Error("Only consultants and company admins can change priorities");
     }
 

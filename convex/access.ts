@@ -8,6 +8,7 @@ import { assertNoOtherActiveVendorContact, findVendorMembershipForIdentity, getP
 import { updateMemberDisplayName } from "./scorerNames";
 import { getVendorScorerCompletion, scorerHistoryNeedsMigration } from "./scorerHistory";
 import { getVendorDeadline, vendorDeadlinesNeedMigration } from "./vendorDeadlines";
+import { loadProjectAccess } from "./projectAccess";
 
 function getIdentityUserIds(identity: { subject?: string; tokenIdentifier?: string }) {
   return Array.from(new Set([identity.subject, identity.tokenIdentifier].filter((value): value is string => Boolean(value))));
@@ -1203,18 +1204,9 @@ export const getProject = query({
     if (allowedProjectIds.has(args.projectId)) {
       return project;
     }
-    if (await findVendorMembershipForIdentity(ctx, project.companyId, identity)) {
-      throw new Error("Project access denied");
-    }
-
-    const companyMembership = await findActiveCompanyMembershipsForIdentity(ctx, project.companyId, identity).then((members) => members[0] ?? null);
-
-    if (companyMembership && companyMembership.role === "company-admin") {
-      return project;
-    }
-
-    const consultantMembership = await getActiveConsultantRecord(ctx, identity);
-    if (!consultantMembership) {
+    // Not in the person's own project list: Consultants and company admins can still open it.
+    const access = await loadProjectAccess(ctx, args.projectId, identity);
+    if (!access.canManage) {
       throw new Error("Project access denied");
     }
 
@@ -1424,50 +1416,18 @@ export async function canViewRequirements(
     return { allowed: false, visibility: null as "full" | "scorer" | "vendor" | null };
   }
 
-  const userIds = getIdentityUserIds(identity);
-  if (await findVendorMembershipForIdentity(ctx, project.companyId, identity)) {
-    const contact = await resolveProjectVendorContact(ctx, project, identity);
-    return contact
+  const access = await loadProjectAccess(ctx, projectId, identity);
+  if (access.isVendorIdentity) {
+    return access.vendor
       ? { allowed: true, visibility: "vendor" as const }
       : { allowed: false, visibility: null };
   }
-  const projectMembership = await ctx.db
-    .query("projectMembers")
-    .filter((q: any) => q.eq(q.field("projectId"), projectId))
-    .filter((q: any) => q.or(
-      ...userIds.map((userId) => q.eq(q.field("userId"), userId)),
-    ))
-    .filter((q: any) => q.eq(q.field("isActive"), true))
-    .first();
-
-  const companyMembership = await ctx.db
-    .query("companyMembers")
-    .filter((q: any) => q.eq(q.field("companyId"), project.companyId))
-    .filter((q: any) => q.or(
-      ...userIds.map((userId) => q.eq(q.field("userId"), userId)),
-      ...(verifiedIdentityEmail(identity) ? [q.eq(q.field("email"), verifiedIdentityEmail(identity)!)] : []),
-    ))
-    .filter((q: any) => q.eq(q.field("isActive"), true))
-    .first();
-
-  const consultantMembership = await getActiveConsultantRecord(ctx, identity);
-
-  if (consultantMembership) {
+  if (access.canManage) {
     return { allowed: true, visibility: "full" as const };
   }
-
-  if (companyMembership && companyMembership.role === "company-admin") {
-    return { allowed: true, visibility: "full" as const };
-  }
-
-  if (projectMembership && projectMembership.role === "company-admin") {
-    return { allowed: true, visibility: "full" as const };
-  }
-
-  if (projectMembership && projectMembership.role === "company-scorer") {
+  if (access.projectMember?.role === "company-scorer") {
     return { allowed: true, visibility: "scorer" as const };
   }
-
   return { allowed: false, visibility: null };
 }
 
