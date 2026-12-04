@@ -1,0 +1,45 @@
+# Automatic checks: run on every push to any branch and on pull requests.
+# The `main` branch rule on GitHub requires the "Type-check and tests" job to pass.
+name: Checks
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Type-check and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Generate Next.js route types
+        run: npx next typegen
+
+      - name: Type-check the website
+        run: npx tsc --noEmit -p .
+
+      - name: Type-check the Convex functions
+        run: npx tsc --noEmit -p convex
+
+      - name: Run the tests
+        run: npx vitest run
