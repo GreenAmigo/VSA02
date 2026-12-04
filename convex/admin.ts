@@ -4,6 +4,7 @@ import type { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
 import { assertNoOtherActiveVendorContact, findVendorMembershipForIdentity, getProjectVendors, hasVendorMembershipForIdentity, resolveProjectVendorContact } from "./projectVendors";
 import { getScorerDisplayNames, getWorkspacePersonName, resolveScorerDisplayName, updateMemberDisplayName } from "./scorerNames";
+import { loadProjectAccess } from "./projectAccess";
 
 const companyAdminRole = "company-admin" as const;
 const consultantRole = "vs-consultant" as const;
@@ -277,50 +278,16 @@ async function assertProjectAccess(ctx: any, projectId: string, companyId: strin
     throw new Error("Not signed in");
   }
 
-  const project = await ctx.db.get(projectId as any);
-  if (!project) {
-    throw new Error("Project not found");
-  }
-
-  if (project.companyId !== companyId) {
+  const access = await loadProjectAccess(ctx, projectId as Id<"projects">, identity);
+  if (access.project.companyId !== companyId) {
     throw new Error("Project does not belong to this company");
   }
-
-  const userIds = getIdentityUserIds(identity);
-  const companyMatches: Array<{ userId: string; role?: string }> = await ctx.db
-    .query("companyMembers")
-    .filter((q: any) => q.eq(q.field("companyId"), companyId))
-    .filter((q: any) => q.or(
-      ...userIds.map((userId) => q.eq(q.field("userId"), userId)),
-      ...(verifiedIdentityEmail(identity) ? [q.eq(q.field("email"), verifiedIdentityEmail(identity)!)] : []),
-    ))
-    .filter((q: any) => q.eq(q.field("isActive"), true))
-    .collect();
-
-  // An active company admin can manage every project in their own company,
-  // including projects created by someone else (for example the Consultant).
-  if (companyMatches.some((match: { role?: string }) => match.role === companyAdminRole)) {
-    return project;
+  // Managing a project's scorers and vendors needs Consultant or company-admin access.
+  if (!access.canManage) {
+    throw new Error("Project access denied");
   }
 
-  const candidateUserIds = new Set([...userIds, ...companyMatches.map((member: { userId: string }) => member.userId)]);
-  const member = await ctx.db
-    .query("projectMembers")
-    .filter((q: any) => q.eq(q.field("projectId"), projectId))
-    .filter((q: any) => q.or(
-      ...Array.from(candidateUserIds).map((userId) => q.eq(q.field("userId"), userId)),
-    ))
-    .filter((q: any) => q.eq(q.field("isActive"), true))
-    .first();
-
-  if (!member) {
-    const consultantRow = await getActiveConsultantRow(ctx, userIds);
-    if (!consultantRow) {
-      throw new Error("Project access denied");
-    }
-  }
-
-  return project;
+  return access.project;
 }
 
 export const createCompany = mutation({

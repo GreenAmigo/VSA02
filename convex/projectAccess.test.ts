@@ -1,0 +1,110 @@
+/// <reference types="vite/client" />
+
+import { describe, expect, test } from "vitest";
+import { convexTest } from "convex-test";
+import schema from "./schema";
+import { loadProjectAccess } from "./projectAccess";
+
+const modules: Record<string, () => Promise<unknown>> = import.meta.glob("./**/*.ts");
+
+async function setup() {
+  const t = convexTest({ schema, modules });
+  const ids = await t.run(async (ctx) => {
+    const now = Date.now();
+    const company = await ctx.db.insert("companies", { name: "Client", slug: "client", createdBy: "seed", createdAt: now, isActive: true });
+    const otherCompany = await ctx.db.insert("companies", { name: "Other", slug: "other", createdBy: "seed", createdAt: now, isActive: true });
+    const project = await ctx.db.insert("projects", { companyId: company, name: "Project", createdBy: "seed", createdAt: now, status: "active" });
+    const vendorOrg = await ctx.db.insert("vendorOrganizations", { companyId: company, name: "Acme", status: "active", createdByUserId: "seed", createdAt: now, updatedAt: now });
+    await ctx.db.insert("projectVendors", { companyId: company, projectId: project, vendorId: vendorOrg, createdAt: now });
+    await ctx.db.insert("consultants", { userId: "user_consultant", displayName: "Consultant", isActive: true, grantedAt: now });
+    const member = (userId: string, role: "company-admin" | "company-scorer" | "vendor", companyId = company, email?: string) =>
+      ctx.db.insert("companyMembers", { companyId, userId, displayName: userId, role, isActive: true, createdAt: now, email, vendorId: role === "vendor" ? vendorOrg : undefined });
+    await member("user_admin", "company-admin", company, "admin@client.example");
+    await member("user_scorer", "company-scorer");
+    await member("user_admin_scorer", "company-admin");
+    await member("user_other_admin", "company-admin", otherCompany);
+    await member("user_vendor", "vendor");
+    await member("user_stale_vendor", "vendor");
+    await member("user_stale_vendor", "company-admin");
+    const projectMember = (userId: string, role: "company-admin" | "company-scorer") =>
+      ctx.db.insert("projectMembers", { companyId: company, projectId: project, userId, role, displayName: userId, isActive: true, createdAt: now });
+    await projectMember("user_scorer", "company-scorer");
+    await projectMember("user_admin_scorer", "company-scorer");
+    await projectMember("user_stale_vendor", "company-admin");
+    return { project };
+  });
+  const access = (identity: { tokenIdentifier?: string; subject?: string; email?: string; emailVerified?: boolean }) =>
+    t.run((ctx) => loadProjectAccess(ctx, ids.project, identity));
+  return { t, ...ids, access };
+}
+
+describe("shared project access", () => {
+  test("a Consultant who is not a project member can manage the project", async () => {
+    const { access } = await setup();
+    const result = await access({ tokenIdentifier: "user_consultant" });
+    expect(result.canManage).toBe(true);
+    expect(result.consultant?.userId).toBe("user_consultant");
+  });
+
+  test("a company admin who is not a project member can manage the project", async () => {
+    const { access } = await setup();
+    const result = await access({ tokenIdentifier: "user_admin" });
+    expect(result.canManage).toBe(true);
+    expect(result.projectMember).toBeNull();
+  });
+
+  test("an assigned scorer can view but not manage", async () => {
+    const { access } = await setup();
+    const result = await access({ tokenIdentifier: "user_scorer" });
+    expect(result.canView).toBe(true);
+    expect(result.canManage).toBe(false);
+  });
+
+  test("a company admin who is also an assigned scorer keeps both facts", async () => {
+    const { access } = await setup();
+    const result = await access({ tokenIdentifier: "user_admin_scorer" });
+    expect(result.canManage).toBe(true);
+    expect(result.projectMember?.role).toBe("company-scorer");
+  });
+
+  test("an assigned vendor contact can view only as a vendor", async () => {
+    const { access } = await setup();
+    const result = await access({ tokenIdentifier: "user_vendor" });
+    expect(result.isVendorIdentity).toBe(true);
+    expect(result.vendor?.organization.name).toBe("Acme");
+    expect(result.canView).toBe(true);
+    expect(result.canManage).toBe(false);
+  });
+
+  test("a vendor with an old admin row never gets admin powers", async () => {
+    const { access } = await setup();
+    const result = await access({ tokenIdentifier: "user_stale_vendor" });
+    expect(result.isVendorIdentity).toBe(true);
+    expect(result.canManage).toBe(false);
+    expect(result.companyAdmin).toBeNull();
+    expect(result.projectMember).toBeNull();
+  });
+
+  test("another company's admin and strangers get nothing", async () => {
+    const { access } = await setup();
+    for (const tokenIdentifier of ["user_other_admin", "user_stranger"]) {
+      const result = await access({ tokenIdentifier });
+      expect(result.canView).toBe(false);
+      expect(result.canManage).toBe(false);
+    }
+  });
+
+  test("an email only counts when it is verified", async () => {
+    const { access } = await setup();
+    const impostor = await access({ tokenIdentifier: "user_impostor", email: "admin@client.example", emailVerified: false });
+    expect(impostor.canManage).toBe(false);
+    const verified = await access({ tokenIdentifier: "user_new_login", email: "admin@client.example", emailVerified: true });
+    expect(verified.canManage).toBe(true);
+  });
+
+  test("a missing project is reported clearly", async () => {
+    const { t, project } = await setup();
+    await t.run(async (ctx) => ctx.db.delete(project));
+    await expect(t.run((ctx) => loadProjectAccess(ctx, project, { tokenIdentifier: "user_admin" }))).rejects.toThrow("Project not found");
+  });
+});

@@ -1,12 +1,9 @@
 import { mutation, query } from "./_generated/server";
-import { verifiedIdentityEmail } from "./identityEmail";
+import type { Doc, Id } from "./_generated/dataModel";
+import { loadProjectAccess } from "./projectAccess";
 import { v } from "convex/values";
-import { findProjectVendorByUserId, findVendorMembershipForIdentity, getProjectVendors, resolveProjectVendorContact } from "./projectVendors";
+import { findProjectVendorByUserId, getProjectVendors } from "./projectVendors";
 import { requireWritableVendorDeadline, vendorDeadlinesNeedMigration } from "./vendorDeadlines";
-
-function getIdentityUserIds(identity: { subject?: string; tokenIdentifier?: string }) {
-  return Array.from(new Set([identity.subject, identity.tokenIdentifier].filter((value): value is string => Boolean(value))));
-}
 
 const projectDeadlineValidator = v.object({
   projectId: v.id("projects"),
@@ -50,22 +47,25 @@ function getReminderMessage(targetUserId: string, status: "not-started" | "in-pr
   return `${targetUserId} still needs action before the deadline.`;
 }
 
-async function assertProjectDeadlineAccess(ctx: any, projectId: string) {
+type DeadlineActor = {
+  companyId: Id<"companies">;
+  projectId: string;
+  userId: string;
+  role: string;
+  vendorId?: Id<"vendorOrganizations">;
+};
+
+async function assertProjectDeadlineAccess(ctx: any, projectId: string): Promise<{ project: Doc<"projects">; identity: any; member: DeadlineActor }> {
   const identity = await ctx.auth.getUserIdentity();
   if (!identity) {
     throw new Error("Not signed in");
   }
 
-  const project = await ctx.db.get(projectId as any);
-  if (!project) {
-    throw new Error("Project not found");
-  }
+  const access = await loadProjectAccess(ctx, projectId as Id<"projects">, identity);
+  const project = access.project;
 
-  const userIds = getIdentityUserIds(identity);
-  const normalizedEmail = verifiedIdentityEmail(identity);
-
-  if (await findVendorMembershipForIdentity(ctx, project.companyId, identity)) {
-    const contact = await resolveProjectVendorContact(ctx, project, identity);
+  if (access.isVendorIdentity) {
+    const contact = access.vendor;
     if (!contact) throw new Error("Project access denied");
     return {
       project, identity,
@@ -73,60 +73,21 @@ async function assertProjectDeadlineAccess(ctx: any, projectId: string) {
     };
   }
 
-  const member = await ctx.db
-    .query("projectMembers")
-    .filter((q: any) => q.eq(q.field("projectId"), projectId))
-    .filter((q: any) => q.eq(q.field("isActive"), true))
-    .filter((q: any) => q.or(
-      ...userIds.map((userId) => q.eq(q.field("userId"), userId)),
-    ))
-    .first();
-
-  if (member && member.companyId === project.companyId && member.role !== "vendor") {
-    return { project, identity, member };
+  // Order kept from before: the caller's own project role first, then company admin, then Consultant.
+  if (access.projectMember) {
+    const row = access.projectMember;
+    return { project, identity, member: { companyId: row.companyId, projectId, userId: row.userId, role: row.role } };
   }
 
-  const companyMemberships = await ctx.db
-    .query("companyMembers")
-    .filter((q: any) => q.eq(q.field("companyId"), project.companyId))
-    .filter((q: any) => q.or(
-      ...userIds.map((userId) => q.eq(q.field("userId"), userId)),
-      ...(normalizedEmail ? [q.eq(q.field("email"), normalizedEmail)] : []),
-    ))
-    .filter((q: any) => q.eq(q.field("isActive"), true))
-    .collect();
-
-  const companyAdminMembership = companyMemberships.find((row: any) => row.role === "company-admin") ?? null;
-  if (companyAdminMembership) {
+  const manager = access.companyAdmin ?? access.consultant;
+  if (manager) {
     return {
       project,
       identity,
       member: {
         companyId: project.companyId,
         projectId,
-        userId: companyAdminMembership.userId,
-        role: "company-admin",
-      },
-    };
-  }
-
-  // Consultants can manage every project, even when they are not a project member.
-  const consultant = await ctx.db
-    .query("consultants")
-    .filter((q: any) => q.eq(q.field("isActive"), true))
-    .filter((q: any) => q.or(
-      ...userIds.map((userId) => q.eq(q.field("userId"), userId)),
-      ...(normalizedEmail ? [q.eq(q.field("email"), normalizedEmail)] : []),
-    ))
-    .first();
-  if (consultant) {
-    return {
-      project,
-      identity,
-      member: {
-        companyId: project.companyId,
-        projectId,
-        userId: consultant.userId,
+        userId: manager.userId,
         role: "company-admin",
       },
     };
