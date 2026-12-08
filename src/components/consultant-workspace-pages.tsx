@@ -10,6 +10,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { parseRequirementFileWithIssues, toRequirementImportRows, type RequirementImportRow } from "../lib/projectRequirements";
 import { SignOutButton } from "./sign-out-button";
+import { InvitationShareButtons, invitationSenderName } from "./invitation-share-buttons";
 import { SignedInPanel } from "./signed-in-panel";
 import { WorkspaceBrandingPanel } from "./workspace-branding-panel";
 
@@ -4431,7 +4432,7 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
         departmentId: inviteForm.role === "vendor" ? undefined : (inviteForm.departmentId as any),
       });
       setInviteForm({ name: "", email: "", role: "company-scorer", departmentId: "" });
-      setNotice({ kind: "success", message: "Invite created. The person will be linked automatically on their next verified sign-in." });
+      setNotice({ kind: "success", message: "Invite created. Use \"Copy invitation\" or \"Open in email\" below to send it. They'll be linked automatically when they sign in with this email." });
     } catch (error) {
       setNotice({ kind: "error", message: error instanceof Error ? error.message : "Failed to invite this person." });
     } finally {
@@ -4731,6 +4732,16 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
                   {person.status === "invited" ? <PersonNameEditor companyId={companyId} person={person} /> : null}
 
                   {person.status === "invited" ? (
+                    <InvitationShareButtons
+                      personName={person.name}
+                      email={person.email}
+                      role={person.role}
+                      workspaceName={company.name}
+                      senderName={invitationSenderName(access, companyId)}
+                    />
+                  ) : null}
+
+                  {person.status === "invited" ? (
                     <div className="mt-3 flex justify-end">
                       <button
                         type="button"
@@ -4798,7 +4809,7 @@ export function ConsultantWorkspaceVendorContactsPage({ companyId, vendorId }: {
       await invitePerson({ companyId: companyId as any, vendorId: vendorId as any, name, email });
       setContactName("");
       setContactEmail("");
-      setNotice({ kind: "success", message: `Invited ${name} to this vendor organization.` });
+      setNotice({ kind: "success", message: `Invited ${name}. Use "Copy invitation" or "Open in email" under Pending invites to send it.` });
     } catch (error) {
       setNotice({ kind: "error", message: error instanceof Error ? error.message : "Invite failed." });
     } finally {
@@ -4945,6 +4956,16 @@ export function ConsultantWorkspaceVendorContactsPage({ companyId, vendorId }: {
                     <button type="button" onClick={() => void handleCancelInvite(entry as any)} className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-xs text-rose-200">Cancel</button>
                   </div>
                   {entry.status === "invited" ? <PersonNameEditor companyId={companyId} person={entry} /> : null}
+                  {entry.status === "invited" ? (
+                    <InvitationShareButtons
+                      personName={entry.name}
+                      email={entry.email}
+                      role="vendor"
+                      vendorName={vendorName}
+                      workspaceName={company.name}
+                      senderName={invitationSenderName(access, companyId)}
+                    />
+                  ) : null}
                 </div>
               ))}
             </div>

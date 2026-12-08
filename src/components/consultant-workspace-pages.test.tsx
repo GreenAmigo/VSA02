@@ -62,6 +62,17 @@ describe("ConsultantHomeHeader", () => {
       expect(useMutationMock).toHaveBeenCalledWith(api.admin.updateWorkspacePersonName);
     });
 
+    test("pending invitations offer Copy invitation and Open in email", () => {
+      useQueryMock.mockImplementationOnce(() => [
+        { id: "invite-1", name: "Green Test1", email: "green1@example.com", role: "company-scorer", status: "invited", source: "invite", departmentName: "General" },
+      ]);
+      useQueryMock.mockImplementationOnce(() => []);
+      const html = renderToStaticMarkup(<ConsultantWorkspacePeoplePage companyId="company-1" />);
+      expect(html).toContain("Copy invitation");
+      expect(html).toContain("Open in email");
+      expect(html).toContain("mailto:green1%40example.com?subject=Invitation%3A%20Workspace%20vendor%20selection");
+    });
+
     test("People shows the Consultant as a read-only Consultant in Consultancy", () => {
       useQueryMock.mockImplementationOnce(() => [
         { id: "consultant:user_1", userId: "user_1", name: "Frazer Maxwell", email: "frazer@example.com", role: "vs-consultant", departmentId: null, departmentName: "Consultancy", status: "active", source: "consultant" },
