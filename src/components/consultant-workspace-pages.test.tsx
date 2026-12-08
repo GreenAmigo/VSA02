@@ -70,7 +70,7 @@ describe("ConsultantHomeHeader", () => {
       const html = renderToStaticMarkup(<ConsultantWorkspacePeoplePage companyId="company-1" />);
       expect(html).toContain("Copy invitation");
       expect(html).toContain("Open in email");
-      expect(html).toContain("mailto:green1%40example.com?subject=Invitation%3A%20Workspace%20vendor%20selection");
+      expect(html).toContain("mailto:green1%40example.com?subject=Invitation%3A%20Workspace%20-%20Vendor%20Selection");
     });
 
     test("People shows the Consultant as a read-only Consultant in Consultancy", () => {

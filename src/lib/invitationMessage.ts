@@ -28,14 +28,15 @@ function roleSentence(details: InvitationDetails) {
     const vendor = details.vendorName?.trim();
     return `${details.workspaceName} has invited you${vendor ? ` as a contact for ${vendor}` : ""} to respond to their vendor selection.`;
   }
-  const role = details.role === "company-admin" ? "an admin" : "a scorer";
+  const role = details.role === "company-admin" ? "an Admin" : "a Scorer";
   return `You've been invited to join ${details.workspaceName}'s vendor selection as ${role}.`;
 }
 
 export function buildInvitationMessage(details: InvitationDetails) {
   const appUrl = details.appUrl.replace(/\/+$/, "");
   const email = details.email.trim().toLowerCase();
-  const subject = `Invitation: ${details.workspaceName} vendor selection`;
+  const subject = `Invitation: ${details.workspaceName} - Vendor Selection`;
+  const isVendor = details.role === "vendor";
   const lines = [
     `Hi ${firstName(details.personName)},`,
     "",
@@ -43,12 +44,18 @@ export function buildInvitationMessage(details: InvitationDetails) {
     "",
     "To get started:",
     `1. Go to ${appUrl}`,
-    `2. Create an account (or sign in) using this email address: ${email}`,
+    isVendor
+      ? `2. Create an account using this email address: ${email}`
+      : `2. Create an account (or sign in) using this email address: ${email}`,
     "3. Verify your email when asked. The project will then appear for you.",
     "",
-    "Please use exactly that email address, or the invitation won't be linked to you.",
+    "Please use exactly that email address or the invitation won't be linked to you.",
     "",
-    "If you weren't expecting this, you can ignore this message.",
+    "Once your account has been created, you'll be contacted by the Admin/Project Manager for the project to discuss next steps and your role in the Vendor Selection process.",
+    "",
+    isVendor
+      ? `If you weren't expecting this, please delete this message and notify ${details.workspaceName} immediately.`
+      : "If you weren't expecting this, please delete this message and contact the IT Department immediately.",
   ];
   const sender = details.senderName?.trim();
   if (sender) {
