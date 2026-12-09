@@ -5461,7 +5461,7 @@ export function ConsultantWorkspaceVendorsPage({ companyId }: { companyId: strin
         <div className="space-y-4">
           {vendors && vendors.length === 0 ? (
             <EmptyState title="No vendor organisations yet">
-              <p>Add the companies you're choosing between above, then invite their contacts to answer your requirements.</p>
+              <p>Add the companies that were successful in the RFP Selection stage above, then invite their contacts to allow them to score your requirements.</p>
             </EmptyState>
           ) : null}
 
