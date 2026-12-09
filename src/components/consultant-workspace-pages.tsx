@@ -1,5 +1,6 @@
 "use client";
 
+import { friendlyErrorMessage } from "../lib/errorMessage";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -282,7 +283,7 @@ function ProjectEditPanel({ companyId, projectId, project }: { companyId: string
       setProjectNotice({ kind: "success", message: "Project details updated." });
       setIsEditingProject(false);
     } catch (error) {
-      setProjectNotice({ kind: "error", message: error instanceof Error ? error.message : "Unable to update this project." });
+      setProjectNotice({ kind: "error", message: friendlyErrorMessage(error, "Unable to update this project.") });
     } finally {
       setBusy(false);
     }
@@ -304,7 +305,7 @@ function ProjectEditPanel({ companyId, projectId, project }: { companyId: string
       await archiveProject({ companyId: companyId as any, projectId: projectId as any });
       setProjectNotice({ kind: "success", message: "Project archived." });
     } catch (error) {
-      setProjectNotice({ kind: "error", message: error instanceof Error ? error.message : "Unable to archive this project." });
+      setProjectNotice({ kind: "error", message: friendlyErrorMessage(error, "Unable to archive this project.") });
     } finally {
       setBusy(false);
     }
@@ -317,7 +318,7 @@ function ProjectEditPanel({ companyId, projectId, project }: { companyId: string
       await restoreProject({ companyId: companyId as any, projectId: projectId as any });
       setProjectNotice({ kind: "success", message: "Project restored." });
     } catch (error) {
-      setProjectNotice({ kind: "error", message: error instanceof Error ? error.message : "Unable to restore this project." });
+      setProjectNotice({ kind: "error", message: friendlyErrorMessage(error, "Unable to restore this project.") });
     } finally {
       setBusy(false);
     }
@@ -477,7 +478,7 @@ function ScoringSettingsPanel({ companyId, projectId, project }: { companyId: st
       });
       setNotice({ kind: "success", message: "Scoring settings saved." });
     } catch (error) {
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Unable to save scoring settings." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Unable to save scoring settings.") });
     } finally {
       setBusy(false);
     }
@@ -753,7 +754,7 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
       setNotice({ kind: "success", message: "Vendor answer amended and saved." });
       setEditingRequirementId("");
     } catch (error) {
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Unable to amend this answer." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Unable to amend this answer.") });
     } finally {
       setBusy(false);
     }
@@ -781,7 +782,7 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
       });
       setNotice({ kind: "success", message: "Vendor response window reopened for this contact." });
     } catch (error) {
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Unable to reopen vendor responses." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Unable to reopen vendor responses.") });
     } finally {
       setBusy(false);
     }
@@ -1258,7 +1259,7 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
           setViewSaveState("saved");
         } catch (error) {
           setViewSaveState("error");
-          setNotice({ kind: "error", message: error instanceof Error ? error.message : "Unable to save scorer views." });
+          setNotice({ kind: "error", message: friendlyErrorMessage(error, "Unable to save scorer views.") });
         }
       })();
     }, 650);
@@ -1282,7 +1283,7 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
         scopeKey: selectedScopeKey,
       });
     } catch (error) {
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Unable to save scorer value." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Unable to save scorer value.") });
     } finally {
       setBusyKey("");
     }
@@ -1303,7 +1304,7 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
       });
       setNotice({ kind: "success", message: "Scoring marked complete for this vendor. Vendor responses are now visible for comparison." });
     } catch (error) {
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Unable to mark scorer completion." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Unable to mark scorer completion.") });
     } finally {
       setBusyKey("");
     }
@@ -1324,7 +1325,7 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
       });
       setNotice({ kind: "success", message: "Scorer completion reopened for this vendor." });
     } catch (error) {
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Unable to reopen scorer completion." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Unable to reopen scorer completion.") });
     } finally {
       setBusyKey("");
     }
@@ -1993,7 +1994,7 @@ export function ConsultantWorkspaceDirectoryPage() {
       setWorkspaceFilter("active");
       setWorkspaceNotice({ kind: "success", message: "Workspace created successfully." });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Failed to create workspace";
+      const message = friendlyErrorMessage(error, "Failed to create workspace");
       setWorkspaceNotice({ kind: "error", message });
     } finally {
       setWorkingWorkspaceId(null);
@@ -2009,7 +2010,7 @@ export function ConsultantWorkspaceDirectoryPage() {
       setOpenActionsWorkspaceId(null);
       setWorkspaceNotice({ kind: "success", message: "Workspace archived." });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Failed to archive workspace";
+      const message = friendlyErrorMessage(error, "Failed to archive workspace");
       setWorkspaceNotice({ kind: "error", message });
     } finally {
       setWorkingWorkspaceId(null);
@@ -2024,7 +2025,7 @@ export function ConsultantWorkspaceDirectoryPage() {
       setOpenActionsWorkspaceId(null);
       setWorkspaceNotice({ kind: "success", message: "Workspace restored." });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Failed to restore workspace";
+      const message = friendlyErrorMessage(error, "Failed to restore workspace");
       setWorkspaceNotice({ kind: "error", message });
     } finally {
       setWorkingWorkspaceId(null);
@@ -2048,7 +2049,7 @@ export function ConsultantWorkspaceDirectoryPage() {
       setOpenActionsWorkspaceId(null);
       setWorkspaceNotice({ kind: "success", message: "Workspace deleted permanently." });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Failed to delete workspace";
+      const message = friendlyErrorMessage(error, "Failed to delete workspace");
       setWorkspaceNotice({ kind: "error", message });
     } finally {
       setWorkingWorkspaceId(null);
@@ -2780,7 +2781,7 @@ export function ConsultantWorkspaceDepartmentsPage({ companyId }: { companyId: s
       setDepartmentName("");
       setNotice({ kind: "success", message: `Created the ${trimmedName} department.` });
     } catch (error) {
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Failed to create the department." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Failed to create the department.") });
     } finally {
       setBusy(false);
     }
@@ -2802,13 +2803,32 @@ export function ConsultantWorkspaceDepartmentsPage({ companyId }: { companyId: s
       await renameDepartment({ companyId: companyId as any, departmentId: department.departmentId as any, name: nextName });
       setNotice({ kind: "success", message: `Renamed ${department.name} to ${nextName}.` });
     } catch (error) {
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Failed to rename this department." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Failed to rename this department.") });
     } finally {
       setBusy(false);
     }
   };
 
-  const handleDeactivateDepartment = async (department: { departmentId: string; name: string }) => {
+  const handleDeactivateDepartment = async (department: { departmentId: string; name: string; memberCount?: number; members?: Array<{ displayName: string }> }) => {
+    // The server refuses while admins or scorers are still in the department, so explain that first.
+    const peopleCount = department.memberCount ?? department.members?.length ?? 0;
+    if (peopleCount > 0) {
+      const names = (department.members ?? []).map((member) => member.displayName).filter(Boolean);
+      const goToPeople = await confirm({
+        title: `Move people out of ${department.name} first`,
+        body: [
+          `${peopleCount === 1 ? "1 person is" : `${peopleCount} people are`} still in this department${names.length > 0 ? `: ${names.join(", ")}` : ""}.`,
+          "Move them to another department on the People page, then deactivate it.",
+        ],
+        confirmLabel: "Go to People",
+        cancelLabel: "Close",
+      });
+      if (goToPeople) {
+        window.location.assign(`/workspaces/${companyId}/people`);
+      }
+      return;
+    }
+
     const confirmed = await confirm({
       title: `Deactivate ${department.name}?`,
       body: ["It will no longer be offered when you invite or move people."],
@@ -2824,7 +2844,7 @@ export function ConsultantWorkspaceDepartmentsPage({ companyId }: { companyId: s
       await deactivateDepartment({ companyId: companyId as any, departmentId: department.departmentId as any });
       setNotice({ kind: "success", message: `Deactivated ${department.name}.` });
     } catch (error) {
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Failed to deactivate this department." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Failed to deactivate this department.") });
     } finally {
       setBusy(false);
     }
@@ -2967,7 +2987,7 @@ export function ConsultantWorkspaceProjectsPage({ companyId }: { companyId: stri
       });
       setDraft({ name: "", description: "", vendorDeadline: "", scorerDeadline: "" });
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Unable to create the project.");
+      setNotice(friendlyErrorMessage(error, "Unable to create the project."));
     } finally {
       setBusy(false);
     }
@@ -3304,7 +3324,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
       setScorerDraft({ selectedUserId: "" });
       setNotice({ kind: "success", message: "Scorer assigned to the project." });
     } catch (error) {
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Unable to assign scorer." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Unable to assign scorer.") });
     } finally {
       setBusy(false);
     }
@@ -3333,7 +3353,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
       setVendorDraft({ selectedVendorId: "" });
       setNotice({ kind: "success", message: "Vendor added to the project." });
     } catch (error) {
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Unable to assign vendor." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Unable to assign vendor.") });
     } finally {
       setBusy(false);
     }
@@ -3374,7 +3394,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
       setImportRows([]);
       setImportIssues([]);
       setImportSummary(null);
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Unable to parse this file." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Unable to parse this file.") });
     } finally {
       setBusy(false);
       event.target.value = "";
@@ -3413,7 +3433,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
       });
       setImportSummary(result.summary ?? null);
     } catch (error) {
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Unable to apply requirement import." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Unable to apply requirement import.") });
     } finally {
       setBusy(false);
     }
@@ -4257,7 +4277,7 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
         })
         .catch((error: unknown) => {
           setSaveState((current) => ({ ...current, [requirementId]: "error" }));
-          setNotice({ kind: "error", message: error instanceof Error ? error.message : "Failed to save this answer." });
+          setNotice({ kind: "error", message: friendlyErrorMessage(error, "Failed to save this answer.") });
         });
     }, 450);
   };
@@ -4274,7 +4294,7 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
       setNotice(null);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (error) {
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Unable to submit answers." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Unable to submit answers.") });
     } finally {
       setSubmitting(false);
     }
@@ -4556,7 +4576,7 @@ function PersonNameEditor({ companyId, person }: {
       setEditing(false);
       setMessage({ kind: "success", text: "Name updated." });
     } catch (error) {
-      setMessage({ kind: "error", text: error instanceof Error ? error.message : "Unable to update this name." });
+      setMessage({ kind: "error", text: friendlyErrorMessage(error, "Unable to update this name.") });
     } finally {
       setBusy(false);
     }
@@ -4643,7 +4663,7 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
       setInviteForm({ name: "", email: "", role: "company-scorer", departmentId: "" });
       setNotice({ kind: "success", message: "Invite created. Use \"Copy invitation\" or \"Open in email\" below to send it. They'll be linked automatically when they sign in with this email." });
     } catch (error) {
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Failed to invite this person." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Failed to invite this person.") });
     } finally {
       setBusy(false);
     }
@@ -4668,7 +4688,7 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
       await updateWorkspacePersonDepartment({ companyId: companyId as any, userId: person.userId, departmentId: nextDepartmentId as any });
       setNotice({ kind: "success", message: `Updated ${person.name}'s department.` });
     } catch (error) {
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Failed to update department." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Failed to update department.") });
     } finally {
       setBusy(false);
     }
@@ -4694,7 +4714,7 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
       });
       setNotice({ kind: "success", message: `Cancelled the invitation for ${person.name} (${person.email}).` });
     } catch (error) {
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Failed to cancel this invite." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Failed to cancel this invite.") });
     } finally {
       setBusy(false);
     }
@@ -4724,7 +4744,7 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
       });
       setNotice({ kind: "success", message: `Deactivated ${person.email}. Score history stays intact.` });
     } catch (error) {
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Failed to deactivate this person." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Failed to deactivate this person.") });
     } finally {
       setBusy(false);
     }
@@ -4749,7 +4769,7 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
       });
       setNotice({ kind: "success", message: `Reactivated ${person.email}. Their previous access has been restored.` });
     } catch (error) {
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Failed to reactivate this person." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Failed to reactivate this person.") });
     } finally {
       setBusy(false);
     }
@@ -5041,7 +5061,7 @@ export function ConsultantWorkspaceVendorContactsPage({ companyId, vendorId }: {
       setContactEmail("");
       setNotice({ kind: "success", message: `Invited ${name}. Use "Copy invitation" or "Open in email" under Pending invites to send it.` });
     } catch (error) {
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Invite failed." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Invite failed.") });
     } finally {
       setBusy(false);
     }
@@ -5053,7 +5073,7 @@ export function ConsultantWorkspaceVendorContactsPage({ companyId, vendorId }: {
       await cancelInvite({ companyId: companyId as any, vendorId: vendorId as any, email: entry.email });
       setNotice({ kind: "success", message: `Cancelled the invite for ${entry.email}.` });
     } catch (error) {
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Unable to cancel the invite." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Unable to cancel the invite.") });
     } finally {
       setBusy(false);
     }
@@ -5083,7 +5103,7 @@ export function ConsultantWorkspaceVendorContactsPage({ companyId, vendorId }: {
       await deactivateContact({ companyId: companyId as any, vendorId: vendorId as any, userId: entry.userId });
       setNotice({ kind: "success", message: `${entry.name} has been deactivated.` });
     } catch (error) {
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Unable to deactivate this person." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Unable to deactivate this person.") });
     } finally {
       setBusy(false);
     }
@@ -5108,7 +5128,7 @@ export function ConsultantWorkspaceVendorContactsPage({ companyId, vendorId }: {
       await reactivateContact({ companyId: companyId as any, vendorId: vendorId as any, userId: entry.userId });
       setNotice({ kind: "success", message: `${entry.name} has been reactivated.` });
     } catch (error) {
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Unable to reactivate this person." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Unable to reactivate this person.") });
     } finally {
       setBusy(false);
     }
@@ -5116,6 +5136,7 @@ export function ConsultantWorkspaceVendorContactsPage({ companyId, vendorId }: {
 
   const activeContacts = contacts.filter((entry) => entry.status === "active");
   const invitedContacts = contacts.filter((entry) => entry.status !== "active" && entry.source === "invite");
+  const deactivatedContacts = contacts.filter((entry) => entry.status === "deactivated" && entry.source === "member");
   const vendorName = vendors?.find((vendor) => vendor.vendorId === vendorId)?.name ?? "Vendor contact";
 
   return (
@@ -5184,6 +5205,25 @@ export function ConsultantWorkspaceVendorContactsPage({ companyId, vendorId }: {
               ))}
             </div>
           </section>
+
+          {deactivatedContacts.length > 0 ? (
+            <section className="rounded-2xl border border-slate-200 bg-white p-5">
+              <h2 className="text-lg font-semibold text-slate-900">Deactivated contacts</h2>
+              <div className="mt-4 space-y-3">
+                {deactivatedContacts.map((entry) => (
+                  <div key={entry.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-slate-900" title={entry.name}>{entry.name}</p>
+                        <p className="truncate text-sm text-slate-600" title={entry.email}>{entry.email}</p>
+                      </div>
+                      <button type="button" onClick={() => void handleReactivate(entry as any)} className="rounded-xl border border-emerald-300 bg-emerald-50 px-2 py-1 text-[13px] text-emerald-800">Reactivate</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
 
           <section className="rounded-2xl border border-slate-200 bg-white p-5">
             <h2 className="text-lg font-semibold text-slate-900">Pending invites</h2>
@@ -5331,7 +5371,7 @@ export function ConsultantWorkspaceVendorsPage({ companyId }: { companyId: strin
       setVendorName("");
       setNotice({ kind: "success", message: `Created ${name}.` });
     } catch (error) {
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Failed to create the vendor organisation." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Failed to create the vendor organisation.") });
     } finally {
       setBusy(false);
     }
@@ -5348,7 +5388,7 @@ export function ConsultantWorkspaceVendorsPage({ companyId }: { companyId: strin
         setNotice({ kind: "success", message: `${vendor.name} is active again.` });
       }
     } catch (error) {
-      setNotice({ kind: "error", message: error instanceof Error ? error.message : "Unable to update the vendor organization." });
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Unable to update the vendor organization.") });
     } finally {
       setBusy(false);
     }

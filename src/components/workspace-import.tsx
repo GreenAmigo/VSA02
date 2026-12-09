@@ -1,5 +1,6 @@
 "use client";
 
+import { friendlyErrorMessage } from "../lib/errorMessage";
 import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
@@ -61,7 +62,7 @@ export function WorkspaceImportForm() {
       const result = await importWorkspaceBundle({ workspaces: payload as any });
       setStatus({ kind: "success", message: `Imported ${result.importedCount} workspace(s) into Convex.` });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Import failed";
+      const message = friendlyErrorMessage(error, "Import failed");
       setStatus({ kind: "error", message });
     } finally {
       setIsSubmitting(false);

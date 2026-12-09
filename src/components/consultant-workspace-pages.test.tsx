@@ -92,6 +92,18 @@ describe("ConsultantHomeHeader", () => {
       expect(html).not.toContain("Save department");
     });
 
+    test("vendor contacts lists deactivated contacts with a Reactivate button", () => {
+      useQueryMock.mockImplementationOnce(() => [{ vendorId: "vendor-1", name: "Vendor" }]);
+      useQueryMock.mockImplementationOnce(() => [
+        { id: "member-1", userId: "user-1", name: "Active Contact", email: "active@example.com", role: "vendor", status: "active", source: "member" },
+        { id: "member-2", userId: "user-2", name: "Former Contact", email: "former@example.com", role: "vendor", status: "deactivated", source: "member" },
+      ]);
+      const html = renderToStaticMarkup(<ConsultantWorkspaceVendorContactsPage companyId="company-1" vendorId="vendor-1" />);
+      expect(html).toContain("Deactivated contacts");
+      expect(html).toContain("Former Contact");
+      expect(html).toMatch(/<button[^>]*>Reactivate<\/button>/);
+    });
+
     test("vendor contacts offers the same name editor", () => {
       useQueryMock.mockImplementationOnce(() => [{ vendorId: "vendor-1", name: "Vendor" }]);
       useQueryMock.mockImplementationOnce(() => [
