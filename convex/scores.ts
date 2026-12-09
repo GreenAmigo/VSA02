@@ -1,5 +1,6 @@
 import { internalMutation, mutation, query } from "./_generated/server";
-import { computeVendorTotals, scorerOutcome } from "./scoreTotals";
+import { computeVendorTotals, requirementValue } from "./scoreTotals";
+import { assertScoreAllowed, projectScoringScale, scoreValueValidator, type ScoreValue } from "./scoringScale";
 import type { QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
@@ -14,7 +15,7 @@ const scoreRowValidator = v.object({
   projectId: v.id("projects"),
   vendorUserId: v.string(),
   requirementId: v.string(),
-  score: v.union(v.literal(0), v.literal(1)),
+  score: scoreValueValidator,
   comment: v.optional(v.string()),
 });
 
@@ -22,7 +23,7 @@ const scoreAmendmentValidator = v.object({
   projectId: v.id("projects"),
   vendorUserId: v.string(),
   requirementId: v.string(),
-  score: v.union(v.literal(0), v.literal(1)),
+  score: scoreValueValidator,
   comment: v.optional(v.string()),
   reason: v.string(),
 });
@@ -46,7 +47,7 @@ const reopenVendorAnswersValidator = v.object({
 const vendorAnswerValidator = v.object({
   projectId: v.id("projects"),
   requirementId: v.string(),
-  score: v.union(v.literal(0), v.literal(1)),
+  score: scoreValueValidator,
   comment: v.optional(v.string()),
 });
 
@@ -71,7 +72,7 @@ const scorerScoreValidator = v.object({
   projectId: v.id("projects"),
   vendorUserId: v.string(),
   requirementId: v.string(),
-  score: v.union(v.literal(0), v.literal(1)),
+  score: scoreValueValidator,
   comment: v.optional(v.string()),
   scopeKey: v.optional(v.string()),
 });
@@ -446,6 +447,7 @@ export const listVendorAnswerRequirements = query({
       companyName: company?.name ?? "Workspace",
       projectName: project.name,
       projectDescription: project.description ?? null,
+      scoringScale: projectScoringScale(project),
       vendorOrganizationName: vendorOrganization.name,
       vendorUserId: member.userId,
       migrationRequired: answerState.migrationRequired,
@@ -504,6 +506,7 @@ export const saveVendorAnswer = mutation({
     if (requirement.status === "withdrawn" || requirement.priority === 0) {
       throw new Error("This requirement is not active for scoring");
     }
+    assertScoreAllowed(project, args.score, args.comment);
 
     const answerState = await getProjectVendorAnswerState(ctx, project);
     const existing = requireWritableVendorAnswer(answerState, member.vendorId, args.requirementId);
@@ -1013,7 +1016,7 @@ export const getVendorResponseReview = query({
     const scorerRowsByRequirementId = new Map<string, Array<{
       scopeKey: string;
       scopeLabel: string;
-      score: 0 | 1;
+      score: ScoreValue;
       comment: string;
       enteredByDisplayName: string;
       scorerDepartmentName: string;
@@ -1103,6 +1106,7 @@ export const getVendorResponseReview = query({
       vendorContactName: vendorContext.vendorDisplayName,
       migrationRequired: answerState.migrationRequired,
       amendmentMigrationRequired,
+      scoringScale: projectScoringScale(project),
       hasConflicts: [...(answerState.grouped.get(vendorContext.vendorId)?.values() ?? [])].some((answers) => answers.length > 1),
       scorerHistoryMigrationRequired: await scorerHistoryNeedsMigration(ctx, args.projectId),
       hasScorerHistoryConflicts: scorerHistory.hasConflicts,
@@ -1163,7 +1167,7 @@ export const getProjectRequirementComparison = query({
       const scorerByRequirementId = new Map<string, Array<{
         scorerName: string;
         scorerDepartmentName: string;
-        score: 0 | 1;
+        score: ScoreValue;
         comment: string;
         enteredAt: number;
       }>>();
@@ -1185,8 +1189,8 @@ export const getProjectRequirementComparison = query({
 
       const vendorByRequirementId = new Map(vendorRows.map((row) => [row.requirementId, row]));
       const amendmentsByRequirementId = new Map<string, Array<{
-        originalScore: 0 | 1;
-        newScore: 0 | 1;
+        originalScore: ScoreValue;
+        newScore: ScoreValue;
         originalComment: string;
         newComment: string;
         amendedByDisplayName: string;
@@ -1240,7 +1244,7 @@ export const getProjectRequirementComparison = query({
           vendorId: vendor.vendorId,
           vendorUserId: vendor.vendorUserId,
           scorerAverage,
-          scorerOutcome: scorerAverage === null ? null : scorerOutcome(scorerAverage),
+          scorerOutcome: scorerAverage === null ? null : requirementValue(scorerAverage, projectScoringScale(project)),
           scorerScoredCount,
           totalScorers,
           scorerDetails,
@@ -1278,6 +1282,7 @@ export const getProjectRequirementComparison = query({
       const totals = computeVendorTotals({
         requirements: totalsRequirements,
         assignedScorerCount: totalScorers,
+        scale: projectScoringScale(project),
         scorerScores: vendor.scorerScoresForTotals,
         vendorAnswers: vendor.vendorAnswersForTotals,
       });
@@ -1306,6 +1311,7 @@ export const getProjectRequirementComparison = query({
 
     return {
       projectId: args.projectId,
+      scoringScale: projectScoringScale(project),
       migrationRequired: answerState.migrationRequired,
       amendmentMigrationRequired,
       hasVendorAnswerConflicts,
@@ -1430,7 +1436,7 @@ export const getScorerVendorGrid = query({
     const peerScoresByRequirementId = new Map<string, Array<{
       scopeKey: string;
       scopeLabel: string;
-      score: 0 | 1;
+      score: ScoreValue;
       comment: string;
       enteredByDisplayName: string;
       enteredAt: number;
@@ -1510,6 +1516,7 @@ export const getScorerVendorGrid = query({
         label: activeScope.label,
       },
       canSeePeerScores: Boolean(project.scorerCanSeePeerScores && isCompleted),
+      scoringScale: projectScoringScale(project),
       isCompleted,
       completedAt: completion?.completedAt ?? null,
       rows,
@@ -1543,6 +1550,7 @@ export const saveScorerScore = mutation({
     if (requirement.status === "withdrawn" || requirement.priority === 0) {
       throw new Error("This requirement is not active for scoring");
     }
+    assertScoreAllowed(project, args.score, args.comment);
 
     const now = Date.now();
     const scorerUserId = resolveScorerUserId(activeScope, identity);
@@ -1910,6 +1918,7 @@ export const submitScore = mutation({
     if (requirement.status === "withdrawn" || requirement.priority === 0) {
       throw new Error("This requirement is not active for scoring");
     }
+    assertScoreAllowed(project, args.score, args.comment);
 
     const existing = requireWritableVendorAnswer(
       await getProjectVendorAnswerState(ctx, project), vendor.vendorId, args.requirementId,
@@ -2040,6 +2049,7 @@ export const amendVendorScore = mutation({
     }
 
     const updatedComment = args.comment?.trim() ?? "";
+    assertScoreAllowed(project, args.score, updatedComment);
     const amendmentRecord = {
       companyId: project.companyId,
       projectId: args.projectId,

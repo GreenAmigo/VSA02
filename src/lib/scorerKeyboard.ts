@@ -1,8 +1,14 @@
-// Keyboard scoring for scorers: M = Met, N = Not met, arrows move between requirements.
+// Keyboard scoring for scorers: M = Met, N = Not met, P = Partly met (three-point
+// projects only), arrows move between requirements.
 
-/** The score a key gives, or null if the key doesn't score. */
-export function scoreForKey(key: string): 0 | 1 | null {
+export type KeyScore = 0 | 0.5 | 1;
+
+/** The score a key gives, or null if the key doesn't score. P only works when Partly met is switched on. */
+export function scoreForKey(key: string, allowPartly = false): KeyScore | null {
   switch (key) {
+    case "p":
+    case "P":
+      return allowPartly ? 0.5 : null;
     case "m":
     case "M":
     case "1":
@@ -25,7 +31,7 @@ export function moveForKey(key: string, current: number, total: number): number 
 }
 
 /** The next requirement without a score after `from` (wrapping round), or null if all are scored. */
-export function nextUnscoredIndex(scores: Array<0 | 1 | null>, from: number): number | null {
+export function nextUnscoredIndex(scores: Array<KeyScore | null>, from: number): number | null {
   const total = scores.length;
   for (let step = 1; step <= total; step += 1) {
     const index = (from + step) % total;
@@ -34,6 +40,6 @@ export function nextUnscoredIndex(scores: Array<0 | 1 | null>, from: number): nu
   return null;
 }
 
-export function scoreWord(score: 0 | 1 | null) {
-  return score === 1 ? "Met" : score === 0 ? "Not met" : "Not scored";
+export function scoreWord(score: KeyScore | null) {
+  return score === 1 ? "Met" : score === 0.5 ? "Partly met" : score === 0 ? "Not met" : "Not scored";
 }

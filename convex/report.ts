@@ -6,7 +6,8 @@ import { buildProjectDashboard } from "./dashboard";
 import { getProjectVendors } from "./projectVendors";
 import { getProjectVendorAnswerState, getUnconflictedVendorAnswers } from "./vendorAnswers";
 import { getVendorScorerHistory } from "./scorerHistory";
-import { averageScorerScore, isScorable, scorerOutcome } from "./scoreTotals";
+import { averageScorerScore, isScorable, requirementValue } from "./scoreTotals";
+import { projectScoringScale, type ScoreValue } from "./scoringScale";
 import { getCompanyBranding } from "./branding";
 
 function isEmailLike(value: string | null | undefined) {
@@ -51,21 +52,21 @@ export const getProjectReport = query({
 
     const scorerScores: Array<{
       requirementId: string; vendorName: string; scorerName: string; departmentName: string;
-      score: 0 | 1; comment: string; enteredAt: number;
+      score: ScoreValue; comment: string; enteredAt: number;
     }> = [];
     const views: Array<{ vendorName: string; scorerName: string; departmentName: string; viewText: string; updatedAt: number }> = [];
     const amendments: Array<{
-      requirementId: string; vendorName: string; originalScore: 0 | 1; newScore: 0 | 1;
+      requirementId: string; vendorName: string; originalScore: ScoreValue; newScore: ScoreValue;
       originalComment: string; newComment: string; amendedBy: string; reason: string; amendedAt: number;
     }> = [];
     const perVendor = new Map<string, {
-      scorer: Map<string, Array<{ requirementId: string; scorerKey: string; score: 0 | 1 }>>;
-      answers: Map<string, { score: 0 | 1; comment: string; amended: boolean }>;
+      scorer: Map<string, Array<{ requirementId: string; scorerKey: string; score: ScoreValue }>>;
+      answers: Map<string, { score: ScoreValue; comment: string; amended: boolean }>;
     }>();
 
     for (const vendor of vendors) {
       const history = await getVendorScorerHistory(ctx, args.projectId, vendor.vendorId);
-      const scorerByRequirement = new Map<string, Array<{ requirementId: string; scorerKey: string; score: 0 | 1 }>>();
+      const scorerByRequirement = new Map<string, Array<{ requirementId: string; scorerKey: string; score: ScoreValue }>>();
       for (const row of history.scores) {
         const list = scorerByRequirement.get(row.requirementId) ?? [];
         list.push({ requirementId: row.requirementId, scorerKey: row.scorerScopeKey, score: row.score });
@@ -80,7 +81,7 @@ export const getProjectReport = query({
           enteredAt: row.enteredAt,
         });
       }
-      const answers = new Map<string, { score: 0 | 1; comment: string; amended: boolean }>();
+      const answers = new Map<string, { score: ScoreValue; comment: string; amended: boolean }>();
       for (const [requirementId, answer] of getUnconflictedVendorAnswers(answerState, vendor.vendorId)) {
         answers.set(requirementId, { score: answer.score, comment: answer.comment ?? "", amended: Boolean(answer.amendedAt) });
       }
@@ -131,7 +132,7 @@ export const getProjectReport = query({
         const answer = data?.answers.get(requirement.requirementId) ?? null;
         return {
           vendorId: vendor.vendorId,
-          scorerVerdict: average === null ? null : scorerOutcome(average),
+          scorerVerdict: average === null ? null : requirementValue(average, projectScoringScale(project)),
           scorersScored: count,
           vendorScore: answer?.score ?? null,
           vendorComment: answer?.comment ?? "",
@@ -151,6 +152,7 @@ export const getProjectReport = query({
       brandLogoUrl: branding?.logoUrl ?? null,
       projectName: project.name as string,
       projectDescription: (project.description as string | undefined) ?? "",
+      scoringScale: projectScoringScale(project),
       vendorDeadlineAt: typeof project.vendorDeadline === "number" ? project.vendorDeadline as number : null,
       scorerDeadlineAt: typeof project.scorerDeadline === "number" ? project.scorerDeadline as number : null,
       summary,

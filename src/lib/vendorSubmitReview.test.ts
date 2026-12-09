@@ -14,6 +14,7 @@ describe("vendor pre-submit review", () => {
       answered: 3,
       unanswered: ["REQ-2"],
       metWithoutComment: ["REQ-3"],
+      partlyWithoutComment: [],
       allClear: false,
     });
   });
@@ -25,5 +26,15 @@ describe("vendor pre-submit review", () => {
     ]);
     expect(review.allClear).toBe(true);
     expect(review.answered).toBe(2);
+  });
+
+  it("holds back Partly met answers that have no comment yet", () => {
+    const review = reviewVendorAnswers([
+      { requirementId: "REQ-1", score: 0.5, comment: "" },
+      { requirementId: "REQ-2", score: 0.5, comment: "Only in the premium plan." },
+    ]);
+    expect(review.partlyWithoutComment).toEqual(["REQ-1"]);
+    expect(review.answered).toBe(1);
+    expect(review.allClear).toBe(false);
   });
 });

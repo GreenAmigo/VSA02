@@ -1,6 +1,7 @@
 "use client";
 
 import { EmptyState } from "./empty-state";
+import { describeScorerValue } from "../../convex/scoringScale";
 import { friendlyErrorMessage } from "../lib/errorMessage";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -223,6 +224,7 @@ type ProjectDetailProject = {
   vendorDeadline?: number | null;
   scorerDeadline?: number | null;
   scorerCanSeePeerScores?: boolean;
+  scoringScale?: "met-not-met" | "three-point";
   status: "draft" | "active";
   isArchived?: boolean;
   createdAt?: number;
@@ -457,12 +459,17 @@ function ProjectEditPanel({ companyId, projectId, project }: { companyId: string
 function ScoringSettingsPanel({ companyId, projectId, project }: { companyId: string; projectId: string; project: ProjectDetailProject }) {
   const updateProject = useMutation((api as any).admin.updateProject);
   const [scorerCanSeePeerScores, setScorerCanSeePeerScores] = useState(Boolean(project.scorerCanSeePeerScores));
+  const [partlyMetOn, setPartlyMetOn] = useState(project.scoringScale === "three-point");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "success" | "error"; message: string } | null>(null);
 
   useEffect(() => {
     setScorerCanSeePeerScores(Boolean(project.scorerCanSeePeerScores));
   }, [project.scorerCanSeePeerScores]);
+
+  useEffect(() => {
+    setPartlyMetOn(project.scoringScale === "three-point");
+  }, [project.scoringScale]);
 
   const saveSettings = async () => {
     setBusy(true);
@@ -476,6 +483,7 @@ function ScoringSettingsPanel({ companyId, projectId, project }: { companyId: st
         vendorDeadline: project.vendorDeadline ?? null,
         scorerDeadline: project.scorerDeadline ?? null,
         scorerCanSeePeerScores,
+        scoringScale: partlyMetOn ? "three-point" : "met-not-met",
       });
       setNotice({ kind: "success", message: "Scoring settings saved." });
     } catch (error) {
@@ -507,6 +515,21 @@ function ScoringSettingsPanel({ companyId, projectId, project }: { companyId: st
         />
         Allow scorers to see other scorer scores and comments
       </label>
+
+      <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
+        <label className="flex items-center gap-2 text-sm font-medium text-slate-900">
+          <input
+            type="checkbox"
+            checked={partlyMetOn}
+            onChange={(event) => setPartlyMetOn(event.target.checked)}
+          />
+          Allow "Partly met" (0.5)
+        </label>
+        <p className="mt-1 text-[13px] text-slate-600">
+          Default is OFF (Met or Not met only). When ON, scorers and vendors can also choose Partly met, which always needs a comment.
+          Scorers' values are then averaged, so a Must scored Met, Partly met and Not met earns 4.5 of its 9 points.
+        </p>
+      </div>
 
       <div className="flex items-center gap-2">
         <button
@@ -600,7 +623,7 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
 
   const [selectedVendorId, setSelectedVendorId] = useState("");
   const [editingRequirementId, setEditingRequirementId] = useState("");
-  const [amendDraft, setAmendDraft] = useState<{ score: 0 | 1; comment: string; reason: string }>({ score: 1, comment: "", reason: "" });
+  const [amendDraft, setAmendDraft] = useState<{ score: 0 | 0.5 | 1; comment: string; reason: string }>({ score: 1, comment: "", reason: "" });
   const [reopenDate, setReopenDate] = useState("");
   const [collapsedRequirementIds, setCollapsedRequirementIds] = useState<Record<string, boolean>>({});
   const [notice, setNotice] = useState<{ kind: "success" | "error"; message: string } | null>(null);
@@ -653,27 +676,28 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
       amendmentMigrationRequired?: boolean;
       scorerHistoryMigrationRequired?: boolean;
       hasScorerHistoryConflicts?: boolean;
+      scoringScale?: "met-not-met" | "three-point";
       rows: Array<{
         requirementId: string;
         text: string;
         type: "user-story" | "nfr";
         priority: 9 | 3 | 1 | 0;
-        score: 0 | 1 | null;
+        score: 0 | 0.5 | 1 | null;
         comment: string;
         amendedByDisplayName: string | null;
         amendedAt: number | null;
         scorerScores: Array<{
           scopeKey: string;
           scopeLabel: string;
-          score: 0 | 1;
+          score: 0 | 0.5 | 1;
           comment: string;
           enteredByDisplayName: string;
           scorerDepartmentName: string;
           enteredAt: number;
         }>;
         history: Array<{
-          originalScore: 0 | 1;
-          newScore: 0 | 1;
+          originalScore: 0 | 0.5 | 1;
+          newScore: 0 | 0.5 | 1;
           originalComment: string;
           newComment: string;
           amendedByDisplayName: string;
@@ -715,7 +739,7 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
   const amendVendorScore = useMutation((api as any).scores.amendVendorScore);
   const reopenVendorAnswers = useMutation((api as any).scores.reopenVendorAnswers);
 
-  const beginAmend = (row: { requirementId: string; score: 0 | 1 | null; comment: string }) => {
+  const beginAmend = (row: { requirementId: string; score: 0 | 0.5 | 1 | null; comment: string }) => {
     if (row.score === null) {
       setNotice({ kind: "error", message: "Only answered rows can be amended." });
       return;
@@ -933,7 +957,7 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
                           </div>
                         </div>
                         <div className="text-right text-[13px] text-slate-600">
-                          <p>Vendor score: {row.score === null ? "-" : row.score}</p>
+                          <p>Vendor score: {row.score === null ? "-" : scoreWord(row.score)}</p>
                           <p className="mt-1 max-w-xs truncate" title={row.comment || ""}>Comment: {row.comment || "(none)"}</p>
                           {row.amendedByDisplayName && row.amendedAt ? (
                             <p className="mt-1 text-slate-600">Amended by {safeDisplayName(row.amendedByDisplayName)} on {new Date(row.amendedAt).toLocaleString()}</p>
@@ -972,11 +996,12 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
                                     <span className="mb-1 block">New score</span>
                                     <select
                                       value={amendDraft.score}
-                                      onChange={(event) => setAmendDraft((current) => ({ ...current, score: Number(event.target.value) as 0 | 1 }))}
+                                      onChange={(event) => setAmendDraft((current) => ({ ...current, score: Number(event.target.value) as 0 | 0.5 | 1 }))}
                                       className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
                                     >
-                                      <option value={0}>0</option>
-                                      <option value={1}>1</option>
+                                      <option value={0}>Not met (0)</option>
+                                      {selectedReview.scoringScale === "three-point" || amendDraft.score === 0.5 ? <option value={0.5}>Partly met (0.5)</option> : null}
+                                      <option value={1}>Met (1)</option>
                                     </select>
                                   </label>
 
@@ -1033,7 +1058,7 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
                           <div className="mt-2 space-y-2 text-[13px] text-slate-600">
                             {row.scorerScores.map((entry) => (
                               <div key={`${row.requirementId}-${entry.scopeKey}-${entry.enteredAt}`} className="rounded-lg border border-slate-200 bg-slate-50 p-2">
-                                <p className="text-slate-900">{safeDisplayName(entry.enteredByDisplayName)} score: {entry.score}</p>
+                                <p className="text-slate-900">{safeDisplayName(entry.enteredByDisplayName)} score: {scoreWord(entry.score)}</p>
                                 <p className="text-slate-600">Date: {new Date(entry.enteredAt).toLocaleDateString()}</p>
                                 <p className="mt-1 text-slate-600">Comment: {entry.comment || "(no comment)"}</p>
                               </div>
@@ -1048,7 +1073,7 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
                           <div className="mt-3 space-y-2 text-[13px] text-slate-600">
                             {row.history.map((entry, index) => (
                               <div key={`${row.requirementId}-${index}`} className="rounded-lg border border-slate-200 bg-slate-50 p-2">
-                                <p>Score: {entry.originalScore}{" -> "}{entry.newScore}</p>
+                                <p>Score: {scoreWord(entry.originalScore)}{" -> "}{scoreWord(entry.newScore)}</p>
                                 <p>Comment: {entry.originalComment || "(none)"}{" -> "}{entry.newComment || "(none)"}</p>
                                 <p>By: {safeDisplayName(entry.amendedByDisplayName)} on {new Date(entry.amendedAt).toLocaleString()}</p>
                                 <p>Reason: {entry.reason}</p>
@@ -1167,24 +1192,36 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
       hasVendorAnswerConflicts?: boolean;
       scorerHistoryMigrationRequired?: boolean;
       hasScorerHistoryConflicts?: boolean;
+      scoringScale?: "met-not-met" | "three-point";
       completedAt: number | null;
       rows: Array<{
         requirementId: string;
         text: string;
         type: "user-story" | "nfr";
         priority: 9 | 3 | 1 | 0;
-        ownScore: 0 | 1 | null;
+        ownScore: 0 | 0.5 | 1 | null;
         ownComment: string;
         ownEnteredByDisplayName: string | null;
         ownEnteredAt: number | null;
-        vendorScore: 0 | 1 | null;
+        vendorScore: 0 | 0.5 | 1 | null;
         vendorComment: string | null;
-        peerScores: Array<{ scopeKey: string; scopeLabel: string; score: 0 | 1; comment: string; enteredByDisplayName: string; enteredAt: number }>;
+        peerScores: Array<{ scopeKey: string; scopeLabel: string; score: 0 | 0.5 | 1; comment: string; enteredByDisplayName: string; enteredAt: number }>;
       }>;
     }
     | undefined;
 
   const saveScorerScore = useMutation((api as any).scores.saveScorerScore);
+  // What the scorer has typed in each comment box, so Partly met can check for a comment before saving.
+  const [scorerCommentDrafts, setScorerCommentDrafts] = useState<Record<string, string>>({});
+  const partlyMetAllowed = grid?.scoringScale === "three-point";
+  const commentDraftKey = (requirementId: string) => `${selectedVendorId}:${requirementId}`;
+  const currentScorerComment = (row: { requirementId: string; ownComment: string }) =>
+    scorerCommentDrafts[commentDraftKey(row.requirementId)] ?? row.ownComment;
+  const askForPartlyComment = (requirementId: string) => {
+    setNotice({ kind: "error", message: `Partly met needs a comment. Write why ${requirementId} is only partly met, then choose Partly met.` });
+    const box = typeof document !== "undefined" ? document.getElementById(`scorer-comment-${requirementId}`) : null;
+    box?.focus();
+  };
   const completeScorerVendor = useMutation((api as any).scores.completeScorerVendor);
   const reopenScorerVendor = useMutation((api as any).scores.reopenScorerVendor);
   const saveProjectView = useMutation((api as any).projectViews.saveProjectView);
@@ -1266,7 +1303,7 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
     }, 650);
   };
 
-  const saveScore = async (payload: { requirementId: string; score: 0 | 1; comment: string }) => {
+  const saveScore = async (payload: { requirementId: string; score: 0 | 0.5 | 1; comment: string }) => {
     if (!selectedVendorUserId || !selectedScopeKey) {
       return;
     }
@@ -1344,11 +1381,17 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
   const handleRowKeyDown = (event: React.KeyboardEvent<HTMLDivElement>, index: number, row: { requirementId: string; ownComment: string }) => {
     // Only when the card itself is focused, never while typing a comment.
     if (event.target !== event.currentTarget || !grid) return;
-    const score = scoreForKey(event.key);
+    const score = scoreForKey(event.key, partlyMetAllowed);
     if (score !== null) {
       event.preventDefault();
       if (scorerHistoryLocked || busyKey.startsWith(`${row.requirementId}:`)) return;
-      void saveScore({ requirementId: row.requirementId, score, comment: row.ownComment });
+      const comment = currentScorerComment(row);
+      if (score === 0.5 && !comment.trim()) {
+        setCollapsedRequirementIds((current) => ({ ...current, [row.requirementId]: false }));
+        askForPartlyComment(row.requirementId);
+        return;
+      }
+      void saveScore({ requirementId: row.requirementId, score, comment });
       if (index < grid.rows.length - 1) focusRow(index + 1);
       return;
     }
@@ -1481,7 +1524,7 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
                       tabIndex={0}
                       onFocus={(event) => { if (event.target === event.currentTarget) setFocusedRowIndex(rowIndex); }}
                       onKeyDown={(event) => handleRowKeyDown(event, rowIndex, row)}
-                      aria-label={`${row.requirementId}: ${scoreWord(row.ownScore)}. Press M for Met, N for Not met, arrow keys to move.`}
+                      aria-label={`${row.requirementId}: ${scoreWord(row.ownScore)}. Press M for Met, N for Not met${partlyMetAllowed ? ", P for Partly met" : ""}, arrow keys to move.`}
                       className={`rounded-xl border bg-white p-3 outline-none focus:ring-2 focus:ring-sky-500 ${requirementCardClassName(row.type)}`}
                     >
                     <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
@@ -1495,6 +1538,8 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
                             label={`Your score: ${scoreWord(row.ownScore)}`}
                             className={row.ownScore === 1
                               ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                              : row.ownScore === 0.5
+                                ? "border-sky-300 bg-sky-50 text-sky-800"
                               : row.ownScore === 0
                                 ? "border-rose-300 bg-rose-50 text-rose-800"
                                 : "border-amber-300 bg-amber-50 text-amber-800"}
@@ -1523,17 +1568,36 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
                               name={`scorer-score-${row.requirementId}`}
                               checked={row.ownScore === 0}
                               disabled={scorerHistoryLocked || busyKey.startsWith(`${row.requirementId}:`)}
-                              onChange={() => void saveScore({ requirementId: row.requirementId, score: 0, comment: row.ownComment })}
+                              onChange={() => void saveScore({ requirementId: row.requirementId, score: 0, comment: currentScorerComment(row) })}
                             />
                             Not met (0)
                           </label>
+                          {partlyMetAllowed ? (
+                            <label className="inline-flex items-center gap-2">
+                              <input
+                                type="radio"
+                                name={`scorer-score-${row.requirementId}`}
+                                checked={row.ownScore === 0.5}
+                                disabled={scorerHistoryLocked || busyKey.startsWith(`${row.requirementId}:`)}
+                                onChange={() => {
+                                  const comment = currentScorerComment(row);
+                                  if (!comment.trim()) {
+                                    askForPartlyComment(row.requirementId);
+                                    return;
+                                  }
+                                  void saveScore({ requirementId: row.requirementId, score: 0.5, comment });
+                                }}
+                              />
+                              Partly met (0.5)
+                            </label>
+                          ) : null}
                           <label className="inline-flex items-center gap-2">
                             <input
                               type="radio"
                               name={`scorer-score-${row.requirementId}`}
                               checked={row.ownScore === 1}
                               disabled={scorerHistoryLocked || busyKey.startsWith(`${row.requirementId}:`)}
-                              onChange={() => void saveScore({ requirementId: row.requirementId, score: 1, comment: row.ownComment })}
+                              onChange={() => void saveScore({ requirementId: row.requirementId, score: 1, comment: currentScorerComment(row) })}
                             />
                             Met (1)
                           </label>
@@ -1541,13 +1605,24 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
                       </div>
 
                       <label className="text-sm text-slate-600">
-                        <span className="mb-1 block">Your comment</span>
+                        <span className="mb-1 block">Your comment{partlyMetAllowed ? " (needed for Partly met)" : ""}</span>
                         <textarea
+                          id={`scorer-comment-${row.requirementId}`}
                           defaultValue={row.ownComment}
                           disabled={scorerHistoryLocked}
+                          onChange={(event) => {
+                            const value = event.target.value;
+                            setScorerCommentDrafts((current) => ({ ...current, [commentDraftKey(row.requirementId)]: value }));
+                          }}
                           onBlur={(event) => {
                             if (row.ownScore === null) {
-                              setNotice({ kind: "error", message: "Choose 0 or 1 before saving a scorer comment." });
+                              if (event.target.value.trim()) {
+                                setNotice({ kind: "error", message: "Choose a score before your comment can be saved." });
+                              }
+                              return;
+                            }
+                            if (row.ownScore === 0.5 && !event.target.value.trim()) {
+                              askForPartlyComment(row.requirementId);
                               return;
                             }
 
@@ -1561,7 +1636,7 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
 
                     {grid.isCompleted ? (
                       <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
-                        <p>Vendor score: {row.vendorScore === null ? "-" : row.vendorScore}</p>
+                        <p>Vendor answer: {row.vendorScore === null ? "-" : scoreWord(row.vendorScore)}</p>
                         <p className="mt-1 truncate" title={row.vendorComment ?? ""}>Vendor comment: {row.vendorComment || "(none)"}</p>
                       </div>
                     ) : null}
@@ -1572,7 +1647,7 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
                         <div className="space-y-2">
                           {row.peerScores.map((peer) => (
                             <div key={`${row.requirementId}-${peer.scopeKey}-${peer.enteredAt}`} className="rounded-lg border border-slate-200 bg-slate-50 p-2">
-                              <p className="text-slate-900">{safeDisplayName(peer.enteredByDisplayName)} score: {peer.score}</p>
+                              <p className="text-slate-900">{safeDisplayName(peer.enteredByDisplayName)} score: {scoreWord(peer.score)}</p>
                               <p className="text-slate-600">Date: {new Date(peer.enteredAt).toLocaleDateString()}</p>
                               <p className="mt-1 text-slate-600">Comment: {peer.comment || "(no comment)"}</p>
                             </div>
@@ -1616,7 +1691,7 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
                     ) : null}
                   </div>
                 </div>
-                <p className="mt-2 text-[13px] text-slate-600">Keyboard: click a requirement, then press M for Met or N for Not met (moves to the next one). Use ↑ and ↓ to move.</p>
+                <p className="mt-2 text-[13px] text-slate-600">Keyboard: click a requirement, then press M for Met{partlyMetAllowed ? ", P for Partly met (write the comment first)" : ""} or N for Not met (moves to the next one). Use ↑ and ↓ to move.</p>
               </div>
 
               <div className="mt-4 rounded-xl border border-slate-300 bg-slate-50 p-3">
@@ -3234,6 +3309,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
   ) as
     | {
       projectId: string;
+      scoringScale?: "met-not-met" | "three-point";
       migrationRequired?: boolean;
       hasVendorAnswerConflicts?: boolean;
       amendmentMigrationRequired?: boolean;
@@ -3250,11 +3326,11 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
           vendorId: string;
           vendorUserId: string | null;
           scorerAverage: number | null;
-          scorerOutcome?: 0 | 1 | null;
+          scorerOutcome?: number | null;
           scorerScoredCount: number;
           totalScorers: number;
-          scorerDetails: Array<{ scorerName: string; scorerDepartmentName: string; score: 0 | 1; comment: string; enteredAt: number }>;
-          vendorScore: 0 | 1 | null;
+          scorerDetails: Array<{ scorerName: string; scorerDepartmentName: string; score: 0 | 0.5 | 1; comment: string; enteredAt: number }>;
+          vendorScore: 0 | 0.5 | 1 | null;
           vendorComment: string;
           vendorEnteredAt: number | null;
           vendorIsAmended: boolean;
@@ -3262,8 +3338,8 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
           vendorAmendedAt: number | null;
           vendorAmendmentReason: string | null;
           amendmentHistory: Array<{
-            originalScore: 0 | 1;
-            newScore: 0 | 1;
+            originalScore: 0 | 0.5 | 1;
+            newScore: 0 | 0.5 | 1;
             originalComment: string;
             newComment: string;
             amendedByDisplayName: string;
@@ -3888,10 +3964,10 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
                           const valueText = comparisonMode === "scorer"
                             ? (cell.scorerAverage === null
                               ? "Unscored"
-                              : (cell.scorerOutcome ?? (cell.scorerAverage >= 0.5 ? 1 : 0)) === 1 ? "Met" : "Not met")
+                              : describeScorerValue(cell.scorerOutcome ?? (cell.scorerAverage >= 0.5 ? 1 : 0)))
                             : (cell.vendorScore === null
                               ? "Unscored"
-                              : cell.vendorScore === 1 ? "Met" : "Not met");
+                              : scoreWord(cell.vendorScore));
                           return (
                             <td key={`${row.requirementId}-${cell.vendorId}`} className={`border-t border-slate-200 px-3 py-2 align-top ${isUnscored ? "bg-amber-50" : "bg-slate-50"}`}>
                               <button
@@ -3933,10 +4009,10 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
                           const valueText = comparisonMode === "scorer"
                             ? (cell.scorerAverage === null
                               ? "Unscored"
-                              : (cell.scorerOutcome ?? (cell.scorerAverage >= 0.5 ? 1 : 0)) === 1 ? "Met" : "Not met")
+                              : describeScorerValue(cell.scorerOutcome ?? (cell.scorerAverage >= 0.5 ? 1 : 0)))
                             : (cell.vendorScore === null
                               ? "Unscored"
-                              : cell.vendorScore === 1 ? "Met" : "Not met");
+                              : scoreWord(cell.vendorScore));
                           return (
                             <td key={`${row.requirementId}-${cell.vendorId}`} className={`border-t border-slate-200 px-3 py-2 align-top ${isUnscored ? "bg-amber-50" : "bg-slate-50"}`}>
                               <button
@@ -4000,9 +4076,11 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
                 <p className="text-[13px] uppercase tracking-[0.14em] text-slate-600">Scorer entries</p>
                 {selectedComparisonCellData.scorerAverage !== null ? (
                   <p className="mt-2 text-sm text-slate-700">
-                    {(selectedComparisonCellData.scorerOutcome ?? (selectedComparisonCellData.scorerAverage >= 0.5 ? 1 : 0)) === 1 ? "Met" : "Not met"}
+                    {describeScorerValue(selectedComparisonCellData.scorerOutcome ?? (selectedComparisonCellData.scorerAverage >= 0.5 ? 1 : 0))}
                     {" · "}{selectedComparisonCellData.scorerScoredCount} of {selectedComparisonCellData.totalScorers} scorers scored
-                    {" · "}{Math.round(selectedComparisonCellData.scorerAverage * 100)}% said Met
+                    {requirementComparison?.scoringScale === "three-point"
+                      ? <>{" · "}average {(Math.round(selectedComparisonCellData.scorerAverage * 100) / 100).toFixed(2)} (Not met 0, Partly met 0.5, Met 1)</>
+                      : <>{" · "}{Math.round(selectedComparisonCellData.scorerAverage * 100)}% said Met</>}
                   </p>
                 ) : null}
                 {selectedComparisonCellData.scorerDetails.length === 0 ? (
@@ -4011,7 +4089,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
                   <div className="mt-2 space-y-2 text-[13px] text-slate-600">
                     {selectedComparisonCellData.scorerDetails.map((entry, index) => (
                       <div key={`${entry.scorerName}-${entry.enteredAt}-${index}`} className="rounded-lg border border-slate-200 bg-slate-50 p-2">
-                        <p className="text-slate-900">{safeDisplayName(entry.scorerName)} score: {entry.score}</p>
+                        <p className="text-slate-900">{safeDisplayName(entry.scorerName)} score: {scoreWord(entry.score)}</p>
                         <p className="text-slate-600">Department: {entry.scorerDepartmentName}</p>
                         <p className="text-slate-600">Date: {new Date(entry.enteredAt).toLocaleDateString()}</p>
                         <p className="mt-1">Comment: {entry.comment || "(no comment)"}</p>
@@ -4027,7 +4105,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
                   <p className="mt-2 text-sm text-amber-800">Unscored</p>
                 ) : (
                   <div className="mt-2 space-y-1 text-[13px] text-slate-600">
-                    <p className="text-slate-900">Score: {selectedComparisonCellData.vendorScore}{selectedComparisonCellData.vendorIsAmended ? " (amended)" : ""}</p>
+                    <p className="text-slate-900">Score: {selectedComparisonCellData.vendorScore === null ? "-" : scoreWord(selectedComparisonCellData.vendorScore)}{selectedComparisonCellData.vendorIsAmended ? " (amended)" : ""}</p>
                     <p>Comment: {selectedComparisonCellData.vendorComment || "(no comment)"}</p>
                     {selectedComparisonCellData.vendorEnteredAt ? <p>Date: {new Date(selectedComparisonCellData.vendorEnteredAt).toLocaleDateString()}</p> : null}
                     {selectedComparisonCellData.vendorAmendedAt ? (
@@ -4044,7 +4122,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
                     <p className="text-[13px] uppercase tracking-[0.14em] text-slate-600">Amendment history</p>
                     {selectedComparisonCellData.amendmentHistory.map((entry, index) => (
                       <div key={`${entry.amendedAt}-${index}`} className="rounded-lg border border-slate-200 bg-slate-50 p-2 text-[13px] text-slate-600">
-                        <p>Score: {entry.originalScore} → {entry.newScore}</p>
+                        <p>Score: {scoreWord(entry.originalScore)} → {scoreWord(entry.newScore)}</p>
                         <p>Comment: {entry.originalComment || "(none)"} → {entry.newComment || "(none)"}</p>
                         <p>By {safeDisplayName(entry.amendedByDisplayName)} on {new Date(entry.amendedAt).toLocaleDateString()}</p>
                         <p>Reason: {entry.reason}</p>
@@ -4201,6 +4279,7 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
   const panel = useQuery((api as any).scores.listVendorAnswerRequirements, isProtectedLoading || !projectId ? "skip" : { projectId: projectId as any }) as
     | {
       companyName: string;
+      scoringScale?: "met-not-met" | "three-point";
       projectName: string;
       projectDescription?: string | null;
       vendorOrganizationName: string;
@@ -4217,7 +4296,7 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
       rows: Array<{
         requirementId: string;
         text: string;
-        score: 0 | 1 | null;
+        score: 0 | 0.5 | 1 | null;
         comment: string;
         amendedByDisplayName?: string | null;
         amendedAt?: number | null;
@@ -4228,7 +4307,7 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
   const saveVendorAnswer = useMutation((api as any).scores.saveVendorAnswer);
   const submitVendorAnswers = useMutation((api as any).scores.submitVendorAnswers);
 
-  const [drafts, setDrafts] = useState<Record<string, { score: 0 | 1 | null; comment: string }>>({});
+  const [drafts, setDrafts] = useState<Record<string, { score: 0 | 0.5 | 1 | null; comment: string }>>({});
   const [collapsedRequirementIds, setCollapsedRequirementIds] = useState<Record<string, boolean>>({});
   const [saveState, setSaveState] = useState<Record<string, "idle" | "saving" | "saved" | "error">>({});
   const [notice, setNotice] = useState<{ kind: "success" | "error"; message: string } | null>(null);
@@ -4242,7 +4321,7 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
       return;
     }
 
-    const nextDrafts: Record<string, { score: 0 | 1 | null; comment: string }> = {};
+    const nextDrafts: Record<string, { score: 0 | 0.5 | 1 | null; comment: string }> = {};
     for (const row of panel.rows) {
       nextDrafts[row.requirementId] = {
         score: row.score,
@@ -4273,11 +4352,18 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
     return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">No access.</div>;
   }
 
-  const saveRow = (requirementId: string, nextDraft: { score: 0 | 1 | null; comment: string }) => {
+  const saveRow = (requirementId: string, nextDraft: { score: 0 | 0.5 | 1 | null; comment: string }) => {
     setDrafts((current) => ({ ...current, [requirementId]: nextDraft }));
     setNotice(null);
 
     if (panel.deadlineLocked || panel.deadlineMigrationRequired || panel.deadlineConflict || panel.migrationRequired || panel.conflictingRequirementIds?.includes(requirementId) || nextDraft.score === null) {
+      return;
+    }
+
+    // Partly met is only saved once it has a comment explaining what is missing.
+    if (nextDraft.score === 0.5 && !nextDraft.comment.trim()) {
+      if (saveTimers.current[requirementId]) clearTimeout(saveTimers.current[requirementId]);
+      setSaveState((current) => ({ ...current, [requirementId]: "idle" }));
       return;
     }
 
@@ -4290,7 +4376,7 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
       void saveVendorAnswer({
         projectId: projectId as any,
         requirementId,
-        score: nextDraft.score as 0 | 1,
+        score: nextDraft.score as 0 | 0.5 | 1,
         comment: nextDraft.comment.trim() || undefined,
       })
         .then(() => {
@@ -4425,6 +4511,7 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
           const isCollapsed = Boolean(collapsedRequirementIds[row.requirementId]);
           const draft = drafts[row.requirementId] ?? { score: row.score, comment: row.comment ?? "" };
           const unanswered = draft.score === null;
+          const needsPartlyComment = draft.score === 0.5 && !draft.comment.trim();
           const state = saveState[row.requirementId] ?? "idle";
           const answerLocked = panel.deadlineLocked || Boolean(panel.deadlineMigrationRequired || panel.deadlineConflict || panel.migrationRequired || panel.conflictingRequirementIds?.includes(row.requirementId));
 
@@ -4433,7 +4520,7 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
               key={row.requirementId}
               ref={(element) => { vendorRowRefs.current[row.requirementId] = element; }}
               tabIndex={-1}
-              className={`rounded-2xl border p-4 outline-none focus:ring-2 focus:ring-sky-500 ${unanswered ? "border-amber-300 bg-amber-50" : "border-slate-200 bg-white"}`}
+              className={`rounded-2xl border p-4 outline-none focus:ring-2 focus:ring-sky-500 ${unanswered || needsPartlyComment ? "border-amber-300 bg-amber-50" : "border-slate-200 bg-white"}`}
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -4441,7 +4528,7 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
                   <p className="mt-2 text-sm text-slate-900">{row.text}</p>
                 </div>
                 <div className="text-right text-[13px] text-slate-600">
-                  <p>{state === "saving" ? "Saving..." : state === "saved" ? "Saved" : state === "error" ? "Save failed" : unanswered ? "Unanswered" : "Ready"}</p>
+                  <p>{needsPartlyComment ? "Needs a comment" : state === "saving" ? "Saving..." : state === "saved" ? "Saved" : state === "error" ? "Save failed" : unanswered ? "Unanswered" : "Ready"}</p>
                   <button
                     type="button"
                     onClick={() => setCollapsedRequirementIds((current) => ({ ...current, [row.requirementId]: !isCollapsed }))}
@@ -4465,6 +4552,18 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
                       />
                       Not met (0)
                     </label>
+                    {panel.scoringScale === "three-point" ? (
+                      <label className="inline-flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name={`score-${row.requirementId}`}
+                          checked={draft.score === 0.5}
+                          disabled={answerLocked}
+                          onChange={() => saveRow(row.requirementId, { ...draft, score: 0.5 })}
+                        />
+                        Partly met (0.5)
+                      </label>
+                    ) : null}
                     <label className="inline-flex items-center gap-2">
                       <input
                         type="radio"
@@ -4482,8 +4581,9 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
                     onChange={(event) => saveRow(row.requirementId, { ...draft, comment: event.target.value })}
                     disabled={answerLocked}
                     rows={2}
-                    placeholder="Optional comment"
-                    className="mt-3 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-600 disabled:opacity-70"
+                    placeholder={draft.score === 0.5 ? "Required: explain what is only partly met" : "Optional comment"}
+                    aria-invalid={needsPartlyComment || undefined}
+                    className={`mt-3 w-full rounded-xl border ${needsPartlyComment ? "border-amber-500" : "border-slate-300"} bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-600 disabled:opacity-70`}
                   />
 
                   {panel.deadlineLocked && row.amendedByDisplayName ? (
@@ -4508,6 +4608,18 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
                 <p className="text-sm text-amber-800">{review.unanswered.length === 1 ? "1 requirement is" : `${review.unanswered.length} requirements are`} still unanswered. Scorers will see these as unanswered.</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {review.unanswered.map((requirementId) => (
+                    <button key={requirementId} type="button" onClick={() => jumpToRequirement(requirementId)} className="rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-[13px] text-amber-900 hover:border-amber-500">
+                      {requirementId}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            {review.partlyWithoutComment.length > 0 ? (
+              <div className="mt-3">
+                <p className="text-sm text-amber-800">{review.partlyWithoutComment.length === 1 ? "1 requirement is" : `${review.partlyWithoutComment.length} requirements are`} marked "Partly met" without a comment. Partly met answers are only saved once you explain what is missing.</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {review.partlyWithoutComment.map((requirementId) => (
                     <button key={requirementId} type="button" onClick={() => jumpToRequirement(requirementId)} className="rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-[13px] text-amber-900 hover:border-amber-500">
                       {requirementId}
                     </button>

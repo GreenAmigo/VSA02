@@ -1,4 +1,5 @@
 import { internalMutation, mutation, query } from "./_generated/server";
+import { projectScoringScale, scoringScaleValidator } from "./scoringScale";
 import { verifiedIdentityEmail } from "./identityEmail";
 import type { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
@@ -2680,6 +2681,7 @@ export const updateProject = mutation({
     vendorDeadline: v.optional(v.union(v.number(), v.null())),
     scorerDeadline: v.optional(v.union(v.number(), v.null())),
     scorerCanSeePeerScores: v.optional(v.boolean()),
+    scoringScale: v.optional(scoringScaleValidator),
   },
   handler: async (ctx, args) => {
     const identity = await assertCompanyAdmin(ctx, args.companyId);
@@ -2697,6 +2699,22 @@ export const updateProject = mutation({
     const nextVendorDeadline = args.vendorDeadline ?? undefined;
     const nextScorerDeadline = args.scorerDeadline ?? undefined;
     const nextScorerCanSeePeerScores = args.scorerCanSeePeerScores ?? Boolean(project.scorerCanSeePeerScores);
+    const beforeScoringScale = projectScoringScale(project);
+    const nextScoringScale = args.scoringScale ?? beforeScoringScale;
+    if (beforeScoringScale === "three-point" && nextScoringScale === "met-not-met") {
+      // Switching back would leave Partly met scores the simple scale can't show.
+      const partlyScorer = await ctx.db.query("scorerScores")
+        .withIndex("by_project_vendor", (q) => q.eq("projectId", args.projectId))
+        .filter((q) => q.eq(q.field("score"), 0.5))
+        .first();
+      const partlyVendor = partlyScorer ? null : await ctx.db.query("scores")
+        .withIndex("by_project_vendor", (q) => q.eq("projectId", args.projectId))
+        .filter((q) => q.eq(q.field("score"), 0.5))
+        .first();
+      if (partlyScorer || partlyVendor) {
+        throw new Error("Some answers or scores are already Partly met, so this project has to keep the three-point scale. Change those to Met or Not met first.");
+      }
+    }
 
     if (
       typeof nextVendorDeadline === "number"
@@ -2718,6 +2736,7 @@ export const updateProject = mutation({
       vendorDeadline: nextVendorDeadline,
       scorerDeadline: nextScorerDeadline,
       scorerCanSeePeerScores: nextScorerCanSeePeerScores,
+      scoringScale: nextScoringScale,
     });
 
     if (typeof nextVendorDeadline === "number") {
@@ -2751,6 +2770,7 @@ export const updateProject = mutation({
         `Vendor deadline: ${beforeVendorDeadline ?? "none"} -> ${nextVendorDeadline ?? "none"}`,
         `Scorer deadline: ${beforeScorerDeadline ?? "none"} -> ${nextScorerDeadline ?? "none"}`,
         `Scorer peer visibility: ${beforeScorerCanSeePeerScores ? "on" : "off"} -> ${nextScorerCanSeePeerScores ? "on" : "off"}`,
+        `Scoring scale: ${beforeScoringScale} -> ${nextScoringScale}`,
       ].join(" "),
       workspaceName: "workspace",
       companyId: args.companyId,
@@ -2765,6 +2785,7 @@ export const updateProject = mutation({
       vendorDeadline: nextVendorDeadline ?? null,
       scorerDeadline: nextScorerDeadline ?? null,
       scorerCanSeePeerScores: nextScorerCanSeePeerScores,
+      scoringScale: nextScoringScale,
     };
   },
 });

@@ -7,6 +7,7 @@ import { getVendorScorerCompletion, getVendorScorerHistory, scorerHistoryNeedsMi
 import { assertVendorReviewAccess } from "./scores";
 import { getVendorDeadline } from "./vendorDeadlines";
 import { computeMaximumTotals, computeVendorTotals, isScorable, pickLeaders, type TotalsRequirement } from "./scoreTotals";
+import { projectScoringScale } from "./scoringScale";
 
 /**
  * Project dashboard (Phase 6b). Consultants and company admins only.
@@ -74,6 +75,7 @@ export async function buildProjectDashboard(ctx: QueryCtx, project: Doc<"project
       const totals = computeVendorTotals({
         requirements,
         assignedScorerCount: assignedScorerUserIds.length,
+        scale: projectScoringScale(project),
         scorerScores: scorerHistory.scores.map((row) => ({
           requirementId: row.requirementId,
           scorerKey: row.scorerScopeKey,
@@ -157,6 +159,7 @@ export async function buildProjectDashboard(ctx: QueryCtx, project: Doc<"project
     return {
       projectId: args.projectId,
       projectName: project.name as string,
+      scoringScale: projectScoringScale(project),
       scorerDeadlineAt: typeof project.scorerDeadline === "number" ? project.scorerDeadline as number : null,
       assignedScorerCount: assignedScorerUserIds.length,
       // The range: totals if every requirement were Met.

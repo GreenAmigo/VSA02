@@ -35,3 +35,12 @@ describe("scorer keyboard", () => {
     expect(scoreWord(null)).toBe("Not scored");
   });
 });
+
+describe("Partly met key", () => {
+  it("P gives Partly met only when the project allows it", () => {
+    expect(scoreForKey("p")).toBeNull();
+    expect(scoreForKey("P", true)).toBe(0.5);
+    expect(scoreForKey("m", true)).toBe(1);
+    expect(scoreWord(0.5)).toBe("Partly met");
+  });
+});

@@ -7,6 +7,7 @@ export type ProjectReport = {
   brandLogoUrl?: string | null;
   projectName: string;
   projectDescription: string;
+  scoringScale?: "met-not-met" | "three-point";
   vendorDeadlineAt: number | null;
   scorerDeadlineAt: number | null;
   summary: {
@@ -33,19 +34,24 @@ export type ProjectReport = {
     priority: 9 | 3 | 1 | 0;
     status: "active" | "withdrawn";
     counted: boolean;
-    cells: Array<{ vendorId: string; scorerVerdict: 0 | 1 | null; scorersScored: number; vendorScore: 0 | 1 | null; vendorComment: string; vendorAmended: boolean }>;
+    cells: Array<{ vendorId: string; scorerVerdict: number | null; scorersScored: number; vendorScore: 0 | 0.5 | 1 | null; vendorComment: string; vendorAmended: boolean }>;
   }>;
-  scorerScores: Array<{ requirementId: string; vendorName: string; scorerName: string; departmentName: string; score: 0 | 1; comment: string; enteredAt: number }>;
+  scorerScores: Array<{ requirementId: string; vendorName: string; scorerName: string; departmentName: string; score: 0 | 0.5 | 1; comment: string; enteredAt: number }>;
   views: Array<{ vendorName: string; scorerName: string; departmentName: string; viewText: string; updatedAt: number }>;
-  amendments: Array<{ requirementId: string; vendorName: string; originalScore: 0 | 1; newScore: 0 | 1; originalComment: string; newComment: string; amendedBy: string; reason: string; amendedAt: number }>;
+  amendments: Array<{ requirementId: string; vendorName: string; originalScore: 0 | 0.5 | 1; newScore: 0 | 0.5 | 1; originalComment: string; newComment: string; amendedBy: string; reason: string; amendedAt: number }>;
 };
 
 export function priorityName(priority: 9 | 3 | 1 | 0) {
   return priority === 9 ? "Must" : priority === 3 ? "Should" : priority === 1 ? "Could" : "Out of scope";
 }
 
-export function metLabel(value: 0 | 1 | null) {
-  return value === null ? "Unscored" : value === 1 ? "Met" : "Not met";
+/** Words for a score or a scorers' result: Met, Partly met, Not met, or an average on three-point projects. */
+export function metLabel(value: number | null) {
+  if (value === null) return "Unscored";
+  if (value === 1) return "Met";
+  if (value === 0.5) return "Partly met";
+  if (value === 0) return "Not met";
+  return `Average ${(Math.round(value * 100) / 100).toFixed(2)}`;
 }
 
 export function formatReportDate(timestamp: number | null | undefined) {
@@ -73,7 +79,7 @@ export function buildReportWorkbook(report: ProjectReport, generatedAt: Date) {
     ["Vendor deadline", formatReportDate(report.vendorDeadlineAt)],
     ["Scorer deadline", formatReportDate(report.scorerDeadlineAt)],
     ["Leading vendor", leaderText(report)],
-    ["Scoring rule", SCORING_RULE_TEXT],
+    ["Scoring rule", scoringRuleText(report.scoringScale)],
     [],
     ["Vendor", "Requirements", "NFRs", "Combined", "Must", "Should", "Could", "Vendor self-score total", "Requirements fully scored", "Vendor status", "Submitted"],
     ["Range (all Met)", max.requirements, max.nfr, max.combined, max.must, max.should, max.could, "", "", "", ""],
@@ -145,6 +151,12 @@ export function reportFileName(report: ProjectReport, extension: "xlsx" | "pdf")
 }
 
 export const SCORING_RULE_TEXT = "Met = 1, Not met = 0. Weighted total = priority (Must 9, Should 3, Could 1) x the scorers' verdict (Met if at least half of the scorers said Met). Out of scope and withdrawn requirements are excluded.";
+
+export const THREE_POINT_SCORING_RULE_TEXT = "Met = 1, Partly met = 0.5 (with a comment), Not met = 0. Weighted total = priority (Must 9, Should 3, Could 1) x the average of the scorers' values. Out of scope and withdrawn requirements are excluded.";
+
+export function scoringRuleText(scale: ProjectReport["scoringScale"]) {
+  return scale === "three-point" ? THREE_POINT_SCORING_RULE_TEXT : SCORING_RULE_TEXT;
+}
 
 export function downloadReportWorkbook(report: ProjectReport) {
   XLSX.writeFile(buildReportWorkbook(report, new Date()), reportFileName(report, "xlsx"));

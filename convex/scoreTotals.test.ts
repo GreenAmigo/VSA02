@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { averageScorerScore, computeMaximumTotals, computeVendorTotals, pickLeaders, scorerOutcome, type TotalsRequirement } from "./scoreTotals";
+import { averageScorerScore, computeMaximumTotals, computeVendorTotals, pickLeaders, requirementValue, scorerOutcome, type TotalsRequirement } from "./scoreTotals";
 
 // Hand-worked dataset (3 assigned scorers: A, B, C)
 // Scorers' verdict per requirement: average >= 0.5 is Met (1), otherwise Not Met (0).
@@ -85,5 +85,37 @@ describe("dashboard scoring maths", () => {
       { vendorId: "X", combined: 0, hasAnyScore: false },
       { vendorId: "Y", combined: 0, hasAnyScore: false },
     ])).toEqual({ vendorIds: [], isTie: false });
+  });
+});
+
+describe("three-point scoring maths (Partly met)", () => {
+  // R1 Must (9): Met, Partly met, Not met -> average 0.5 -> 4.5
+  // R2 Should (3): Met, Met, Not met     -> average 2/3 -> 2
+  // R3 NFR Must (9): Partly met x3       -> average 0.5 -> 4.5
+  const p = (requirementId: string, scorerKey: string, score: 0 | 0.5 | 1) => ({ requirementId, scorerKey, score });
+  const totals = computeVendorTotals({
+    requirements,
+    assignedScorerCount: 3,
+    scale: "three-point",
+    scorerScores: [
+      p("R1", "A", 1), p("R1", "B", 0.5), p("R1", "C", 0),
+      p("R2", "A", 1), p("R2", "B", 1), p("R2", "C", 0),
+      p("R3", "A", 0.5), p("R3", "B", 0.5), p("R3", "C", 0.5),
+    ],
+    vendorAnswers: [{ requirementId: "R1", score: 0.5 }, { requirementId: "R3", score: 1 }],
+  });
+
+  test("the scorers' average counts, not a rounded verdict", () => {
+    expect(totals.scorers).toEqual({ requirements: 6.5, nfr: 4.5, combined: 11, must: 9, should: 2, could: 0 });
+  });
+
+  test("a vendor's own Partly met counts as half", () => {
+    expect(totals.vendorSelf).toEqual({ requirements: 4.5, nfr: 9, combined: 13.5, must: 13.5, should: 0, could: 0 });
+  });
+
+  test("Met / Not met projects keep the verdict rule", () => {
+    expect(requirementValue(0.5)).toBe(1);
+    expect(requirementValue(1 / 3)).toBe(0);
+    expect(requirementValue(0.5, "three-point")).toBe(0.5);
   });
 });

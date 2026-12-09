@@ -13,7 +13,7 @@ import {
   metLabel,
   priorityName,
   reportTitle,
-  SCORING_RULE_TEXT,
+  scoringRuleText,
   type ProjectReport,
 } from "../lib/projectReportExport";
 
@@ -27,9 +27,9 @@ function Heading({ children }: { children: React.ReactNode }) {
   return <h2 className="mt-8 border-b border-slate-300 pb-1 text-lg font-semibold text-slate-900 print:break-after-avoid">{children}</h2>;
 }
 
-/** Green for Met, red for Not met, amber for Unscored; the words are always shown too. */
-function MetBadge({ value, suffix = "" }: { value: 0 | 1 | null; suffix?: string }) {
-  const colour = value === 1 ? "bg-emerald-100 text-emerald-900" : value === 0 ? "bg-rose-100 text-rose-900" : "bg-amber-100 text-amber-900";
+/** Green for Met, red for Not met, blue for Partly met or an average, amber for Unscored; the words are always shown too. */
+function MetBadge({ value, suffix = "" }: { value: number | null; suffix?: string }) {
+  const colour = value === 1 ? "bg-emerald-100 text-emerald-900" : value === 0 ? "bg-rose-100 text-rose-900" : value === null ? "bg-amber-100 text-amber-900" : "bg-sky-100 text-sky-900";
   return <span className={`inline-block rounded px-1 font-medium ${colour}`}>{metLabel(value)}{suffix}</span>;
 }
 
@@ -115,7 +115,7 @@ export function ProjectReportPage({ companyId, projectId }: { companyId: string;
 
         <Heading>Result</Heading>
         <p className="mt-2 text-base"><span className="font-semibold">Leading vendor:</span> {leaderText(report)}</p>
-        <p className="mt-1 text-xs text-slate-500">{SCORING_RULE_TEXT}</p>
+        <p className="mt-1 text-xs text-slate-500">{scoringRuleText(report.scoringScale)}</p>
         <p className="mt-1 text-xs text-slate-500">Key: <MetBadge value={1} /> <MetBadge value={0} /> <MetBadge value={null} /></p>
 
         <Heading>Vendor totals</Heading>

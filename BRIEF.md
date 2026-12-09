@@ -28,7 +28,12 @@ This is a multi-company app for IT vendor selection. Each company has its own us
   - existing scores and comments must never be changed or lost
 
 ## Scoring
-- All scores are 0 or 1, Not Met or Met.
+- By default scores are 0 or 1, Not Met or Met.
+- "Partly met" (0.5) is a per-project setting (`projects.scoringScale = "three-point"`, off by default), for scorers and vendors alike:
+  - Partly met always needs a comment (enforced on the server: convex/scoringScale.ts `assertScoreAllowed`)
+  - totals use priority x the average of the scorers' values (a Must scored Met, Partly met, Not met earns 4.5 of 9); Met/Not met projects keep the verdict rule (Met if half or more said Met)
+  - a project can't switch back to Met/Not met while any Partly met answers or scores exist
+  - keyboard: P = Partly met (comment first)
 - Vendors:
   - see only the requirement ID and text, never priorities, company scores, other vendors or scorer views
   - enter a 0 or 1 and a comment, if applicable, for each requirement

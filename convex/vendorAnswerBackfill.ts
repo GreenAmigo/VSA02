@@ -8,7 +8,7 @@ const answerDetails = v.object({
   contactUserId: v.string(),
   contactName: v.string(),
   requirementId: v.string(),
-  score: v.union(v.literal(0), v.literal(1)),
+  score: v.union(v.literal(0), v.literal(0.5), v.literal(1)),
   comment: v.union(v.string(), v.null()),
   enteredAt: v.number(),
   amendedAt: v.union(v.number(), v.null()),

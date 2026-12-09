@@ -2,6 +2,8 @@
 // Pure functions only (no database access), so every total is computed one way
 // and can be proven with small hand-worked examples in scoreTotals.test.ts.
 
+import type { ScoreValue, ScoringScale } from "./scoringScale";
+
 export type TotalsPriority = 9 | 3 | 1 | 0;
 
 export type TotalsRequirement = {
@@ -14,12 +16,12 @@ export type TotalsRequirement = {
 export type TotalsScorerScore = {
   requirementId: string;
   scorerKey: string;
-  score: 0 | 1;
+  score: ScoreValue;
 };
 
 export type TotalsVendorAnswer = {
   requirementId: string;
-  score: 0 | 1;
+  score: ScoreValue;
 };
 
 export type TotalsBreakdown = {
@@ -48,11 +50,11 @@ export function isScorable(requirement: TotalsRequirement): boolean {
   return requirement.status === "active" && requirement.priority !== 0;
 }
 
-/** Average of the scorers' 0/1 scores for one requirement, counting each scorer once. */
+/** Average of the scorers' scores (0, 0.5 or 1) for one requirement, counting each scorer once. */
 export function averageScorerScore(
   scores: TotalsScorerScore[],
 ): { average: number | null; count: number } {
-  const byScorer = new Map<string, 0 | 1>();
+  const byScorer = new Map<string, ScoreValue>();
   for (const row of scores) byScorer.set(row.scorerKey, row.score);
   const count = byScorer.size;
   if (count === 0) return { average: null, count: 0 };
@@ -68,6 +70,15 @@ export function averageScorerScore(
  */
 export function scorerOutcome(average: number): 0 | 1 {
   return average >= 0.5 ? 1 : 0;
+}
+
+/**
+ * What one requirement is worth (before x priority), given the scorers' average.
+ * - Met / Not met projects: the verdict, 0 or 1 (see scorerOutcome).
+ * - Three-point projects: the average itself, e.g. Met + Partly met + Not met = 0.5.
+ */
+export function requirementValue(average: number, scale: ScoringScale = "met-not-met"): number {
+  return scale === "three-point" ? average : scorerOutcome(average);
 }
 
 function emptyBreakdown(): TotalsBreakdown {
@@ -101,7 +112,7 @@ function finish(breakdown: TotalsBreakdown): TotalsBreakdown {
 
 /**
  * Weighted totals for ONE vendor organisation.
- * - scorers: priority x the scorers' verdict (Met if their average is 0.5 or more) - the official total
+ * - scorers: priority x the requirement's value (see requirementValue) - the official total
  * - vendorSelf: priority x the vendor's own answer (for comparison only)
  * Nothing is ever subtracted: a 0 score simply adds nothing.
  */
@@ -110,6 +121,7 @@ export function computeVendorTotals(input: {
   scorerScores: TotalsScorerScore[];
   vendorAnswers: TotalsVendorAnswer[];
   assignedScorerCount: number;
+  scale?: ScoringScale;
 }): VendorTotals {
   const scorerByRequirement = new Map<string, TotalsScorerScore[]>();
   for (const row of input.scorerScores) {
@@ -117,7 +129,7 @@ export function computeVendorTotals(input: {
     list.push(row);
     scorerByRequirement.set(row.requirementId, list);
   }
-  const vendorByRequirement = new Map<string, 0 | 1>();
+  const vendorByRequirement = new Map<string, ScoreValue>();
   for (const row of input.vendorAnswers) vendorByRequirement.set(row.requirementId, row.score);
 
   const scorers = emptyBreakdown();
@@ -129,7 +141,7 @@ export function computeVendorTotals(input: {
     coverage.scorableRequirements += 1;
 
     const { average, count } = averageScorerScore(scorerByRequirement.get(requirement.requirementId) ?? []);
-    if (average !== null) addWeighted(scorers, requirement, scorerOutcome(average));
+    if (average !== null) addWeighted(scorers, requirement, requirementValue(average, input.scale));
     if (count === 0) coverage.unscored += 1;
     else if (input.assignedScorerCount > 0 && count >= input.assignedScorerCount) coverage.fullyScored += 1;
     else coverage.partlyScored += 1;

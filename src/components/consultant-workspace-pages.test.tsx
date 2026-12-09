@@ -213,6 +213,24 @@ describe("vendor answer migration warning", () => {
     expect(html).not.toContain("Your answers have been submitted");
   });
 
+  test("offers Partly met to vendors only when the project switches it on", () => {
+    const render = (scoringScale?: "three-point") => {
+      useQueryMock.mockReset();
+      useAuthMock.mockReturnValue({ user: { email: "vendor@example.com" }, loading: false });
+      useConvexAuthMock.mockReturnValue({ isLoading: false, isAuthenticated: true });
+      useQueryMock.mockImplementationOnce(() => ({ isVendor: true, role: "vendor" }));
+      useQueryMock.mockImplementationOnce(() => [{ _id: "company-1", name: "Workspace" }]);
+      useQueryMock.mockImplementationOnce(() => ({
+        companyName: "Workspace", projectName: "Project", vendorOrganizationName: "Vendor", scoringScale,
+        deadlineLocked: false, status: "in-progress", answeredCount: 1, totalRequirements: 1, conflictingRequirementIds: [],
+        rows: [{ requirementId: "REQ-1", text: "One", score: 0.5, comment: "Premium plan only" }],
+      }));
+      return renderToStaticMarkup(<VendorProjectAnswerRequirementsPage companyId="company-1" projectId="project-1" />);
+    };
+    expect(render()).not.toContain("Partly met (0.5)");
+    expect(render("three-point")).toContain("Partly met (0.5)");
+  });
+
   test("after submitting, says so and explains what happens next", () => {
     useQueryMock.mockReset();
     useAuthMock.mockReturnValue({ user: { email: "vendor@example.com" }, loading: false });
@@ -787,7 +805,7 @@ describe("ConsultantWorkspaceProjectsPage", () => {
       <ConsultantWorkspaceProjectDetailPage companyId="company-1" projectId="project-1" />,
     );
 
-    expect(html).toContain("Green Test1 score: 1");
+    expect(html).toContain("Green Test1 score: Met");
     expect(html).toContain("Own scorer column: Beta Scorer");
     expect(html).toContain("Comment: Strong response");
     expect(html).not.toContain("workos_user_abc123");
