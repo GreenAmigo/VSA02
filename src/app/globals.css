@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #020817;
-  --foreground: #f8fafc;
+  --background: #f8fafc;
+  --foreground: #0f172a;
 }
 
 @theme inline {
@@ -13,7 +13,7 @@
 }
 
 html {
-  background: #020817;
+  background: #f8fafc;
 }
 
 body {
@@ -21,7 +21,9 @@ body {
   min-height: 100vh;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
 }
 
 * {

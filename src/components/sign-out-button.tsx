@@ -7,7 +7,7 @@ export function SignOutButton({ className = "" }: { className?: string }) {
     <form action={signOutAction}>
       <button
         type="submit"
-        className={`inline-flex items-center gap-2 rounded-xl border border-rose-400/50 bg-rose-500/15 px-4 py-2.5 text-sm font-semibold text-rose-100 hover:border-rose-300 hover:bg-rose-500/25 ${className}`}
+        className={`inline-flex items-center gap-2 rounded-xl border border-rose-300 bg-rose-100 px-4 py-2.5 text-sm font-semibold text-rose-800 hover:border-rose-500 hover:bg-rose-100 ${className}`}
         aria-label="Sign out"
       >
         <svg viewBox="0 0 20 20" aria-hidden="true" className="h-4 w-4 fill-current">

@@ -46,13 +46,13 @@ export function SignedInPanel({ access, companyId, fallbackEmail, roleLabel, cla
 }) {
   const details = signedInDetails(access, companyId, fallbackEmail, roleLabel);
   return (
-    <div className={`rounded-2xl border border-slate-800 bg-slate-900 p-4 ${className}`}>
-      <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">Signed in</p>
+    <div className={`rounded-2xl border border-slate-200 bg-white p-4 ${className}`}>
+      <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-600">Signed in</p>
       <div className="mt-3 space-y-1 text-sm">
-        {details.name ? <p className="truncate font-semibold text-white" title={details.name}>{details.name}</p> : null}
-        <p className="text-xs uppercase tracking-[0.14em] text-sky-300">{details.roleLabel}</p>
-        {details.departmentName ? <p className="truncate text-slate-300" title={details.departmentName}>{details.departmentName}</p> : null}
-        <p className="truncate text-slate-400" title={details.email ?? "Unknown user"}>{details.email ?? "Unknown user"}</p>
+        {details.name ? <p className="truncate font-semibold text-slate-900" title={details.name}>{details.name}</p> : null}
+        <p className="text-[13px] uppercase tracking-[0.14em] text-sky-700">{details.roleLabel}</p>
+        {details.departmentName ? <p className="truncate text-slate-600" title={details.departmentName}>{details.departmentName}</p> : null}
+        <p className="truncate text-slate-600" title={details.email ?? "Unknown user"}>{details.email ?? "Unknown user"}</p>
       </div>
     </div>
   );

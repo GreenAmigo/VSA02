@@ -42,13 +42,13 @@ export function CollapsibleSection({ title, subtitle, defaultOpen = false, child
   children: React.ReactNode;
 }) {
   return (
-    <details open={defaultOpen} className="group rounded-2xl border border-slate-800 bg-slate-900 p-5">
+    <details open={defaultOpen} className="group rounded-2xl border border-slate-200 bg-white p-5">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
         <div className="min-w-0">
-          <h3 className="text-lg font-semibold text-white">{title}</h3>
-          {subtitle ? <p className="mt-1 text-xs text-slate-400">{subtitle}</p> : null}
+          <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
+          {subtitle ? <p className="mt-1 text-[13px] text-slate-600">{subtitle}</p> : null}
         </div>
-        <span aria-hidden="true" className="shrink-0 rounded-lg border border-slate-700 px-2 py-1 text-xs text-slate-300">
+        <span aria-hidden="true" className="shrink-0 rounded-lg border border-slate-300 px-2 py-1 text-[13px] text-slate-600">
           <span className="group-open:hidden">Show</span>
           <span className="hidden group-open:inline">Hide</span>
         </span>
@@ -58,9 +58,9 @@ export function CollapsibleSection({ title, subtitle, defaultOpen = false, child
   );
 }
 
-export function StatusPill({ label, className = "border-slate-700 bg-slate-800 text-slate-200" }: { label: string; className?: string }) {
+export function StatusPill({ label, className = "border-slate-300 bg-slate-200 text-slate-700" }: { label: string; className?: string }) {
   return (
-    <span className={`rounded-full border px-2 py-1 text-[10px] font-medium uppercase tracking-[0.14em] ${className}`}>
+    <span className={`rounded-full border px-2 py-1 text-xs font-medium uppercase tracking-[0.14em] ${className}`}>
       {label}
     </span>
   );
@@ -91,14 +91,14 @@ export function requirementTypeLabel(type: "user-story" | "nfr") {
 
 export function requirementTypePillClassName(type: "user-story" | "nfr") {
   return type === "user-story"
-    ? "border-sky-500/40 bg-sky-500/10 text-sky-200"
-    : "border-emerald-500/40 bg-emerald-500/10 text-emerald-200";
+    ? "border-sky-300 bg-sky-50 text-sky-800"
+    : "border-emerald-300 bg-emerald-50 text-emerald-800";
 }
 
 function requirementCardClassName(type: "user-story" | "nfr") {
   return type === "user-story"
-    ? "border-sky-500/25 bg-sky-500/5"
-    : "border-emerald-500/25 bg-emerald-500/5";
+    ? "border-sky-300 bg-sky-50"
+    : "border-emerald-300 bg-emerald-50";
 }
 
 export function workspacePersonRoleLabel(role: string) {
@@ -120,15 +120,15 @@ export function priorityLabel(priority: 9 | 3 | 1 | 0) {
 
 export function priorityPillClassName(priority: 9 | 3 | 1 | 0) {
   if (priority === 9) {
-    return "border-rose-500/50 bg-rose-500/10 text-rose-200";
+    return "border-rose-300 bg-rose-50 text-rose-800";
   }
   if (priority === 3) {
-    return "border-amber-500/50 bg-amber-500/10 text-amber-200";
+    return "border-amber-300 bg-amber-50 text-amber-800";
   }
   if (priority === 1) {
-    return "border-sky-500/50 bg-sky-500/10 text-sky-200";
+    return "border-sky-300 bg-sky-50 text-sky-800";
   }
-  return "border-slate-700 bg-slate-900 text-slate-300";
+  return "border-slate-300 bg-white text-slate-600";
 }
 
 function parsePriorityValue(value: string | number | null | undefined): 9 | 3 | 1 | 0 | null {
@@ -317,70 +317,70 @@ function ProjectEditPanel({ companyId, projectId, project }: { companyId: string
   };
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+    <section className="rounded-2xl border border-slate-200 bg-white p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-lg font-semibold text-white">Edit project</h3>
+        <h3 className="text-lg font-semibold text-slate-900">Edit project</h3>
         <button
           type="button"
           onClick={() => setIsEditingProject((current) => !current)}
-          className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 hover:border-slate-500"
+          className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:border-slate-400"
         >
           {isEditingProject ? "Close editor" : "Edit project"}
         </button>
       </div>
 
-      <p className="mb-4 text-sm text-slate-400">
+      <p className="mb-4 text-sm text-slate-600">
         Rules applied: project name is required, and scorer deadline cannot be before the vendor deadline.
       </p>
 
       {projectNotice ? (
-        <div className={`mb-4 rounded-xl border px-3 py-2 text-sm ${projectNotice.kind === "success" ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200" : "border-rose-500/40 bg-rose-500/10 text-rose-200"}`}>
+        <div className={`mb-4 rounded-xl border px-3 py-2 text-sm ${projectNotice.kind === "success" ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-rose-300 bg-rose-50 text-rose-800"}`}>
           {projectNotice.message}
         </div>
       ) : null}
 
       {isEditingProject ? (
         <div className="grid gap-4 md:grid-cols-2">
-          <label className="block text-sm text-slate-300 md:col-span-2">
+          <label className="block text-sm text-slate-600 md:col-span-2">
             <span className="mb-2 block">Project name</span>
             <input
               value={projectDraft.name}
               onChange={(event) => setProjectDraft((current) => ({ ...current, name: event.target.value }))}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
             />
           </label>
 
-          <label className="block text-sm text-slate-300 md:col-span-2">
+          <label className="block text-sm text-slate-600 md:col-span-2">
             <span className="mb-2 block">Description</span>
             <textarea
               value={projectDraft.description}
               onChange={(event) => setProjectDraft((current) => ({ ...current, description: event.target.value }))}
               rows={3}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
             />
           </label>
 
-          <label className="block text-sm text-slate-300">
+          <label className="block text-sm text-slate-600">
             <span className="mb-2 block">Vendor deadline</span>
             <input
               type="date"
               value={projectDraft.vendorDeadline}
               onChange={(event) => setProjectDraft((current) => ({ ...current, vendorDeadline: event.target.value }))}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
             />
           </label>
 
-          <label className="block text-sm text-slate-300">
+          <label className="block text-sm text-slate-600">
             <span className="mb-2 block">Scorer deadline</span>
             <input
               type="date"
               value={projectDraft.scorerDeadline}
               onChange={(event) => setProjectDraft((current) => ({ ...current, scorerDeadline: event.target.value }))}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
             />
           </label>
 
-          <label className="flex items-center gap-2 text-sm text-slate-300 md:col-span-2">
+          <label className="flex items-center gap-2 text-sm text-slate-600 md:col-span-2">
             <input
               type="checkbox"
               checked={projectDraft.scorerCanSeePeerScores}
@@ -395,7 +395,7 @@ function ProjectEditPanel({ companyId, projectId, project }: { companyId: string
                 type="button"
                 onClick={() => void handleSaveProject()}
                 disabled={busy}
-                className="rounded-xl bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-60"
+                className="rounded-xl bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-60"
               >
                 Save changes
               </button>
@@ -412,7 +412,7 @@ function ProjectEditPanel({ companyId, projectId, project }: { companyId: string
                   setProjectNotice(null);
                 }}
                 disabled={busy}
-                className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-2 text-sm text-slate-200 hover:border-slate-500 disabled:opacity-60"
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 hover:border-slate-400 disabled:opacity-60"
               >
                 Reset
               </button>
@@ -423,7 +423,7 @@ function ProjectEditPanel({ companyId, projectId, project }: { companyId: string
                 type="button"
                 onClick={() => void handleRestoreProject()}
                 disabled={busy}
-                className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-sm text-emerald-200 hover:border-emerald-400 disabled:opacity-60"
+                className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm text-emerald-800 hover:border-emerald-500 disabled:opacity-60"
               >
                 Restore project
               </button>
@@ -432,7 +432,7 @@ function ProjectEditPanel({ companyId, projectId, project }: { companyId: string
                 type="button"
                 onClick={() => void handleArchiveProject()}
                 disabled={busy}
-                className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-sm text-rose-200 hover:border-rose-400 disabled:opacity-60"
+                className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-sm text-rose-800 hover:border-rose-500 disabled:opacity-60"
               >
                 Archive project
               </button>
@@ -476,20 +476,20 @@ function ScoringSettingsPanel({ companyId, projectId, project }: { companyId: st
   };
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+    <section className="rounded-2xl border border-slate-200 bg-white p-5">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h3 className="text-lg font-semibold text-white">Scoring settings</h3>
+        <h3 className="text-lg font-semibold text-slate-900">Scoring settings</h3>
         <StatusPill
           label={scorerCanSeePeerScores ? "Peer scores ON" : "Peer scores OFF"}
-          className={scorerCanSeePeerScores ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200" : "border-slate-700 bg-slate-900 text-slate-200"}
+          className={scorerCanSeePeerScores ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-slate-300 bg-white text-slate-700"}
         />
       </div>
 
-      <p className="mb-3 text-sm text-slate-400">
+      <p className="mb-3 text-sm text-slate-600">
         Default is OFF. When ON, scorers can see other scorer scores and comments for this project only after they mark their own scoring complete for that vendor.
       </p>
 
-      <label className="mb-4 flex items-center gap-2 text-sm text-slate-300">
+      <label className="mb-4 flex items-center gap-2 text-sm text-slate-600">
         <input
           type="checkbox"
           checked={scorerCanSeePeerScores}
@@ -503,14 +503,14 @@ function ScoringSettingsPanel({ companyId, projectId, project }: { companyId: st
           type="button"
           onClick={() => void saveSettings()}
           disabled={busy}
-          className="rounded-xl bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-60"
+          className="rounded-xl bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-60"
         >
           Save scoring settings
         </button>
       </div>
 
       {notice ? (
-        <div className={`mt-3 rounded-xl border px-3 py-2 text-sm ${notice.kind === "success" ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200" : "border-rose-500/40 bg-rose-500/10 text-rose-200"}`}>
+        <div className={`mt-3 rounded-xl border px-3 py-2 text-sm ${notice.kind === "success" ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-rose-300 bg-rose-50 text-rose-800"}`}>
           {notice.message}
         </div>
       ) : null}
@@ -521,7 +521,7 @@ function ScoringSettingsPanel({ companyId, projectId, project }: { companyId: st
 function VendorAnswerNotice({ migrationRequired, hasConflicts }: { migrationRequired?: boolean; hasConflicts?: boolean }) {
   if (!migrationRequired && !hasConflicts) return null;
   return (
-    <div role="alert" className="my-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-100">
+    <div role="alert" className="my-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
       {migrationRequired ? <p>Some older vendor answers need migration. Ask a workspace admin for help. They are not included in the answers or totals shown.</p> : null}
       {hasConflicts ? <p>Some vendor answers conflict. They are excluded from totals until a workspace admin resolves them.</p> : null}
     </div>
@@ -531,7 +531,7 @@ function VendorAnswerNotice({ migrationRequired, hasConflicts }: { migrationRequ
 function ScorerViewNotice({ migrationRequired, hasConflicts }: { migrationRequired?: boolean; hasConflicts?: boolean }) {
   if (!migrationRequired && !hasConflicts) return null;
   return (
-    <div role="alert" className="my-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-100">
+    <div role="alert" className="my-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
       {migrationRequired ? <p>Some older company scoring history needs migration. Scorer views may be hidden until a workspace admin resolves this.</p> : null}
       {hasConflicts ? <p>Some scorer views conflict and are hidden. Ask a workspace admin to resolve them.</p> : null}
     </div>
@@ -541,7 +541,7 @@ function ScorerViewNotice({ migrationRequired, hasConflicts }: { migrationRequir
 function ScoringHistoryNotice({ migrationRequired, hasConflicts }: { migrationRequired?: boolean; hasConflicts?: boolean }) {
   if (!migrationRequired && !hasConflicts) return null;
   return (
-    <div role="alert" className="my-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-100">
+    <div role="alert" className="my-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
       {migrationRequired ? <p>Some older company scores and completion records need migration. They are hidden until a workspace admin resolves this.</p> : null}
       {hasConflicts ? <p>Some company scoring records conflict and are excluded. Ask a workspace admin to resolve them.</p> : null}
     </div>
@@ -551,7 +551,7 @@ function ScoringHistoryNotice({ migrationRequired, hasConflicts }: { migrationRe
 function VendorDeadlineNotice({ migrationRequired, hasConflict }: { migrationRequired?: boolean; hasConflict?: boolean }) {
   if (!migrationRequired && !hasConflict) return null;
   return (
-    <div role="alert" className="my-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-100">
+    <div role="alert" className="my-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
       {migrationRequired ? <p>Some older vendor deadlines need migration. Deadline and submission status may be incomplete; ask a workspace admin for help.</p> : null}
       {hasConflict ? <p>Some vendor deadlines conflict. Ask a workspace admin to resolve them before changes can be made.</p> : null}
     </div>
@@ -561,7 +561,7 @@ function VendorDeadlineNotice({ migrationRequired, hasConflict }: { migrationReq
 function VendorAmendmentNotice({ migrationRequired }: { migrationRequired?: boolean }) {
   if (!migrationRequired) return null;
   return (
-    <div role="alert" className="my-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-100">
+    <div role="alert" className="my-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
       Older vendor answer change history needs migration and is hidden until a workspace admin resolves it.
     </div>
   );
@@ -791,28 +791,28 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
       />
 
       {vendorResponses === undefined ? (
-        <p className="text-sm text-slate-400">Loading vendor responses...</p>
+        <p className="text-sm text-slate-600">Loading vendor responses...</p>
       ) : vendorResponses.length === 0 ? (
-        <p className="text-sm text-slate-400">No vendors are assigned to this project yet.</p>
+        <p className="text-sm text-slate-600">No vendors are assigned to this project yet.</p>
       ) : (
         <div className="space-y-3">
           {vendorResponses.map((vendor) => (
-            <div key={vendor.vendorId} className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+            <div key={vendor.vendorId} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
               {(() => {
                 const deadlineLocked = Boolean(vendor.deadlineAt && vendor.deadlineAt <= Date.now());
                 const lifecycleLabel = getVendorLifecycleLabel({ status: vendor.status, deadlineLocked });
                 return (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-base font-semibold text-white">{vendor.vendorName}</p>
-                  <p className="text-xs text-slate-400">Contact: {vendor.contactConflict ? "Multiple active contacts; resolve this in Manage contacts" : vendor.vendorContactName ? safeDisplayName(vendor.vendorContactName) : "No active contact linked"}</p>
+                  <p className="text-base font-semibold text-slate-900">{vendor.vendorName}</p>
+                  <p className="text-[13px] text-slate-600">Contact: {vendor.contactConflict ? "Multiple active contacts; resolve this in Manage contacts" : vendor.vendorContactName ? safeDisplayName(vendor.vendorContactName) : "No active contact linked"}</p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <StatusPill label={lifecycleLabel} className={lifecycleLabel === "CLOSED" ? "border-rose-500/40 bg-rose-500/10 text-rose-200" : lifecycleLabel === "SUBMITTED" ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200" : "border-sky-500/40 bg-sky-500/10 text-sky-200"} />
-                  <StatusPill label={`${vendor.answeredCount} / ${vendor.totalRequirements} answered`} className="border-sky-500/40 bg-sky-500/10 text-sky-200" />
-                  {vendor.submittedAt ? <StatusPill label={`Submitted ${new Date(vendor.submittedAt).toLocaleDateString()}`} className="border-emerald-500/40 bg-emerald-500/10 text-emerald-200" /> : null}
-                  {vendor.deadlineAt ? <StatusPill label={`Due ${new Date(vendor.deadlineAt).toLocaleDateString()}`} className="border-amber-500/40 bg-amber-500/10 text-amber-200" /> : null}
+                <div className="flex flex-wrap items-center gap-2 text-[13px]">
+                  <StatusPill label={lifecycleLabel} className={lifecycleLabel === "CLOSED" ? "border-rose-300 bg-rose-50 text-rose-800" : lifecycleLabel === "SUBMITTED" ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-sky-300 bg-sky-50 text-sky-800"} />
+                  <StatusPill label={`${vendor.answeredCount} / ${vendor.totalRequirements} answered`} className="border-sky-300 bg-sky-50 text-sky-800" />
+                  {vendor.submittedAt ? <StatusPill label={`Submitted ${new Date(vendor.submittedAt).toLocaleDateString()}`} className="border-emerald-300 bg-emerald-50 text-emerald-800" /> : null}
+                  {vendor.deadlineAt ? <StatusPill label={`Due ${new Date(vendor.deadlineAt).toLocaleDateString()}`} className="border-amber-300 bg-amber-50 text-amber-800" /> : null}
                 </div>
               </div>
                 );
@@ -834,7 +834,7 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
                         window.history.replaceState({}, "", nextUrl.toString());
                       }
                     }}
-                    className={`rounded-xl border px-3 py-2 text-sm ${selectedVendorId === vendor.vendorId ? "border-sky-500/60 bg-sky-500/10 text-sky-100" : "border-slate-700 bg-slate-900 text-slate-200 hover:border-slate-500"}`}
+                    className={`rounded-xl border px-3 py-2 text-sm ${selectedVendorId === vendor.vendorId ? "border-sky-300 bg-sky-50 text-sky-800" : "border-slate-300 bg-white text-slate-700 hover:border-slate-400"}`}
                   >
                     {selectedVendorId === vendor.vendorId ? "Viewing scores" : "View scores"}
                   </button>
@@ -845,46 +845,46 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
       )}
 
       {notice ? (
-        <div className={`mt-4 rounded-xl border px-3 py-2 text-sm ${notice.kind === "success" ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200" : "border-rose-500/40 bg-rose-500/10 text-rose-200"}`}>
+        <div className={`mt-4 rounded-xl border px-3 py-2 text-sm ${notice.kind === "success" ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-rose-300 bg-rose-50 text-rose-800"}`}>
           {notice.message}
         </div>
       ) : null}
 
       {selectedVendorId ? (
-        <div ref={selectedReviewRef} className="mt-6 rounded-xl border border-slate-800 bg-slate-950/40 p-4">
+        <div ref={selectedReviewRef} className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
           {selectedReview === undefined ? (
-            <p className="text-sm text-slate-400">Loading selected vendor answers...</p>
+            <p className="text-sm text-slate-600">Loading selected vendor answers...</p>
           ) : (
             <>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h4 className="text-base font-semibold text-white">{selectedReview.vendorName}</h4>
-                  <p className="text-xs text-slate-400">Contact: {selectedReview.vendorContactName ? safeDisplayName(selectedReview.vendorContactName) : "No single active contact"}</p>
+                  <h4 className="text-base font-semibold text-slate-900">{selectedReview.vendorName}</h4>
+                  <p className="text-[13px] text-slate-600">Contact: {selectedReview.vendorContactName ? safeDisplayName(selectedReview.vendorContactName) : "No single active contact"}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <StatusPill label={selectedReview.deadlineLocked ? "Deadline locked" : "Read-only until deadline"} className={selectedReview.deadlineLocked ? "border-rose-500/40 bg-rose-500/10 text-rose-200" : "border-slate-700 bg-slate-900 text-slate-200"} />
-                  {selectedReview.deadlineAt ? <StatusPill label={`Current due ${new Date(selectedReview.deadlineAt).toLocaleDateString()}`} className="border-amber-500/40 bg-amber-500/10 text-amber-200" /> : null}
+                  <StatusPill label={selectedReview.deadlineLocked ? "Deadline locked" : "Read-only until deadline"} className={selectedReview.deadlineLocked ? "border-rose-300 bg-rose-50 text-rose-800" : "border-slate-300 bg-white text-slate-700"} />
+                  {selectedReview.deadlineAt ? <StatusPill label={`Current due ${new Date(selectedReview.deadlineAt).toLocaleDateString()}`} className="border-amber-300 bg-amber-50 text-amber-800" /> : null}
                 </div>
               </div>
 
               <ScoringHistoryNotice migrationRequired={selectedReview.scorerHistoryMigrationRequired} hasConflicts={selectedReview.hasScorerHistoryConflicts} />
               <VendorAmendmentNotice migrationRequired={selectedReview.amendmentMigrationRequired} />
-              {!selectedVendorUserId ? <p className="mb-3 text-sm text-amber-200">One active contact is needed to amend or reopen answers.</p> : null}
-              <div className="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
-                <label className="text-sm text-slate-300">
-                  <span className="mb-1 block text-xs uppercase tracking-[0.14em] text-slate-400">Reopen for this vendor</span>
+              {!selectedVendorUserId ? <p className="mb-3 text-sm text-amber-800">One active contact is needed to amend or reopen answers.</p> : null}
+              <div className="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <label className="text-sm text-slate-600">
+                  <span className="mb-1 block text-[13px] uppercase tracking-[0.14em] text-slate-600">Reopen for this vendor</span>
                   <input
                     type="date"
                     value={reopenDate}
                     onChange={(event) => setReopenDate(event.target.value)}
-                    className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400"
+                    className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
                   />
                 </label>
                 <button
                   type="button"
                   onClick={() => void handleReopen()}
                   disabled={busy || !selectedVendorUserId || Boolean(selectedVendor?.deadlineMigrationRequired || selectedVendor?.deadlineConflict)}
-                  className="rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-sm text-sky-200 hover:border-sky-400 disabled:opacity-60"
+                  className="rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-800 hover:border-sky-500 disabled:opacity-60"
                 >
                   Reopen for this vendor
                 </button>
@@ -895,14 +895,14 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
                   <button
                     type="button"
                     onClick={() => setCollapsedRequirementIds(() => Object.fromEntries(selectedReview.rows.map((row) => [row.requirementId, true])))}
-                    className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200 hover:border-slate-500"
+                    className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-[13px] text-slate-700 hover:border-slate-400"
                   >
                     Collapse all
                   </button>
                   <button
                     type="button"
                     onClick={() => setCollapsedRequirementIds({})}
-                    className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200 hover:border-slate-500"
+                    className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-[13px] text-slate-700 hover:border-slate-400"
                   >
                     Expand all
                   </button>
@@ -915,23 +915,23 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
                     <div key={row.requirementId} className={`rounded-xl border p-3 ${requirementCardClassName(row.type)}`}>
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="text-xs uppercase tracking-[0.14em] text-slate-400">{row.requirementId}</p>
-                          <p className="mt-1 text-sm text-slate-100">{row.text}</p>
+                          <p className="text-[13px] uppercase tracking-[0.14em] text-slate-600">{row.requirementId}</p>
+                          <p className="mt-1 text-sm text-slate-900">{row.text}</p>
                           <div className="mt-2 flex flex-wrap gap-2">
                             <StatusPill label={requirementTypeLabel(row.type)} className={requirementTypePillClassName(row.type)} />
                             <StatusPill label={priorityLabel(row.priority)} className={priorityPillClassName(row.priority)} />
                           </div>
                         </div>
-                        <div className="text-right text-xs text-slate-300">
+                        <div className="text-right text-[13px] text-slate-600">
                           <p>Vendor score: {row.score === null ? "-" : row.score}</p>
                           <p className="mt-1 max-w-xs truncate" title={row.comment || ""}>Comment: {row.comment || "(none)"}</p>
                           {row.amendedByDisplayName && row.amendedAt ? (
-                            <p className="mt-1 text-slate-400">Amended by {safeDisplayName(row.amendedByDisplayName)} on {new Date(row.amendedAt).toLocaleString()}</p>
+                            <p className="mt-1 text-slate-600">Amended by {safeDisplayName(row.amendedByDisplayName)} on {new Date(row.amendedAt).toLocaleString()}</p>
                           ) : null}
                           <button
                             type="button"
                             onClick={() => setCollapsedRequirementIds((current) => ({ ...current, [row.requirementId]: !isCollapsed }))}
-                            className="mt-2 rounded-xl border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] text-slate-200 hover:border-slate-500"
+                            className="mt-2 rounded-xl border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 hover:border-slate-400"
                           >
                             {isCollapsed ? "Expand" : "Collapse"}
                           </button>
@@ -944,49 +944,49 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
                       {selectedReview.deadlineLocked && selectedVendorUserId ? (
                         <div className="mt-3">
                           {row.score === null ? (
-                            <p className="text-xs text-slate-400">No vendor answer to amend yet.</p>
+                            <p className="text-[13px] text-slate-600">No vendor answer to amend yet.</p>
                           ) : (
                             <>
                               <button
                                 type="button"
                                 onClick={() => beginAmend(row)}
                                 disabled={Boolean(selectedVendor?.deadlineMigrationRequired || selectedVendor?.deadlineConflict || selectedReview.migrationRequired || selectedReview.hasConflicts)}
-                                className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-200 hover:border-amber-400"
+                                className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-[13px] text-amber-800 hover:border-amber-500"
                               >
                                 Amend
                               </button>
 
                               {isEditing ? (
-                                <div className="mt-3 grid gap-3 rounded-xl border border-slate-800 bg-slate-950/70 p-3 md:grid-cols-2">
-                                  <label className="text-sm text-slate-300">
+                                <div className="mt-3 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 md:grid-cols-2">
+                                  <label className="text-sm text-slate-600">
                                     <span className="mb-1 block">New score</span>
                                     <select
                                       value={amendDraft.score}
                                       onChange={(event) => setAmendDraft((current) => ({ ...current, score: Number(event.target.value) as 0 | 1 }))}
-                                      className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400"
+                                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
                                     >
                                       <option value={0}>0</option>
                                       <option value={1}>1</option>
                                     </select>
                                   </label>
 
-                                  <label className="text-sm text-slate-300 md:col-span-2">
+                                  <label className="text-sm text-slate-600 md:col-span-2">
                                     <span className="mb-1 block">New comment</span>
                                     <textarea
                                       value={amendDraft.comment}
                                       onChange={(event) => setAmendDraft((current) => ({ ...current, comment: event.target.value }))}
                                       rows={2}
-                                      className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400"
+                                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
                                     />
                                   </label>
 
-                                  <label className="text-sm text-slate-300 md:col-span-2">
+                                  <label className="text-sm text-slate-600 md:col-span-2">
                                     <span className="mb-1 block">Reason for amendment</span>
                                     <textarea
                                       value={amendDraft.reason}
                                       onChange={(event) => setAmendDraft((current) => ({ ...current, reason: event.target.value }))}
                                       rows={2}
-                                      className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400"
+                                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
                                     />
                                   </label>
 
@@ -995,7 +995,7 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
                                       type="button"
                                       onClick={() => void saveAmendment(row.requirementId)}
                                       disabled={busy}
-                                      className="rounded-xl bg-sky-500 px-3 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-60"
+                                      className="rounded-xl bg-sky-700 px-3 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-60"
                                     >
                                       Save amendment
                                     </button>
@@ -1003,7 +1003,7 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
                                       type="button"
                                       onClick={() => setEditingRequirementId("")}
                                       disabled={busy}
-                                      className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 hover:border-slate-500 disabled:opacity-60"
+                                      className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:border-slate-400 disabled:opacity-60"
                                     >
                                       Cancel
                                     </button>
@@ -1014,18 +1014,18 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
                           )}
                         </div>
                       ) : (
-                        <p className="mt-3 text-xs text-slate-400">Amendments unlock only after the vendor deadline.</p>
+                        <p className="mt-3 text-[13px] text-slate-600">Amendments unlock only after the vendor deadline.</p>
                       )}
 
                       {row.scorerScores.length > 0 ? (
-                        <div className="mt-3 rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-                          <p className="text-xs uppercase tracking-[0.14em] text-slate-300">Scorer scores</p>
-                          <div className="mt-2 space-y-2 text-xs text-slate-300">
+                        <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                          <p className="text-[13px] uppercase tracking-[0.14em] text-slate-600">Scorer scores</p>
+                          <div className="mt-2 space-y-2 text-[13px] text-slate-600">
                             {row.scorerScores.map((entry) => (
-                              <div key={`${row.requirementId}-${entry.scopeKey}-${entry.enteredAt}`} className="rounded-lg border border-slate-800 bg-slate-900/70 p-2">
-                                <p className="text-slate-100">{safeDisplayName(entry.enteredByDisplayName)} score: {entry.score}</p>
-                                <p className="text-slate-400">Date: {new Date(entry.enteredAt).toLocaleDateString()}</p>
-                                <p className="mt-1 text-slate-300">Comment: {entry.comment || "(no comment)"}</p>
+                              <div key={`${row.requirementId}-${entry.scopeKey}-${entry.enteredAt}`} className="rounded-lg border border-slate-200 bg-slate-50 p-2">
+                                <p className="text-slate-900">{safeDisplayName(entry.enteredByDisplayName)} score: {entry.score}</p>
+                                <p className="text-slate-600">Date: {new Date(entry.enteredAt).toLocaleDateString()}</p>
+                                <p className="mt-1 text-slate-600">Comment: {entry.comment || "(no comment)"}</p>
                               </div>
                             ))}
                           </div>
@@ -1033,11 +1033,11 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
                       ) : null}
 
                       {row.history.length > 0 ? (
-                        <details className="mt-3 rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-                          <summary className="cursor-pointer text-xs uppercase tracking-[0.14em] text-slate-300">Amendment history ({row.history.length})</summary>
-                          <div className="mt-3 space-y-2 text-xs text-slate-300">
+                        <details className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                          <summary className="cursor-pointer text-[13px] uppercase tracking-[0.14em] text-slate-600">Amendment history ({row.history.length})</summary>
+                          <div className="mt-3 space-y-2 text-[13px] text-slate-600">
                             {row.history.map((entry, index) => (
-                              <div key={`${row.requirementId}-${index}`} className="rounded-lg border border-slate-800 bg-slate-900/70 p-2">
+                              <div key={`${row.requirementId}-${index}`} className="rounded-lg border border-slate-200 bg-slate-50 p-2">
                                 <p>Score: {entry.originalScore}{" -> "}{entry.newScore}</p>
                                 <p>Comment: {entry.originalComment || "(none)"}{" -> "}{entry.newComment || "(none)"}</p>
                                 <p>By: {safeDisplayName(entry.amendedByDisplayName)} on {new Date(entry.amendedAt).toLocaleString()}</p>
@@ -1054,21 +1054,21 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
                 })}
               </div>
 
-              <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-                <p className="text-xs uppercase tracking-[0.14em] text-slate-300">Scorer overall views</p>
+              <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <p className="text-[13px] uppercase tracking-[0.14em] text-slate-600">Scorer overall views</p>
                 <ScorerViewNotice migrationRequired={scorerViews?.historyMigrationRequired} hasConflicts={scorerViews?.hasViewConflicts} />
                 {scorerViews === undefined ? (
-                  <p className="mt-2 text-xs text-slate-400">Loading scorer views...</p>
+                  <p className="mt-2 text-[13px] text-slate-600">Loading scorer views...</p>
                 ) : scorerViews.rows.length === 0 && !scorerViews.historyMigrationRequired && !scorerViews.hasViewConflicts ? (
-                  <p className="mt-2 text-xs text-slate-400">No scorer views saved for this vendor yet.</p>
+                  <p className="mt-2 text-[13px] text-slate-600">No scorer views saved for this vendor yet.</p>
                 ) : (
                   <div className="mt-2 space-y-2">
                     {scorerViews.rows.map((row) => (
-                      <div key={row._id} className="rounded-lg border border-slate-800 bg-slate-900/70 p-2 text-xs text-slate-200">
-                        <p className="font-medium text-slate-100">{row.scorerDisplayName}</p>
-                        <p className="text-slate-400">Department at entry: {row.scorerDepartmentName}</p>
-                        <p className="text-slate-400">Last updated: {new Date(row.updatedAt).toLocaleString()}</p>
-                        <p className="mt-1 whitespace-pre-wrap text-slate-200">{row.viewText || "(no text)"}</p>
+                      <div key={row._id} className="rounded-lg border border-slate-200 bg-slate-50 p-2 text-[13px] text-slate-700">
+                        <p className="font-medium text-slate-900">{row.scorerDisplayName}</p>
+                        <p className="text-slate-600">Department at entry: {row.scorerDepartmentName}</p>
+                        <p className="text-slate-600">Last updated: {new Date(row.updatedAt).toLocaleString()}</p>
+                        <p className="mt-1 whitespace-pre-wrap text-slate-700">{row.viewText || "(no text)"}</p>
                       </div>
                     ))}
                   </div>
@@ -1354,9 +1354,9 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
   const nextUnscored = grid ? nextUnscoredIndex(grid.rows.map((row) => row.ownScore), focusedRowIndex) : null;
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+    <section className="rounded-2xl border border-slate-200 bg-white p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-lg font-semibold text-white">Scorer scoring</h3>
+        <h3 className="text-lg font-semibold text-slate-900">Scorer scoring</h3>
       </div>
       <ScoringHistoryNotice
         migrationRequired={workboard?.scorerHistoryMigrationRequired}
@@ -1364,10 +1364,10 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
       />
 
       {workboard === undefined ? (
-        <p className="text-sm text-slate-400">Loading scorer workboard...</p>
+        <p className="text-sm text-slate-600">Loading scorer workboard...</p>
       ) : (
         <>
-          <p className="mb-4 text-xs text-slate-400">You always score as yourself. Peer scorer values remain read-only and only appear after you complete your own scoring when peer visibility is enabled.</p>
+          <p className="mb-4 text-[13px] text-slate-600">You always score as yourself. Peer scorer values remain read-only and only appear after you complete your own scoring when peer visibility is enabled.</p>
 
           <div className="space-y-3">
             {workboard.vendors.map((vendor) => (
@@ -1375,16 +1375,16 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
                 key={vendor.vendorId}
                 type="button"
                 onClick={() => setSelectedVendorId(vendor.vendorId)}
-                className={`w-full rounded-xl border p-3 text-left ${selectedVendorId === vendor.vendorId ? "border-sky-500/50 bg-sky-500/10" : "border-slate-800 bg-slate-950/60 hover:border-slate-600"}`}
+                className={`w-full rounded-xl border p-3 text-left ${selectedVendorId === vendor.vendorId ? "border-sky-300 bg-sky-50" : "border-slate-200 bg-slate-50 hover:border-slate-400"}`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="font-medium text-white">{vendor.vendorName}</p>
-                    <p className="text-xs text-slate-400">Contact: {vendor.contactConflict ? "Multiple active contacts; ask an admin to resolve this" : vendor.vendorContactName ? safeDisplayName(vendor.vendorContactName) : "No active contact linked"}</p>
+                    <p className="font-medium text-slate-900">{vendor.vendorName}</p>
+                    <p className="text-[13px] text-slate-600">Contact: {vendor.contactConflict ? "Multiple active contacts; ask an admin to resolve this" : vendor.vendorContactName ? safeDisplayName(vendor.vendorContactName) : "No active contact linked"}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <StatusPill label={vendor.status === "not-started" ? "Not started" : vendor.status === "in-progress" ? "In progress" : "Completed"} className="border-slate-700 bg-slate-900 text-slate-100" />
-                    <StatusPill label={`${vendor.answeredCount} / ${vendor.totalRequirements}`} className="border-sky-500/40 bg-sky-500/10 text-sky-200" />
+                    <StatusPill label={vendor.status === "not-started" ? "Not started" : vendor.status === "in-progress" ? "In progress" : "Completed"} className="border-slate-300 bg-white text-slate-900" />
+                    <StatusPill label={`${vendor.answeredCount} / ${vendor.totalRequirements}`} className="border-sky-300 bg-sky-50 text-sky-800" />
                   </div>
                 </div>
               </button>
@@ -1392,31 +1392,31 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
           </div>
 
           {notice ? (
-            <div className={`mt-4 rounded-xl border px-3 py-2 text-sm ${notice.kind === "success" ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200" : "border-rose-500/40 bg-rose-500/10 text-rose-200"}`}>
+            <div className={`mt-4 rounded-xl border px-3 py-2 text-sm ${notice.kind === "success" ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-rose-300 bg-rose-50 text-rose-800"}`}>
               {notice.message}
             </div>
           ) : null}
 
           {grid ? (
-            <div className="mt-5 rounded-xl border border-slate-800 bg-slate-950/40 p-4">
+            <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-base font-semibold text-white">Scoring {grid.vendorName}</p>
-                  <p className="text-xs text-slate-400">Own scorer column: {safeDisplayName(grid.scorerScope.label)}</p>
+                  <p className="text-base font-semibold text-slate-900">Scoring {grid.vendorName}</p>
+                  <p className="text-[13px] text-slate-600">Own scorer column: {safeDisplayName(grid.scorerScope.label)}</p>
                 </div>
-                {!selectedVendorUserId ? <p className="mb-3 text-sm text-amber-200">Historical scores are read-only until this organisation has one active contact.</p> : null}
+                {!selectedVendorUserId ? <p className="mb-3 text-sm text-amber-800">Historical scores are read-only until this organisation has one active contact.</p> : null}
                 {grid.isCompleted ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusPill
                       label={`Completed on ${grid.completedAt ? new Date(grid.completedAt).toLocaleDateString() : "today"}`}
-                      className="border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
+                      className="border-emerald-300 bg-emerald-50 text-emerald-800"
                     />
                     {(!scorerDeadlineAt || scorerDeadlineAt > Date.now()) ? (
                       <button
                         type="button"
                         onClick={() => void reopenCompletion()}
                         disabled={busyKey === "reopen" || scorerHistoryLocked}
-                        className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 hover:border-slate-500 disabled:opacity-60"
+                        className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:border-slate-400 disabled:opacity-60"
                       >
                         Reopen
                       </button>
@@ -1427,7 +1427,7 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
                     type="button"
                     onClick={() => void markComplete()}
                     disabled={busyKey === "complete" || scorerHistoryLocked}
-                    className="rounded-xl bg-sky-500 px-3 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-60"
+                    className="rounded-xl bg-sky-700 px-3 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-60"
                   >
                     Mark complete
                   </button>
@@ -1435,25 +1435,25 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
               </div>
 
               {!grid.isCompleted ? (
-                <p className="mb-3 text-xs text-slate-400">Vendor self-scores and comments appear only after you mark this vendor as complete.</p>
+                <p className="mb-3 text-[13px] text-slate-600">Vendor self-scores and comments appear only after you mark this vendor as complete.</p>
               ) : null}
 
               {grid.canSeePeerScores ? (
-                <p className="mb-3 text-xs text-slate-400">Peer scorer columns are enabled for this project.</p>
+                <p className="mb-3 text-[13px] text-slate-600">Peer scorer columns are enabled for this project.</p>
               ) : null}
 
               <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setCollapsedRequirementIds(() => Object.fromEntries(grid.rows.map((row) => [row.requirementId, true])))}
-                  className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200 hover:border-slate-500"
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-[13px] text-slate-700 hover:border-slate-400"
                 >
                   Collapse all
                 </button>
                 <button
                   type="button"
                   onClick={() => setCollapsedRequirementIds({})}
-                  className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200 hover:border-slate-500"
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-[13px] text-slate-700 hover:border-slate-400"
                 >
                   Expand all
                 </button>
@@ -1472,29 +1472,29 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
                       onFocus={(event) => { if (event.target === event.currentTarget) setFocusedRowIndex(rowIndex); }}
                       onKeyDown={(event) => handleRowKeyDown(event, rowIndex, row)}
                       aria-label={`${row.requirementId}: ${scoreWord(row.ownScore)}. Press M for Met, N for Not met, arrow keys to move.`}
-                      className={`rounded-xl border bg-slate-900 p-3 outline-none focus:ring-2 focus:ring-sky-400 ${requirementCardClassName(row.type)}`}
+                      className={`rounded-xl border bg-white p-3 outline-none focus:ring-2 focus:ring-sky-500 ${requirementCardClassName(row.type)}`}
                     >
                     <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <p className="text-xs uppercase tracking-[0.14em] text-slate-400">{row.requirementId}</p>
-                        <p className="text-sm text-slate-100">{row.text}</p>
+                        <p className="text-[13px] uppercase tracking-[0.14em] text-slate-600">{row.requirementId}</p>
+                        <p className="text-sm text-slate-900">{row.text}</p>
                         <div className="mt-2 flex flex-wrap gap-2">
                           <StatusPill label={requirementTypeLabel(row.type)} className={requirementTypePillClassName(row.type)} />
                           <StatusPill label={priorityLabel(row.priority)} className={priorityPillClassName(row.priority)} />
                           <StatusPill
                             label={`Your score: ${scoreWord(row.ownScore)}`}
                             className={row.ownScore === 1
-                              ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-200"
+                              ? "border-emerald-300 bg-emerald-50 text-emerald-800"
                               : row.ownScore === 0
-                                ? "border-rose-500/50 bg-rose-500/10 text-rose-200"
-                                : "border-amber-500/50 bg-amber-500/10 text-amber-200"}
+                                ? "border-rose-300 bg-rose-50 text-rose-800"
+                                : "border-amber-300 bg-amber-50 text-amber-800"}
                           />
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => setCollapsedRequirementIds((current) => ({ ...current, [row.requirementId]: !isCollapsed }))}
-                        className="rounded-xl border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] text-slate-200 hover:border-slate-500"
+                        className="rounded-xl border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 hover:border-slate-400"
                       >
                         {isCollapsed ? "Expand" : "Collapse"}
                       </button>
@@ -1504,9 +1504,9 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
                       <>
 
                     <div className="grid gap-3 md:grid-cols-2">
-                      <div className="text-sm text-slate-300">
+                      <div className="text-sm text-slate-600">
                         <span className="mb-1 block">Your score</span>
-                        <div className="mt-1 flex flex-wrap gap-4 text-sm text-slate-200">
+                        <div className="mt-1 flex flex-wrap gap-4 text-sm text-slate-700">
                           <label className="inline-flex items-center gap-2">
                             <input
                               type="radio"
@@ -1530,7 +1530,7 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
                         </div>
                       </div>
 
-                      <label className="text-sm text-slate-300">
+                      <label className="text-sm text-slate-600">
                         <span className="mb-1 block">Your comment</span>
                         <textarea
                           defaultValue={row.ownComment}
@@ -1544,27 +1544,27 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
                             void saveScore({ requirementId: row.requirementId, score: row.ownScore, comment: event.target.value });
                           }}
                           rows={2}
-                          className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400"
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
                         />
                       </label>
                     </div>
 
                     {grid.isCompleted ? (
-                      <div className="mt-3 rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-sm text-slate-200">
+                      <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
                         <p>Vendor score: {row.vendorScore === null ? "-" : row.vendorScore}</p>
                         <p className="mt-1 truncate" title={row.vendorComment ?? ""}>Vendor comment: {row.vendorComment || "(none)"}</p>
                       </div>
                     ) : null}
 
                     {grid.canSeePeerScores && row.peerScores.length > 0 ? (
-                      <div className="mt-3 rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-xs text-slate-300">
-                        <p className="mb-2 uppercase tracking-[0.14em] text-slate-400">Peer scores</p>
+                      <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-[13px] text-slate-600">
+                        <p className="mb-2 uppercase tracking-[0.14em] text-slate-600">Peer scores</p>
                         <div className="space-y-2">
                           {row.peerScores.map((peer) => (
-                            <div key={`${row.requirementId}-${peer.scopeKey}-${peer.enteredAt}`} className="rounded-lg border border-slate-800 bg-slate-900/70 p-2">
-                              <p className="text-slate-100">{safeDisplayName(peer.enteredByDisplayName)} score: {peer.score}</p>
-                              <p className="text-slate-400">Date: {new Date(peer.enteredAt).toLocaleDateString()}</p>
-                              <p className="mt-1 text-slate-300">Comment: {peer.comment || "(no comment)"}</p>
+                            <div key={`${row.requirementId}-${peer.scopeKey}-${peer.enteredAt}`} className="rounded-lg border border-slate-200 bg-slate-50 p-2">
+                              <p className="text-slate-900">{safeDisplayName(peer.enteredByDisplayName)} score: {peer.score}</p>
+                              <p className="text-slate-600">Date: {new Date(peer.enteredAt).toLocaleDateString()}</p>
+                              <p className="mt-1 text-slate-600">Comment: {peer.comment || "(no comment)"}</p>
                             </div>
                           ))}
                         </div>
@@ -1577,12 +1577,12 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
                 })}
               </div>
 
-              <div className="sticky bottom-4 z-20 mt-4 rounded-xl border border-sky-500/40 bg-slate-950/95 p-3 shadow-lg backdrop-blur" aria-live="polite">
+              <div className="sticky bottom-4 z-20 mt-4 rounded-xl border border-sky-300 bg-white/95 p-3 shadow-lg backdrop-blur" aria-live="polite">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-[12rem] flex-1">
-                    <p className="text-sm font-medium text-white">{scoredCount} of {totalToScore} scored for {grid.vendorName}</p>
-                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-800" role="progressbar" aria-valuemin={0} aria-valuemax={totalToScore} aria-valuenow={scoredCount} aria-label="Scoring progress">
-                      <div className="h-full rounded-full bg-sky-500" style={{ width: `${totalToScore === 0 ? 0 : Math.round((scoredCount / totalToScore) * 100)}%` }} />
+                    <p className="text-sm font-medium text-slate-900">{scoredCount} of {totalToScore} scored for {grid.vendorName}</p>
+                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuemin={0} aria-valuemax={totalToScore} aria-valuenow={scoredCount} aria-label="Scoring progress">
+                      <div className="h-full rounded-full bg-sky-700" style={{ width: `${totalToScore === 0 ? 0 : Math.round((scoredCount / totalToScore) * 100)}%` }} />
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -1590,7 +1590,7 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
                       <button
                         type="button"
                         onClick={() => focusRow(nextUnscored)}
-                        className="rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-sm text-sky-200 hover:border-sky-400"
+                        className="rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-800 hover:border-sky-500"
                       >
                         Next unscored
                       </button>
@@ -1599,20 +1599,20 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
                         type="button"
                         onClick={() => void markComplete()}
                         disabled={busyKey === "complete" || scorerHistoryLocked}
-                        className="rounded-xl bg-sky-500 px-3 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-60"
+                        className="rounded-xl bg-sky-700 px-3 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-60"
                       >
                         All scored: Mark complete
                       </button>
                     ) : null}
                   </div>
                 </div>
-                <p className="mt-2 text-xs text-slate-400">Keyboard: click a requirement, then press M for Met or N for Not met (moves to the next one). Use ↑ and ↓ to move.</p>
+                <p className="mt-2 text-[13px] text-slate-600">Keyboard: click a requirement, then press M for Met or N for Not met (moves to the next one). Use ↑ and ↓ to move.</p>
               </div>
 
-              <div className="mt-4 rounded-xl border border-slate-700 bg-slate-950/85 p-3">
+              <div className="mt-4 rounded-xl border border-slate-300 bg-slate-50 p-3">
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-medium text-slate-100">Overall views (separate from requirement scoring)</p>
-                  <span className="text-xs text-slate-400">
+                  <p className="text-sm font-medium text-slate-900">Overall views (separate from requirement scoring)</p>
+                  <span className="text-[13px] text-slate-600">
                     {viewSaveState === "saving"
                       ? "Saving..."
                       : viewSaveState === "saved"
@@ -1633,29 +1633,29 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
                   placeholder="Write your overall view of this vendor..."
                   rows={4}
                   disabled={!selectedVendorUserId || !scorerViews || Boolean(scorerViews.historyMigrationRequired || scorerViews.hasViewConflicts || (scorerDeadlineAt && scorerDeadlineAt <= Date.now()))}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-sky-400 disabled:opacity-60"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-600 disabled:opacity-60"
                 />
                 {scorerDeadlineAt && scorerDeadlineAt <= Date.now() ? (
-                  <p className="mt-2 text-xs text-rose-300">Scorer deadline has passed. Reopen the deadline to edit scorer views.</p>
+                  <p className="mt-2 text-[13px] text-rose-700">Scorer deadline has passed. Reopen the deadline to edit scorer views.</p>
                 ) : null}
 
                 {!scorerViews?.peerVisibilityEnabled ? (
-                  <p className="mt-2 text-xs text-slate-400">Peer scorer views are off for this project.</p>
+                  <p className="mt-2 text-[13px] text-slate-600">Peer scorer views are off for this project.</p>
                 ) : !scorerViews.peerViewsUnlocked ? (
-                  <p className="mt-2 text-xs text-slate-400">Complete your scoring for this vendor to unlock peer scorer views.</p>
+                  <p className="mt-2 text-[13px] text-slate-600">Complete your scoring for this vendor to unlock peer scorer views.</p>
                 ) : scorerViews.rows.some((row) => !row.isOwnView) ? (
                   <div className="mt-2 space-y-2">
-                    <p className="text-xs uppercase tracking-[0.14em] text-slate-400">Peer scorer views</p>
+                    <p className="text-[13px] uppercase tracking-[0.14em] text-slate-600">Peer scorer views</p>
                     {scorerViews.rows.filter((row) => !row.isOwnView).map((row) => (
-                      <div key={row._id} className="rounded-lg border border-slate-800 bg-slate-900/70 p-2 text-xs text-slate-200">
-                        <p className="font-medium text-slate-100">{row.scorerDisplayName}</p>
-                        <p className="text-slate-400">Department at entry: {row.scorerDepartmentName}</p>
+                      <div key={row._id} className="rounded-lg border border-slate-200 bg-slate-50 p-2 text-[13px] text-slate-700">
+                        <p className="font-medium text-slate-900">{row.scorerDisplayName}</p>
+                        <p className="text-slate-600">Department at entry: {row.scorerDepartmentName}</p>
                         <p className="mt-1 whitespace-pre-wrap">{row.viewText || "(no text)"}</p>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="mt-2 text-xs text-slate-400">No peer scorer views saved yet.</p>
+                  <p className="mt-2 text-[13px] text-slate-600">No peer scorer views saved yet.</p>
                 )}
               </div>
             </div>
@@ -1678,28 +1678,28 @@ function LongValue({ value, wrap = false, className = "" }: { value: string; wra
 function StatCard({ label, value, helper }: { label: string; value: string; helper: string }) {
   const wrapValue = value.length > 40;
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-sm shadow-slate-950/20">
-      <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-slate-400">{label}</p>
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/10">
+      <p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-600">{label}</p>
       <div className="mt-3 min-w-0">
-        <LongValue value={value} wrap={wrapValue} className="text-base font-semibold text-white sm:text-lg" />
+        <LongValue value={value} wrap={wrapValue} className="text-base font-semibold text-slate-900 sm:text-lg" />
       </div>
-      <p className="mt-1 text-xs text-slate-400 sm:text-sm">{helper}</p>
+      <p className="mt-1 text-[13px] text-slate-600 sm:text-sm">{helper}</p>
     </div>
   );
 }
 
 function WorkspaceBreadcrumbs({ items }: { items: WorkspaceBreadcrumb[] }) {
   return (
-    <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+    <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-2 text-[13px] text-slate-600">
       {items.map((item, index) => (
         <div key={`${item.label}-${index}`} className="flex items-center gap-2">
           {index > 0 ? <span className="text-slate-600">›</span> : null}
           {item.href ? (
-            <Link href={item.href} className="transition hover:text-slate-200">
+            <Link href={item.href} className="transition hover:text-slate-900">
               {item.label}
             </Link>
           ) : (
-            <span className="text-slate-300">{item.label}</span>
+            <span className="text-slate-600">{item.label}</span>
           )}
         </div>
       ))}
@@ -1765,25 +1765,25 @@ export function WorkspaceShell({
     : breadcrumbs;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen bg-slate-50 text-slate-900">
       {menuOpen ? (
         <button
           type="button"
           aria-label="Close navigation menu"
           onClick={() => setMenuOpen(false)}
-          className="fixed inset-0 z-40 bg-slate-950/50 lg:hidden"
+          className="fixed inset-0 z-40 bg-slate-50 lg:hidden"
         />
       ) : null}
 
-      <aside className={`fixed inset-y-0 left-0 z-50 w-80 shrink-0 overflow-y-auto border-r border-slate-800 bg-slate-950/90 p-5 transition-transform duration-200 lg:translate-x-0 ${menuOpen ? "translate-x-0" : "-translate-x-full"}`}>
+      <aside className={`fixed inset-y-0 left-0 z-50 w-80 shrink-0 overflow-y-auto border-r border-slate-200 bg-white/95 p-5 transition-transform duration-200 lg:translate-x-0 ${menuOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="mb-8">
-          <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-sky-300">Authorized</p>
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-sky-700">Authorized</p>
           <div className="mt-3 flex items-center justify-between gap-2">
-            <h2 className="text-xl font-semibold text-white">{role === "consultant" ? "Workspace directory" : role === "vendor" ? "Vendor navigation" : "Workspace navigation"}</h2>
+            <h2 className="text-xl font-semibold text-slate-900">{role === "consultant" ? "Workspace directory" : role === "vendor" ? "Vendor navigation" : "Workspace navigation"}</h2>
             <button
               type="button"
               onClick={() => setMenuOpen(false)}
-              className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-300 lg:hidden"
+              className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[13px] text-slate-600 lg:hidden"
             >
               Close
             </button>
@@ -1794,22 +1794,22 @@ export function WorkspaceShell({
         <div className="space-y-6">
 
         {role === "consultant" && showConsultantLinks ? (
-          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
-            <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">Workspace actions</p>
-            <div className="mt-3 space-y-2 text-sm text-slate-300">
-              <Link href="/workspaces" className="block rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 hover:border-slate-500">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-600">Workspace actions</p>
+            <div className="mt-3 space-y-2 text-sm text-slate-600">
+              <Link href="/workspaces" className="block rounded-xl border border-slate-300 bg-white px-3 py-2 hover:border-slate-400">
                 All workspaces
               </Link>
-              <Link href="/workspaces/activity" className="block rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 hover:border-slate-500">
+              <Link href="/workspaces/activity" className="block rounded-xl border border-slate-300 bg-white px-3 py-2 hover:border-slate-400">
                 Activity log
               </Link>
               <Link
                 href={`/workspaces/${workspace.slug}/import`}
-                className="block rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-sky-100 hover:border-sky-400"
+                className="block rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-sky-800 hover:border-sky-500"
               >
                 Bulk data import
               </Link>
-              <button type="button" className="w-full rounded-xl bg-sky-500 px-3 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400">
+              <button type="button" className="w-full rounded-xl bg-sky-700 px-3 py-2 text-sm font-medium text-white hover:bg-sky-800">
                 Add company workspace
               </button>
             </div>
@@ -1817,20 +1817,20 @@ export function WorkspaceShell({
         ) : null}
 
         {role === "vendor" ? (
-          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
-            <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">Vendor links</p>
-            <div className="mt-3 space-y-2 text-sm text-slate-300">
-              <Link href="/workspaces" className="block rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 hover:border-slate-500">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4">
+            <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-600">Vendor links</p>
+            <div className="mt-3 space-y-2 text-sm text-slate-600">
+              <Link href="/workspaces" className="block rounded-xl border border-slate-300 bg-white px-3 py-2 hover:border-slate-400">
                 My workspaces
               </Link>
             </div>
           </div>
         ) : null}
         <SignedInPanel access={access} companyId={workspace.id} fallbackEmail={userEmail} roleLabel={roleLabel} />
-        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
-          <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">Company</p>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-600">Company</p>
           <div className="mt-3 space-y-2">
-            <Link href={`/workspaces/${workspace.slug}`} className="block rounded-xl border border-sky-500 bg-sky-500/10 px-3 py-2 text-sm text-sky-100 hover:border-sky-400">
+            <Link href={`/workspaces/${workspace.slug}`} className="block rounded-xl border border-sky-600 bg-sky-50 px-3 py-2 text-sm text-sky-800 hover:border-sky-500">
               <span className="block truncate" title={workspace.name}>{workspace.name}</span>
             </Link>
           </div>
@@ -1839,14 +1839,14 @@ export function WorkspaceShell({
       </aside>
 
       <main className="min-h-screen lg:ml-80">
-        <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/95 px-6 py-5 backdrop-blur">
+        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 px-6 py-5 backdrop-blur">
           <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
             <div className="min-w-0 flex-1">
               <div className="mb-3 flex items-center gap-2 lg:hidden">
                 <button
                   type="button"
                   onClick={() => setMenuOpen(true)}
-                  className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 hover:border-slate-500"
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:border-slate-400"
                 >
                   Menu
                 </button>
@@ -1858,10 +1858,10 @@ export function WorkspaceShell({
                   <img src={brand.logoUrl} alt={`${brand.brandName ?? workspace.name} logo`} className="h-12 max-w-[160px] shrink-0 rounded bg-white object-contain p-1" />
                 ) : null}
                 <div className="min-w-0">
-                  <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-slate-400">Workspace landing</p>
-                  <h1 className="mt-2 truncate text-2xl font-semibold text-white" title={brand?.brandName ?? workspace.name}>{brand?.brandName ?? workspace.name}</h1>
+                  <p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-600">Workspace landing</p>
+                  <h1 className="mt-2 truncate text-2xl font-semibold text-slate-900" title={brand?.brandName ?? workspace.name}>{brand?.brandName ?? workspace.name}</h1>
                 </div>
-                {workspace.isTestData ? <StatusPill label="TEST" className="border-rose-500/50 bg-rose-500/10 text-rose-200" /> : null}
+                {workspace.isTestData ? <StatusPill label="TEST" className="border-rose-300 bg-rose-50 text-rose-800" /> : null}
               </div>
             </div>
             <div className="flex w-full justify-start xl:w-auto xl:justify-end xl:ml-auto">
@@ -1872,13 +1872,13 @@ export function WorkspaceShell({
 
         <div className="space-y-6 p-6">
           {tabs.length > 0 ? (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4">
               <div className="flex flex-wrap gap-2">
                 {tabs.map((tab) => (
                   <Link
                     key={tab.key}
                     href={tab.href}
-                    className={`rounded-xl border px-3 py-2 text-sm capitalize ${activeTab === tab.key ? "border-sky-500 bg-sky-500/10 text-sky-200" : "border-slate-700 bg-slate-950 text-slate-300"}`}
+                    className={`rounded-xl border px-3 py-2 text-sm capitalize ${activeTab === tab.key ? "border-sky-600 bg-sky-50 text-sky-800" : "border-slate-300 bg-white text-slate-600"}`}
                   >
                     {tab.label}
                     {tab.key === "overview" ? <TodoCountBadge companyId={workspace.id} /> : null}
@@ -1939,23 +1939,23 @@ export function ConsultantWorkspaceDirectoryPage() {
   ) as Array<{ _id: CompanyId; name: string; isTestData?: boolean; isActive?: boolean }> | undefined;
 
   if (isProtectedLoading || access === undefined || companies === undefined) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
   }
 
   if (singleCompany) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">Opening your workspace…</div>;
+    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Opening your workspace…</div>;
   }
 
   const canViewAnything = Boolean(access.isConsultant || access.role || companies.length);
   if (!canViewAnything) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 px-6 text-slate-200">
-        <div className="max-w-lg rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center">
-          <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-slate-400">Access required</p>
-          <h1 className="mt-3 text-2xl font-semibold text-white">No workspace access</h1>
-          <p className="mt-3 text-slate-300">Signed in as {access.email ?? user?.email ?? "unknown user"}</p>
-          <p className="mt-2 text-sm text-slate-400">Server role: {access.role ?? "none"}</p>
-          <p className="mt-4 text-sm text-slate-400">No membership was found for this account, so there are no workspaces to show.</p>
+      <div className="flex min-h-screen items-center justify-center bg-white px-6 text-slate-700">
+        <div className="max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center">
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-600">Access required</p>
+          <h1 className="mt-3 text-2xl font-semibold text-slate-900">No workspace access</h1>
+          <p className="mt-3 text-slate-600">Signed in as {access.email ?? user?.email ?? "unknown user"}</p>
+          <p className="mt-2 text-sm text-slate-600">Server role: {access.role ?? "none"}</p>
+          <p className="mt-4 text-sm text-slate-600">No membership was found for this account, so there are no workspaces to show.</p>
         </div>
       </div>
     );
@@ -2048,39 +2048,39 @@ export function ConsultantWorkspaceDirectoryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen bg-slate-50 text-slate-900">
       {menuOpen ? (
         <button
           type="button"
           aria-label="Close navigation menu"
           onClick={() => setMenuOpen(false)}
-          className="fixed inset-0 z-40 bg-slate-950/50 lg:hidden"
+          className="fixed inset-0 z-40 bg-slate-50 lg:hidden"
         />
       ) : null}
 
-      <aside className={`fixed inset-y-0 left-0 z-50 w-80 shrink-0 overflow-y-auto border-r border-slate-800 bg-slate-950/90 p-5 transition-transform duration-200 lg:translate-x-0 ${menuOpen ? "translate-x-0" : "-translate-x-full"}`}>
+      <aside className={`fixed inset-y-0 left-0 z-50 w-80 shrink-0 overflow-y-auto border-r border-slate-200 bg-white/95 p-5 transition-transform duration-200 lg:translate-x-0 ${menuOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="mb-8">
-          <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-sky-300">Authorized</p>
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-sky-700">Authorized</p>
           <div className="mt-3 flex items-center justify-between gap-2">
-            <h2 className="text-xl font-semibold text-white">Workspace directory</h2>
+            <h2 className="text-xl font-semibold text-slate-900">Workspace directory</h2>
             <button
               type="button"
               onClick={() => setMenuOpen(false)}
-              className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-300 lg:hidden"
+              className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[13px] text-slate-600 lg:hidden"
             >
               Close
             </button>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
-          <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">Workspace actions</p>
-          <div className="mt-3 space-y-2 text-sm text-slate-300">
-            <Link href="/workspaces" className="block rounded-xl border border-sky-500 bg-sky-500/10 px-3 py-2 text-sky-100 hover:border-sky-400">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-600">Workspace actions</p>
+          <div className="mt-3 space-y-2 text-sm text-slate-600">
+            <Link href="/workspaces" className="block rounded-xl border border-sky-600 bg-sky-50 px-3 py-2 text-sky-800 hover:border-sky-500">
               All workspaces
             </Link>
             {access.isConsultant ? (
-              <Link href="/workspaces/activity" className="block rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 hover:border-slate-500">
+              <Link href="/workspaces/activity" className="block rounded-xl border border-slate-300 bg-white px-3 py-2 hover:border-slate-400">
                 Activity log
               </Link>
             ) : null}
@@ -2091,7 +2091,7 @@ export function ConsultantWorkspaceDirectoryPage() {
                   setShowCreateForm((value) => !value);
                   setWorkspaceNotice(null);
                 }}
-                className="w-full rounded-xl bg-sky-500 px-3 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400"
+                className="w-full rounded-xl bg-sky-700 px-3 py-2 text-sm font-medium text-white hover:bg-sky-800"
               >
                 {showCreateForm ? "Hide create form" : "New workspace"}
               </button>
@@ -2103,20 +2103,20 @@ export function ConsultantWorkspaceDirectoryPage() {
       </aside>
 
       <main className="min-h-screen lg:ml-80">
-      <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/95 px-6 py-5 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 px-6 py-5 backdrop-blur">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0 flex-1">
             <div className="mb-3 flex items-center gap-2 lg:hidden">
               <button
                 type="button"
                 onClick={() => setMenuOpen(true)}
-                className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 hover:border-slate-500"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:border-slate-400"
               >
                 Menu
               </button>
             </div>
-            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-slate-400">{displayRole}</p>
-            <h1 className="mt-2 text-2xl font-semibold text-white">{access.isConsultant ? "Consultant home" : "Workspace directory"}</h1>
+            <p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-600">{displayRole}</p>
+            <h1 className="mt-2 text-2xl font-semibold text-slate-900">{access.isConsultant ? "Consultant home" : "Workspace directory"}</h1>
           </div>
           <div className="flex w-full justify-start xl:w-auto xl:justify-end xl:ml-auto">
             <SignOutButton />
@@ -2126,7 +2126,7 @@ export function ConsultantWorkspaceDirectoryPage() {
 
       <div className="space-y-6 p-6">
         {workspaceNotice ? (
-          <section className={`rounded-2xl border p-4 text-sm ${workspaceNotice.kind === "success" ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-100" : "border-rose-500/40 bg-rose-500/10 text-rose-100"}`}>
+          <section className={`rounded-2xl border p-4 text-sm ${workspaceNotice.kind === "success" ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-rose-300 bg-rose-50 text-rose-800"}`}>
             {workspaceNotice.message}
           </section>
         ) : null}
@@ -2139,20 +2139,20 @@ export function ConsultantWorkspaceDirectoryPage() {
         </section>
 
         {access.isConsultant && showCreateForm ? (
-          <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-            <h2 className="text-lg font-semibold text-white">Create workspace</h2>
-            <p className="mt-2 text-sm text-slate-400">Create a company workspace using the real server mutation.</p>
+          <section className="rounded-2xl border border-slate-200 bg-white p-5">
+            <h2 className="text-lg font-semibold text-slate-900">Create workspace</h2>
+            <p className="mt-2 text-sm text-slate-600">Create a company workspace using the real server mutation.</p>
             <form onSubmit={handleCreateWorkspace} className="mt-4 flex flex-col gap-3 md:flex-row">
               <input
                 value={newWorkspaceName}
                 onChange={(event) => setNewWorkspaceName(event.target.value)}
-                className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400"
+                className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
                 placeholder="Company name"
               />
               <button
                 type="submit"
                 disabled={workingWorkspaceId === "create" || !newWorkspaceName.trim()}
-                className="rounded-xl bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-60"
+                className="rounded-xl bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-60"
               >
                 Create
               </button>
@@ -2161,19 +2161,19 @@ export function ConsultantWorkspaceDirectoryPage() {
         ) : null}
 
         {access.isConsultant ? (
-          <section className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+          <section className="rounded-2xl border border-slate-200 bg-white p-4">
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => setWorkspaceFilter("active")}
-                className={`rounded-xl border px-3 py-2 text-sm ${workspaceFilter === "active" ? "border-sky-500 bg-sky-500/10 text-sky-100" : "border-slate-700 bg-slate-950 text-slate-300"}`}
+                className={`rounded-xl border px-3 py-2 text-sm ${workspaceFilter === "active" ? "border-sky-600 bg-sky-50 text-sky-800" : "border-slate-300 bg-white text-slate-600"}`}
               >
                 Active ({activeConsultantWorkspaces.length})
               </button>
               <button
                 type="button"
                 onClick={() => setWorkspaceFilter("archived")}
-                className={`rounded-xl border px-3 py-2 text-sm ${workspaceFilter === "archived" ? "border-amber-500/60 bg-amber-500/10 text-amber-100" : "border-slate-700 bg-slate-950 text-slate-300"}`}
+                className={`rounded-xl border px-3 py-2 text-sm ${workspaceFilter === "archived" ? "border-amber-300 bg-amber-50 text-amber-900" : "border-slate-300 bg-white text-slate-600"}`}
               >
                 Archived ({archivedConsultantWorkspaces.length})
               </button>
@@ -2183,17 +2183,17 @@ export function ConsultantWorkspaceDirectoryPage() {
 
         <section className="grid gap-5 xl:grid-cols-2">
           {visibleWorkspaces.map((company) => (
-            <div key={company._id} className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+            <div key={company._id} className="rounded-2xl border border-slate-200 bg-white p-5">
               <Link href={`/workspaces/${company._id}`} className="block">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <p className="text-[10px] uppercase tracking-[0.14em] text-sky-300">Company workspace</p>
-                    <h2 className="mt-2 text-xl font-semibold text-white">{company.name}</h2>
+                    <p className="text-xs uppercase tracking-[0.14em] text-sky-700">Company workspace</p>
+                    <h2 className="mt-2 text-xl font-semibold text-slate-900">{company.name}</h2>
                   </div>
                   <div className="flex gap-2">
                     {access.isConsultant && company.isActive !== false ? <ConsultantWorkspaceTodoPill companyId={company._id} /> : null}
-                    {company.isActive === false ? <StatusPill label="ARCHIVED" className="border-amber-500/50 bg-amber-500/10 text-amber-200" /> : null}
-                    {company.isTestData ? <StatusPill label="TEST" className="border-rose-500/50 bg-rose-500/10 text-rose-200" /> : null}
+                    {company.isActive === false ? <StatusPill label="ARCHIVED" className="border-amber-300 bg-amber-50 text-amber-800" /> : null}
+                    {company.isTestData ? <StatusPill label="TEST" className="border-rose-300 bg-rose-50 text-rose-800" /> : null}
                   </div>
                 </div>
               </Link>
@@ -2203,20 +2203,20 @@ export function ConsultantWorkspaceDirectoryPage() {
                   <button
                     type="button"
                     onClick={() => setOpenActionsWorkspaceId((current: CompanyId | null) => (current === company._id ? null : company._id))}
-                    className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 hover:border-slate-500"
+                    className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:border-slate-400"
                   >
                     Actions
                   </button>
 
                   {openActionsWorkspaceId === company._id ? (
-                    <div className="absolute right-0 top-11 z-20 w-52 rounded-xl border border-slate-700 bg-slate-950 p-2 shadow-xl shadow-black/40">
+                    <div className="absolute right-0 top-11 z-20 w-52 rounded-xl border border-slate-300 bg-white p-2 shadow-xl shadow-slate-900/10">
                       {company.isActive === false ? (
                         <>
                           <button
                             type="button"
                             onClick={() => handleRestoreWorkspace(company._id)}
                             disabled={workingWorkspaceId === company._id}
-                            className="w-full rounded-lg px-3 py-2 text-left text-sm text-sky-200 hover:bg-slate-900 disabled:opacity-60"
+                            className="w-full rounded-lg px-3 py-2 text-left text-sm text-sky-800 hover:bg-slate-100 disabled:opacity-60"
                           >
                             Restore
                           </button>
@@ -2227,7 +2227,7 @@ export function ConsultantWorkspaceDirectoryPage() {
                               setDeleteConfirmationName("");
                             }}
                             disabled={workingWorkspaceId === company._id}
-                            className="w-full rounded-lg px-3 py-2 text-left text-sm text-rose-300 hover:bg-slate-900 disabled:opacity-60"
+                            className="w-full rounded-lg px-3 py-2 text-left text-sm text-rose-700 hover:bg-slate-100 disabled:opacity-60"
                           >
                             Delete permanently
                           </button>
@@ -2237,7 +2237,7 @@ export function ConsultantWorkspaceDirectoryPage() {
                           type="button"
                           onClick={() => setArchiveTarget({ id: company._id, name: company.name })}
                           disabled={workingWorkspaceId === company._id}
-                          className="w-full rounded-lg px-3 py-2 text-left text-sm text-amber-200 hover:bg-slate-900 disabled:opacity-60"
+                          className="w-full rounded-lg px-3 py-2 text-left text-sm text-amber-800 hover:bg-slate-100 disabled:opacity-60"
                         >
                           Archive
                         </button>
@@ -2246,13 +2246,13 @@ export function ConsultantWorkspaceDirectoryPage() {
                   ) : null}
                 </div>
               ) : (
-                <p className="mt-4 text-sm text-slate-400">Read-only workspace view for company users.</p>
+                <p className="mt-4 text-sm text-slate-600">Read-only workspace view for company users.</p>
               )}
             </div>
           ))}
 
           {visibleWorkspaces.length === 0 ? (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6 text-slate-300">
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 text-slate-600">
               {access.isConsultant && workspaceFilter === "archived"
                 ? "No archived workspaces."
                 : "No workspaces to show."}
@@ -2261,7 +2261,7 @@ export function ConsultantWorkspaceDirectoryPage() {
         </section>
 
         {archiveTarget ? (
-          <section className="rounded-2xl border border-amber-500/50 bg-amber-500/10 p-5 text-amber-100">
+          <section className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-amber-900">
             <h2 className="text-lg font-semibold">Archive workspace</h2>
             <p className="mt-2 text-sm">Archive {archiveTarget.name}? This hides it from company users until restored.</p>
             <div className="mt-4 flex gap-3">
@@ -2269,14 +2269,14 @@ export function ConsultantWorkspaceDirectoryPage() {
                 type="button"
                 onClick={() => handleArchiveWorkspace(archiveTarget.id)}
                 disabled={workingWorkspaceId === archiveTarget.id}
-                className="rounded-xl bg-amber-300 px-4 py-2 text-sm font-medium text-slate-950 disabled:opacity-60"
+                className="rounded-xl bg-amber-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
               >
                 Confirm archive
               </button>
               <button
                 type="button"
                 onClick={() => setArchiveTarget(null)}
-                className="rounded-xl border border-amber-300/50 px-4 py-2 text-sm"
+                className="rounded-xl border border-amber-300 px-4 py-2 text-sm"
               >
                 Cancel
               </button>
@@ -2285,13 +2285,13 @@ export function ConsultantWorkspaceDirectoryPage() {
         ) : null}
 
         {deleteTarget ? (
-          <section className="rounded-2xl border border-rose-500/50 bg-rose-500/10 p-5 text-rose-100">
+          <section className="rounded-2xl border border-rose-300 bg-rose-50 p-5 text-rose-800">
             <h2 className="text-lg font-semibold">Delete workspace permanently</h2>
             <p className="mt-2 text-sm">Type the exact workspace name to enable delete: {deleteTarget.name}</p>
             <input
               value={deleteConfirmationName}
               onChange={(event) => setDeleteConfirmationName(event.target.value)}
-              className="mt-4 w-full rounded-xl border border-rose-300/40 bg-slate-950 px-3 py-2 text-white outline-none focus:border-rose-300"
+              className="mt-4 w-full rounded-xl border border-rose-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-rose-500"
               placeholder="Type workspace name exactly"
             />
             <div className="mt-4 flex gap-3">
@@ -2299,7 +2299,7 @@ export function ConsultantWorkspaceDirectoryPage() {
                 type="button"
                 onClick={() => handleDeleteWorkspace(deleteTarget.id, deleteConfirmationName)}
                 disabled={workingWorkspaceId === deleteTarget.id || deleteConfirmationName.trim() !== deleteTarget.name.trim()}
-                className="rounded-xl bg-rose-300 px-4 py-2 text-sm font-medium text-slate-950 disabled:opacity-60"
+                className="rounded-xl bg-rose-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
               >
                 Delete permanently
               </button>
@@ -2309,7 +2309,7 @@ export function ConsultantWorkspaceDirectoryPage() {
                   setDeleteTarget(null);
                   setDeleteConfirmationName("");
                 }}
-                className="rounded-xl border border-rose-300/50 px-4 py-2 text-sm"
+                className="rounded-xl border border-rose-300 px-4 py-2 text-sm"
               >
                 Cancel
               </button>
@@ -2349,32 +2349,32 @@ export function ConsultantActivityLogPage() {
     | undefined;
 
   if (isProtectedLoading || access === undefined) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
   }
 
   if (!access.isConsultant) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 px-6 text-slate-200">
-        <div className="max-w-lg rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center">
-          <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-slate-400">Access required</p>
-          <h1 className="mt-3 text-2xl font-semibold text-white">No access to activity log</h1>
-          <p className="mt-3 text-slate-300">Signed in as {access.email ?? user?.email ?? "unknown user"}</p>
-          <p className="mt-2 text-sm text-slate-400">Role: {access.role ?? "none"}</p>
+      <div className="flex min-h-screen items-center justify-center bg-white px-6 text-slate-700">
+        <div className="max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center">
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-600">Access required</p>
+          <h1 className="mt-3 text-2xl font-semibold text-slate-900">No access to activity log</h1>
+          <p className="mt-3 text-slate-600">Signed in as {access.email ?? user?.email ?? "unknown user"}</p>
+          <p className="mt-2 text-sm text-slate-600">Role: {access.role ?? "none"}</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/95 px-6 py-5 backdrop-blur">
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 px-6 py-5 backdrop-blur">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-slate-400">Consultant view</p>
-            <h1 className="mt-2 text-2xl font-semibold text-white">Activity log</h1>
+            <p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-600">Consultant view</p>
+            <h1 className="mt-2 text-2xl font-semibold text-slate-900">Activity log</h1>
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/workspaces" className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-2 text-sm font-medium text-slate-200 hover:border-slate-500">
+            <Link href="/workspaces" className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:border-slate-400">
               Back to consultant home
             </Link>
             <SignOutButton />
@@ -2383,16 +2383,16 @@ export function ConsultantActivityLogPage() {
       </header>
 
       <div className="space-y-6 p-6">
-        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-white">Recent actions</h2>
-            <StatusPill label="Server filtered" className="border-sky-500/40 bg-sky-500/10 text-sky-200" />
+            <h2 className="text-lg font-semibold text-slate-900">Recent actions</h2>
+            <StatusPill label="Server filtered" className="border-sky-300 bg-sky-50 text-sky-800" />
           </div>
 
           {logs && logs.length > 0 ? (
             <div className="space-y-3">
               {logs.map((log) => (
-                <div key={log._id} className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+                <div key={log._id} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                   {(() => {
                     const actorName = safeDisplayName(log.actorLabel);
                     const rawDetails = log.detailLines && log.detailLines.length > 0 ? log.detailLines : [log.details];
@@ -2404,25 +2404,25 @@ export function ConsultantActivityLogPage() {
                       <>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <StatusPill label={log.action.replace("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase())} className="border-sky-500/40 bg-sky-500/10 text-sky-200" />
-                      <span className="text-sm font-medium text-white">{log.workspaceLabel ?? log.workspaceName ?? "Deleted workspace"}</span>
-                      {log.projectName ? <span className="text-xs text-slate-400">Project: {log.projectName}</span> : null}
-                      {actorName ? <span className="text-xs text-slate-400">By {actorName}</span> : null}
+                      <StatusPill label={log.action.replace("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase())} className="border-sky-300 bg-sky-50 text-sky-800" />
+                      <span className="text-sm font-medium text-slate-900">{log.workspaceLabel ?? log.workspaceName ?? "Deleted workspace"}</span>
+                      {log.projectName ? <span className="text-[13px] text-slate-600">Project: {log.projectName}</span> : null}
+                      {actorName ? <span className="text-[13px] text-slate-600">By {actorName}</span> : null}
                     </div>
-                    <span className="text-xs text-slate-400">{new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(log.createdAt))}</span>
+                    <span className="text-[13px] text-slate-600">{new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(log.createdAt))}</span>
                   </div>
 
-                  <p className="mt-2 text-sm text-slate-200">{log.summary ?? log.details}</p>
+                  <p className="mt-2 text-sm text-slate-700">{log.summary ?? log.details}</p>
 
                   {log.changedFields && log.changedFields.length > 0 ? (
-                    <details className="mt-2 rounded-xl border border-slate-800 bg-slate-900/70 p-3">
-                      <summary className="cursor-pointer text-xs uppercase tracking-[0.14em] text-slate-300">Changed fields ({log.changedFields.length})</summary>
-                      <div className="mt-2 space-y-2 text-xs text-slate-300">
+                    <details className="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                      <summary className="cursor-pointer text-[13px] uppercase tracking-[0.14em] text-slate-600">Changed fields ({log.changedFields.length})</summary>
+                      <div className="mt-2 space-y-2 text-[13px] text-slate-600">
                         {log.changedFields.map((field) => (
-                          <div key={`${log._id}-${field.label}`} className="rounded-lg border border-slate-800 bg-slate-950/70 p-2">
-                            <p className="font-medium text-slate-200">{field.label}</p>
+                          <div key={`${log._id}-${field.label}`} className="rounded-lg border border-slate-200 bg-slate-50 p-2">
+                            <p className="font-medium text-slate-700">{field.label}</p>
                             {/priority/i.test(field.label) ? (
-                              <div className="mt-1 flex flex-wrap items-center gap-2 text-slate-400">
+                              <div className="mt-1 flex flex-wrap items-center gap-2 text-slate-600">
                                 <span>Before:</span>
                                 {parsePriorityValue(field.before) === null ? (
                                   <span>{field.before}</span>
@@ -2444,8 +2444,8 @@ export function ConsultantActivityLogPage() {
                               </div>
                             ) : (
                               <>
-                                <p className="text-slate-400">Before: {field.before}</p>
-                                <p className="text-slate-400">After: {field.after}</p>
+                                <p className="text-slate-600">Before: {field.before}</p>
+                                <p className="text-slate-600">After: {field.after}</p>
                               </>
                             )}
                           </div>
@@ -2453,9 +2453,9 @@ export function ConsultantActivityLogPage() {
                       </div>
                     </details>
                   ) : extraDetails.length > 0 ? (
-                    <details className="mt-2 rounded-xl border border-slate-800 bg-slate-900/70 p-3">
-                      <summary className="cursor-pointer text-xs uppercase tracking-[0.14em] text-slate-300">Details</summary>
-                      <div className="mt-2 space-y-1 text-xs text-slate-300">
+                    <details className="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                      <summary className="cursor-pointer text-[13px] uppercase tracking-[0.14em] text-slate-600">Details</summary>
+                      <div className="mt-2 space-y-1 text-[13px] text-slate-600">
                         {extraDetails.map((line, index) => (
                           <p key={`${log._id}-detail-${index}`}>{line}</p>
                         ))}
@@ -2469,7 +2469,7 @@ export function ConsultantActivityLogPage() {
               ))}
             </div>
           ) : (
-            <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 text-sm text-slate-300">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
               No activity yet.
             </div>
           )}
@@ -2492,18 +2492,18 @@ export function ConsultantWorkspaceOverviewPage({ companyId }: { companyId: stri
   const vendorContact = useQuery(api.access.getWorkspaceVendorContact, isProtectedLoading || !companyId ? "skip" : { companyId: companyId as any });
 
   if (isProtectedLoading || access === undefined || companies === undefined || projects === undefined || vendorContact === undefined) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
   }
 
   const matchesCompany = companies.some((company) => company._id === companyId) || access.isConsultant;
   if (!matchesCompany) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 px-6 text-slate-200">
-        <div className="max-w-lg rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center">
-          <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-slate-400">Access denied</p>
-          <h1 className="mt-3 text-2xl font-semibold text-white">Company access denied</h1>
-          <p className="mt-3 text-slate-300">Signed in as {access.email ?? user?.email ?? "unknown user"}</p>
-          <p className="mt-2 text-sm text-slate-400">Requested company: {companyId}</p>
+      <div className="flex min-h-screen items-center justify-center bg-white px-6 text-slate-700">
+        <div className="max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center">
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-600">Access denied</p>
+          <h1 className="mt-3 text-2xl font-semibold text-slate-900">Company access denied</h1>
+          <p className="mt-3 text-slate-600">Signed in as {access.email ?? user?.email ?? "unknown user"}</p>
+          <p className="mt-2 text-sm text-slate-600">Requested company: {companyId}</p>
         </div>
       </div>
     );
@@ -2559,33 +2559,33 @@ export function ConsultantWorkspaceOverviewPage({ companyId }: { companyId: stri
       <WorkspaceTodoPanel companyId={workspace.id} />
       {isVendorView ? (
         <section className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <div className="mb-4">
-              <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-sky-300">Vendor home</p>
-              <h2 className="mt-2 text-2xl font-semibold text-white">{vendorContact?.vendorName ?? "Vendor organisation not linked"}</h2>
-              {!vendorContact?.vendorName ? <p role="alert" className="mt-2 text-sm text-rose-300">Ask a workspace administrator to link your vendor contact to an organisation.</p> : null}
-              <p className="mt-2 text-sm text-slate-300">Working with {workspace.name}</p>
+              <p className="text-xs font-medium uppercase tracking-[0.18em] text-sky-700">Vendor home</p>
+              <h2 className="mt-2 text-2xl font-semibold text-slate-900">{vendorContact?.vendorName ?? "Vendor organisation not linked"}</h2>
+              {!vendorContact?.vendorName ? <p role="alert" className="mt-2 text-sm text-rose-700">Ask a workspace administrator to link your vendor contact to an organisation.</p> : null}
+              <p className="mt-2 text-sm text-slate-600">Working with {workspace.name}</p>
             </div>
 
             <div className="space-y-3">
               {visibleProjects.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-700 bg-slate-950/40 p-4 text-sm text-slate-400">
+                <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">
                   No projects assigned yet.
                 </div>
               ) : (
                 visibleProjects.map((project) => (
-                  <div key={project._id} className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+                  <div key={project._id} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                     <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                       <div>
-                        <p className="text-base font-medium text-white">{project.name}</p>
-                        <p className="mt-1 text-sm text-slate-400">{project.description || "No description added yet."}</p>
+                        <p className="text-base font-medium text-slate-900">{project.name}</p>
+                        <p className="mt-1 text-sm text-slate-600">{project.description || "No description added yet."}</p>
                       </div>
                       {project.vendorDeadline ? (
-                        <StatusPill label={`Vendor due ${new Date(project.vendorDeadline).toLocaleDateString()}`} className="border-amber-500/50 bg-amber-500/10 text-amber-200" />
+                        <StatusPill label={`Vendor due ${new Date(project.vendorDeadline).toLocaleDateString()}`} className="border-amber-300 bg-amber-50 text-amber-800" />
                       ) : null}
                     </div>
                     <div className="mt-3 flex gap-3">
-                      <Link href={`/workspaces/${workspace.slug}/projects/${project._id}`} className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:border-slate-500">
+                      <Link href={`/workspaces/${workspace.slug}/projects/${project._id}`} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:border-slate-400">
                         Open project
                       </Link>
                     </div>
@@ -2595,24 +2595,24 @@ export function ConsultantWorkspaceOverviewPage({ companyId }: { companyId: stri
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-            <h2 className="text-lg font-semibold text-white">What needs action</h2>
-            <div className="mt-4 space-y-3 text-sm text-slate-300">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <h2 className="text-lg font-semibold text-slate-900">What needs action</h2>
+            <div className="mt-4 space-y-3 text-sm text-slate-600">
               {upcomingDeadlines.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-700 bg-slate-950/40 p-4 text-sm text-slate-400">
+                <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">
                   No project deadlines are set yet.
                 </div>
               ) : (
                 upcomingDeadlines.map((project) => (
-                  <div key={project._id} className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+                  <div key={project._id} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                     <div className="flex items-center justify-between gap-3">
-                      <p className="font-medium text-white">{project.name}</p>
+                      <p className="font-medium text-slate-900">{project.name}</p>
                       <StatusPill label={project.status === "active" ? "Open" : "Draft"} />
                     </div>
                     {project.nextDeadline ? (
-                      <p className="mt-2 text-xs text-slate-400">Next deadline: {new Date(project.nextDeadline).toLocaleDateString()}</p>
+                      <p className="mt-2 text-[13px] text-slate-600">Next deadline: {new Date(project.nextDeadline).toLocaleDateString()}</p>
                     ) : null}
-                    <Link href={`/workspaces/${workspace.slug}/projects/${project._id}/answer-requirements`} className="mt-3 inline-block text-sm text-sky-300 hover:text-sky-200">
+                    <Link href={`/workspaces/${workspace.slug}/projects/${project._id}/answer-requirements`} className="mt-3 inline-block text-sm text-sky-700 hover:text-sky-900">
                       Score requirements
                     </Link>
                   </div>
@@ -2631,11 +2631,11 @@ export function ConsultantWorkspaceOverviewPage({ companyId }: { companyId: stri
           </section>
 
           <section className="grid gap-6 xl:grid-cols-[1.25fr_0.75fr]">
-            <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5">
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-white">My projects</h2>
+                <h2 className="text-lg font-semibold text-slate-900">My projects</h2>
                 {canManageWorkspace ? (
-                  <Link href={`/workspaces/${workspace.slug}/projects`} className="text-sm text-sky-300 hover:text-sky-200">
+                  <Link href={`/workspaces/${workspace.slug}/projects`} className="text-sm text-sky-700 hover:text-sky-900">
                     View all projects
                   </Link>
                 ) : null}
@@ -2643,7 +2643,7 @@ export function ConsultantWorkspaceOverviewPage({ companyId }: { companyId: stri
 
               <div className="space-y-3">
                 {visibleProjects.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-700 bg-slate-950/40 p-4 text-sm text-slate-400">
+                  <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">
                     No projects assigned yet.
                   </div>
                 ) : (
@@ -2656,17 +2656,17 @@ export function ConsultantWorkspaceOverviewPage({ companyId }: { companyId: stri
                       <Link
                         key={project._id}
                         href={`/workspaces/${workspace.slug}/projects/${project._id}`}
-                        className="block rounded-xl border border-slate-800 bg-slate-950/60 p-4 transition hover:border-sky-500/50 hover:bg-slate-950"
+                        className="block rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-sky-400 hover:bg-slate-100"
                       >
                         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                           <div>
-                            <p className="text-base font-medium text-white">{project.name}</p>
-                            <p className="mt-1 text-sm text-slate-400">{project.description || "No description added yet."}</p>
+                            <p className="text-base font-medium text-slate-900">{project.name}</p>
+                            <p className="mt-1 text-sm text-slate-600">{project.description || "No description added yet."}</p>
                           </div>
-                          <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <div className="flex flex-wrap items-center gap-2 text-[13px]">
                             <StatusPill label={project.status === "active" ? "Active" : "Draft"} />
                             {nextDeadline ? (
-                              <StatusPill label={`Due ${new Date(nextDeadline).toLocaleDateString()}`} className="border-amber-500/50 bg-amber-500/10 text-amber-200" />
+                              <StatusPill label={`Due ${new Date(nextDeadline).toLocaleDateString()}`} className="border-amber-300 bg-amber-50 text-amber-800" />
                             ) : null}
                           </div>
                         </div>
@@ -2677,24 +2677,24 @@ export function ConsultantWorkspaceOverviewPage({ companyId }: { companyId: stri
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-              <h2 className="text-lg font-semibold text-white">What needs action</h2>
-              <div className="mt-4 space-y-3 text-sm text-slate-300">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <h2 className="text-lg font-semibold text-slate-900">What needs action</h2>
+              <div className="mt-4 space-y-3 text-sm text-slate-600">
                 {upcomingDeadlines.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-700 bg-slate-950/40 p-4 text-sm text-slate-400">
+                  <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">
                     No project deadlines are set yet.
                   </div>
                 ) : (
                   upcomingDeadlines.map((project) => (
-                    <div key={project._id} className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+                    <div key={project._id} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                       <div className="flex items-center justify-between gap-3">
-                        <p className="font-medium text-white">{project.name}</p>
+                        <p className="font-medium text-slate-900">{project.name}</p>
                         <StatusPill label={project.status === "active" ? "Open" : "Draft"} />
                       </div>
                       {project.nextDeadline ? (
-                        <p className="mt-2 text-xs text-slate-400">Next deadline: {new Date(project.nextDeadline).toLocaleDateString()}</p>
+                        <p className="mt-2 text-[13px] text-slate-600">Next deadline: {new Date(project.nextDeadline).toLocaleDateString()}</p>
                       ) : null}
-                      <Link href={`/workspaces/${workspace.slug}/projects/${project._id}`} className="mt-3 inline-block text-sm text-sky-300 hover:text-sky-200">
+                      <Link href={`/workspaces/${workspace.slug}/projects/${project._id}`} className="mt-3 inline-block text-sm text-sky-700 hover:text-sky-900">
                         Open project
                       </Link>
                     </div>
@@ -2735,13 +2735,13 @@ export function ConsultantWorkspaceDepartmentsPage({ companyId }: { companyId: s
   const [busy, setBusy] = useState(false);
 
   if (isProtectedLoading || access === undefined || companies === undefined || departments === undefined) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
   }
 
   const company = companies.find((item) => item._id === companyId) ?? companies[0];
   const canManagePeople = access.isConsultant || access.role === "company-admin";
   if (!company || !canManagePeople) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">Access denied.</div>;
+    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Access denied.</div>;
   }
 
   const workspace = {
@@ -2830,30 +2830,30 @@ export function ConsultantWorkspaceDepartmentsPage({ companyId }: { companyId: s
       userEmail={access.email ?? user?.email ?? "Unknown"}
       showConsultantLinks={Boolean(access.isConsultant)}
     >
-      <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-white">Departments</h2>
-          <StatusPill label={`${activeDepartments.length} active`} className="border-sky-500/40 bg-sky-500/10 text-sky-200" />
+          <h2 className="text-lg font-semibold text-slate-900">Departments</h2>
+          <StatusPill label={`${activeDepartments.length} active`} className="border-sky-300 bg-sky-50 text-sky-800" />
         </div>
 
         {notice ? (
-          <div className={`mb-4 rounded-2xl border p-4 text-sm ${notice.kind === "success" ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-100" : "border-rose-500/40 bg-rose-500/10 text-rose-100"}`}>
+          <div className={`mb-4 rounded-2xl border p-4 text-sm ${notice.kind === "success" ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-rose-300 bg-rose-50 text-rose-800"}`}>
             {notice.message}
           </div>
         ) : null}
 
         {canManagePeople ? (
-          <form onSubmit={handleCreateDepartment} className="mb-5 flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4 md:flex-row">
+          <form onSubmit={handleCreateDepartment} className="mb-5 flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 md:flex-row">
             <input
               value={departmentName}
               onChange={(event) => setDepartmentName(event.target.value)}
-              className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400"
+              className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
               placeholder="Department name"
             />
             <button
               type="submit"
               disabled={busy}
-              className="rounded-xl bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-60"
+              className="rounded-xl bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-60"
             >
               Create department
             </button>
@@ -2861,29 +2861,29 @@ export function ConsultantWorkspaceDepartmentsPage({ companyId }: { companyId: s
         ) : null}
 
         {activeDepartments.length === 0 ? (
-          <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 text-sm text-slate-300">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
             No active departments are configured yet for this workspace.
           </div>
         ) : (
           <div className="space-y-4">
             {activeDepartments.map((department) => (
-              <div key={department.departmentId} className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+              <div key={department.departmentId} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                 <div className="mb-3 flex items-center justify-between gap-3">
-                  <h3 className="text-base font-semibold text-white">{department.name}</h3>
-                  <StatusPill label={`${department.memberCount ?? department.members.length} people`} className="border-slate-700 bg-slate-900 text-slate-200" />
+                  <h3 className="text-base font-semibold text-slate-900">{department.name}</h3>
+                  <StatusPill label={`${department.memberCount ?? department.members.length} people`} className="border-slate-300 bg-white text-slate-700" />
                 </div>
 
                 <div className="flex flex-col gap-3 md:flex-row md:items-center">
                   <input
                     value={renameDrafts[department.departmentId] ?? department.name}
                     onChange={(event) => setRenameDrafts((current) => ({ ...current, [department.departmentId]: event.target.value }))}
-                    className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400"
+                    className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
                   />
                   <button
                     type="button"
                     onClick={() => void handleRenameDepartment(department)}
                     disabled={busy}
-                    className="rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-sm text-sky-200 hover:border-sky-400 disabled:opacity-60"
+                    className="rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-800 hover:border-sky-500 disabled:opacity-60"
                   >
                     Save name
                   </button>
@@ -2891,7 +2891,7 @@ export function ConsultantWorkspaceDepartmentsPage({ companyId }: { companyId: s
                     type="button"
                     onClick={() => void handleDeactivateDepartment(department)}
                     disabled={busy}
-                    className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-200 hover:border-rose-400 disabled:opacity-60"
+                    className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-800 hover:border-rose-500 disabled:opacity-60"
                   >
                     Deactivate
                   </button>
@@ -2922,13 +2922,13 @@ export function ConsultantWorkspaceProjectsPage({ companyId }: { companyId: stri
   const [busy, setBusy] = useState(false);
 
   if (isProtectedLoading || access === undefined || companies === undefined || projects === undefined) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
   }
 
   const company = companies.find((item) => item._id === companyId) ?? companies[0];
   const canManageProjects = Boolean(access.isConsultant || access.role === "company-admin");
   if (!company || !canManageProjects) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">Access denied.</div>;
+    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Access denied.</div>;
   }
 
   const handleCreate = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -2988,61 +2988,61 @@ export function ConsultantWorkspaceProjectsPage({ companyId }: { companyId: stri
       userEmail={access.email ?? user?.email ?? "Unknown"}
       showConsultantLinks={Boolean(access.isConsultant)}
     >
-      <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5">
         <div className="mb-5">
-          <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-sky-300">Workspace projects</p>
-          <h2 className="mt-2 text-2xl font-semibold text-white">Project portfolio</h2>
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-sky-700">Workspace projects</p>
+          <h2 className="mt-2 text-2xl font-semibold text-slate-900">Project portfolio</h2>
         </div>
 
-        <form onSubmit={handleCreate} className="grid gap-4 rounded-2xl border border-slate-800 bg-slate-950/60 p-4 md:grid-cols-2">
-          <label className="block text-sm text-slate-300 md:col-span-2">
+        <form onSubmit={handleCreate} className="grid gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 md:grid-cols-2">
+          <label className="block text-sm text-slate-600 md:col-span-2">
             <span className="mb-2 block">Project name</span>
             <input
               value={draft.name}
               onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
               placeholder="HR platform selection"
             />
           </label>
 
-          <label className="block text-sm text-slate-300 md:col-span-2">
+          <label className="block text-sm text-slate-600 md:col-span-2">
             <span className="mb-2 block">Description</span>
             <textarea
               value={draft.description}
               onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))}
               rows={3}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
               placeholder="Describe the sourcing goal and scope"
             />
           </label>
 
-          <label className="block text-sm text-slate-300">
+          <label className="block text-sm text-slate-600">
             <span className="mb-2 block">Vendor deadline</span>
             <input
               type="date"
               value={draft.vendorDeadline}
               onChange={(event) => setDraft((current) => ({ ...current, vendorDeadline: event.target.value }))}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
             />
           </label>
 
-          <label className="block text-sm text-slate-300">
+          <label className="block text-sm text-slate-600">
             <span className="mb-2 block">Scorer deadline</span>
             <input
               type="date"
               value={draft.scorerDeadline}
               onChange={(event) => setDraft((current) => ({ ...current, scorerDeadline: event.target.value }))}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
             />
           </label>
 
-          {notice ? <p className="md:col-span-2 text-sm text-rose-300">{notice}</p> : null}
+          {notice ? <p className="md:col-span-2 text-sm text-rose-700">{notice}</p> : null}
 
           <div className="md:col-span-2 flex justify-end">
             <button
               type="submit"
               disabled={busy}
-              className="rounded-xl bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-xl bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {busy ? "Creating…" : "New project"}
             </button>
@@ -3050,14 +3050,14 @@ export function ConsultantWorkspaceProjectsPage({ companyId }: { companyId: stri
         </form>
       </section>
 
-      <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-white">Existing projects</h2>
-          <span className="text-sm text-slate-400">{projects.length} total</span>
+          <h2 className="text-lg font-semibold text-slate-900">Existing projects</h2>
+          <span className="text-sm text-slate-600">{projects.length} total</span>
         </div>
 
         {projects.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-700 bg-slate-950/40 p-4 text-sm text-slate-400">
+          <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">
             No projects are configured for this workspace yet.
           </div>
         ) : (
@@ -3066,19 +3066,19 @@ export function ConsultantWorkspaceProjectsPage({ companyId }: { companyId: stri
               <Link
                 key={project._id}
                 href={`/workspaces/${companyId}/projects/${project._id}`}
-                className="block rounded-xl border border-slate-800 bg-slate-950/60 p-4 transition hover:border-sky-500/50 hover:bg-slate-950"
+                className="block rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-sky-400 hover:bg-slate-100"
               >
                 <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                   <div>
-                    <p className="text-lg font-semibold text-white">{project.name}</p>
-                    <p className="mt-1 text-sm text-slate-400">
+                    <p className="text-lg font-semibold text-slate-900">{project.name}</p>
+                    <p className="mt-1 text-sm text-slate-600">
                       {project.description || "No description added yet."}
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2 text-[13px]">
                     <StatusPill label={project.status === "active" ? "Active" : "Draft"} />
-                    {project.vendorDeadline ? <StatusPill label={`Vendor due ${new Date(project.vendorDeadline).toLocaleDateString()}`} className="border-amber-500/50 bg-amber-500/10 text-amber-200" /> : null}
-                    {project.scorerDeadline ? <StatusPill label={`Scorer due ${new Date(project.scorerDeadline).toLocaleDateString()}`} className="border-violet-500/50 bg-violet-500/10 text-violet-200" /> : null}
+                    {project.vendorDeadline ? <StatusPill label={`Vendor due ${new Date(project.vendorDeadline).toLocaleDateString()}`} className="border-amber-300 bg-amber-50 text-amber-800" /> : null}
+                    {project.scorerDeadline ? <StatusPill label={`Scorer due ${new Date(project.scorerDeadline).toLocaleDateString()}`} className="border-violet-300 bg-violet-50 text-violet-800" /> : null}
                   </div>
                 </div>
               </Link>
@@ -3234,7 +3234,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
   const [selectedComparisonCell, setSelectedComparisonCell] = useState<{ requirementId: string; vendorId: string } | null>(null);
 
   if (isProtectedLoading || access === undefined || vendorContact === undefined || companies === undefined || project === undefined || requirements === undefined || (!isVendorView && projectMembers === undefined) || (isVendorView && vendorScoringPanel === undefined)) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
   }
 
   const company = companies.find((item) => item._id === companyId) ?? companies[0];
@@ -3260,7 +3260,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
     : 0;
 
   if (!company || !project) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">Access denied.</div>;
+    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Access denied.</div>;
   }
 
   const handleAddScorer = async () => {
@@ -3470,25 +3470,25 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
       serverLookupId={access.subject ?? access.tokenIdentifier ?? "unknown"}
       showConsultantLinks={!isVendorView && Boolean(access.isConsultant)}
     >
-      <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-sky-300">Project</p>
-            <h2 className="mt-2 text-2xl font-semibold text-white">{isVendorView ? (vendorScoringPanel?.projectName ?? project.name) : project.name}</h2>
+            <p className="text-xs font-medium uppercase tracking-[0.18em] text-sky-700">Project</p>
+            <h2 className="mt-2 text-2xl font-semibold text-slate-900">{isVendorView ? (vendorScoringPanel?.projectName ?? project.name) : project.name}</h2>
           </div>
           <div className="flex flex-wrap gap-2">
             <StatusPill label={project.status === "active" ? "Active" : "Draft"} />
-            {project.isArchived ? <StatusPill label="Archived" className="border-rose-500/50 bg-rose-500/10 text-rose-200" /> : null}
+            {project.isArchived ? <StatusPill label="Archived" className="border-rose-300 bg-rose-50 text-rose-800" /> : null}
             {(isVendorView ? vendorScoringPanel?.deadlineAt : project.vendorDeadline)
-              ? <StatusPill label={`Vendor due ${new Date((isVendorView ? vendorScoringPanel?.deadlineAt : project.vendorDeadline) as number).toLocaleDateString()}`} className="border-amber-500/50 bg-amber-500/10 text-amber-200" />
+              ? <StatusPill label={`Vendor due ${new Date((isVendorView ? vendorScoringPanel?.deadlineAt : project.vendorDeadline) as number).toLocaleDateString()}`} className="border-amber-300 bg-amber-50 text-amber-800" />
               : null}
-            {!isVendorView && project.scorerDeadline ? <StatusPill label={`Scorer due ${new Date(project.scorerDeadline).toLocaleDateString()}`} className="border-violet-500/50 bg-violet-500/10 text-violet-200" /> : null}
+            {!isVendorView && project.scorerDeadline ? <StatusPill label={`Scorer due ${new Date(project.scorerDeadline).toLocaleDateString()}`} className="border-violet-300 bg-violet-50 text-violet-800" /> : null}
           </div>
         </div>
 
-        <p className="text-sm text-slate-300">{(isVendorView ? vendorScoringPanel?.projectDescription : project.description) || "No description for this project yet."}</p>
+        <p className="text-sm text-slate-600">{(isVendorView ? vendorScoringPanel?.projectDescription : project.description) || "No description for this project yet."}</p>
         {!isVendorView && canManageProjects ? (
-          <Link href={`/workspaces/${companyId}/projects/${projectId}/dashboard`} className="mt-4 inline-block rounded-xl bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400">
+          <Link href={`/workspaces/${companyId}/projects/${projectId}/dashboard`} className="mt-4 inline-block rounded-xl bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800">
             Open dashboard
           </Link>
         ) : null}
@@ -3501,40 +3501,40 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
       {canManageProjects ? (
         <>
           <section className="grid gap-6 xl:grid-cols-2">
-            <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-              <h3 className="text-lg font-semibold text-white">Assign scorers</h3>
+            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <h3 className="text-lg font-semibold text-slate-900">Assign scorers</h3>
               <div className="mt-4 space-y-3">
                 <select
                   value={scorerDraft.selectedUserId}
                   onChange={(event) => setScorerDraft((current) => ({ ...current, selectedUserId: event.target.value }))}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
                 >
                   <option value="">Select a workspace person</option>
                   {assignableScorers.map((person) => (
                     <option key={person.id} value={person.id}>{person.name} — {person.email} — {person.departmentName}</option>
                   ))}
                 </select>
-                <p className="text-xs text-slate-400">Project scoring assignments are individual only. Each person keeps their workspace department.</p>
-                <button type="button" onClick={() => void handleAddScorer()} disabled={busy || !selectedScorer} className="rounded-xl bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-60">
+                <p className="text-[13px] text-slate-600">Project scoring assignments are individual only. Each person keeps their workspace department.</p>
+                <button type="button" onClick={() => void handleAddScorer()} disabled={busy || !selectedScorer} className="rounded-xl bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-60">
                   Add scorer
                 </button>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-              <h3 className="text-lg font-semibold text-white">Assign vendors</h3>
+            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <h3 className="text-lg font-semibold text-slate-900">Assign vendors</h3>
               <div className="mt-4 space-y-3">
                 <select
                   value={vendorDraft.selectedVendorId}
                   onChange={(event) => setVendorDraft((current) => ({ ...current, selectedVendorId: event.target.value }))}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
                 >
                   <option value="">Select a workspace vendor</option>
                   {assignableVendors.map((vendor) => (
                     <option key={vendor.vendorId} value={vendor.vendorId}>{vendor.name}</option>
                   ))}
                 </select>
-                <button type="button" onClick={() => void handleAddVendor()} disabled={busy || !selectedVendor} className="rounded-xl border border-sky-500/40 bg-sky-500/10 px-4 py-2 text-sm text-sky-200 hover:border-sky-400 disabled:opacity-60">
+                <button type="button" onClick={() => void handleAddVendor()} disabled={busy || !selectedVendor} className="rounded-xl border border-sky-300 bg-sky-50 px-4 py-2 text-sm text-sky-800 hover:border-sky-500 disabled:opacity-60">
                   Add vendor
                 </button>
               </div>
@@ -3542,7 +3542,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
           </section>
 
           {notice ? (
-            <div className={`rounded-xl border px-3 py-2 text-sm ${notice.kind === "success" ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200" : "border-rose-500/40 bg-rose-500/10 text-rose-200"}`}>
+            <div className={`rounded-xl border px-3 py-2 text-sm ${notice.kind === "success" ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-rose-300 bg-rose-50 text-rose-800"}`}>
               {notice.message}
             </div>
           ) : null}
@@ -3555,38 +3555,38 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
         subtitle={`${activeRequirements.filter((row) => row.priority !== 0).length} scored · ${activeRequirements.filter((row) => row.priority === 0).length} out of scope · ${requirements.filter((row) => row.status === "withdrawn").length} withdrawn`}
       >
         <div className="mb-4 flex justify-end">
-          <Link href={`/workspaces/${companyId}/requirements`} className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 hover:border-slate-500">
+          <Link href={`/workspaces/${companyId}/requirements`} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:border-slate-400">
             Open workspace summary
           </Link>
         </div>
         <div className="grid gap-3 md:grid-cols-3">
-          <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-            <p className="text-[10px] uppercase tracking-[0.14em] text-slate-400">Scored requirements</p>
-            <p className="mt-2 text-2xl font-semibold text-white">{activeRequirements.filter((row) => row.priority !== 0).length}</p>
-            <p className="mt-1 text-xs text-slate-400">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <p className="text-xs uppercase tracking-[0.14em] text-slate-600">Scored requirements</p>
+            <p className="mt-2 text-2xl font-semibold text-slate-900">{activeRequirements.filter((row) => row.priority !== 0).length}</p>
+            <p className="mt-1 text-[13px] text-slate-600">
               {activeRequirements.filter((row) => row.priority === 0).length} out of scope · {requirements.filter((row) => row.status === "withdrawn").length} withdrawn (hidden below) · {requirements.length} total
             </p>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-            <p className="text-[10px] uppercase tracking-[0.14em] text-slate-400">Requirements</p>
-            <p className="mt-2 text-base font-medium text-slate-200">{userStoryRequirements.length} items</p>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <p className="text-xs uppercase tracking-[0.14em] text-slate-600">Requirements</p>
+            <p className="mt-2 text-base font-medium text-slate-700">{userStoryRequirements.length} items</p>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-            <p className="text-[10px] uppercase tracking-[0.14em] text-slate-400">NFRs</p>
-            <p className="mt-2 text-base font-medium text-slate-200">{nfrRequirements.length} items</p>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <p className="text-xs uppercase tracking-[0.14em] text-slate-600">NFRs</p>
+            <p className="mt-2 text-base font-medium text-slate-700">{nfrRequirements.length} items</p>
           </div>
         </div>
 
         <div className="mt-4 grid gap-4 xl:grid-cols-2">
-          <div className="rounded-xl border border-sky-500/30 bg-sky-500/5 p-3">
-            <p className="text-xs font-medium uppercase tracking-[0.14em] text-sky-200">Requirements</p>
+          <div className="rounded-xl border border-sky-300 bg-sky-50 p-3">
+            <p className="text-[13px] font-medium uppercase tracking-[0.14em] text-sky-800">Requirements</p>
             <div className="mt-2 space-y-2">
               {userStoryRequirements.length === 0 ? (
-                <p className="text-sm text-slate-400">No requirement rows.</p>
+                <p className="text-sm text-slate-600">No requirement rows.</p>
               ) : userStoryRequirements.map((row) => (
                 <div key={row._id} className={`rounded-lg border p-2 ${requirementCardClassName("user-story")}`}>
-                  <p className="text-xs uppercase tracking-[0.14em] text-slate-400">{row.requirementId}</p>
-                  <p className="mt-1 text-sm text-slate-100">{row.text}</p>
+                  <p className="text-[13px] uppercase tracking-[0.14em] text-slate-600">{row.requirementId}</p>
+                  <p className="mt-1 text-sm text-slate-900">{row.text}</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <StatusPill label={requirementTypeLabel("user-story")} className={requirementTypePillClassName("user-story")} />
                     {typeof row.priority === "number" ? <StatusPill label={priorityLabel(row.priority as 9 | 3 | 1 | 0)} className={priorityPillClassName(row.priority as 9 | 3 | 1 | 0)} /> : null}
@@ -3596,15 +3596,15 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
             </div>
           </div>
 
-          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3">
-            <p className="text-xs font-medium uppercase tracking-[0.14em] text-emerald-200">NFRs</p>
+          <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3">
+            <p className="text-[13px] font-medium uppercase tracking-[0.14em] text-emerald-800">NFRs</p>
             <div className="mt-2 space-y-2">
               {nfrRequirements.length === 0 ? (
-                <p className="text-sm text-slate-400">No NFR rows.</p>
+                <p className="text-sm text-slate-600">No NFR rows.</p>
               ) : nfrRequirements.map((row) => (
                 <div key={row._id} className={`rounded-lg border p-2 ${requirementCardClassName("nfr")}`}>
-                  <p className="text-xs uppercase tracking-[0.14em] text-slate-400">{row.requirementId}</p>
-                  <p className="mt-1 text-sm text-slate-100">{row.text}</p>
+                  <p className="text-[13px] uppercase tracking-[0.14em] text-slate-600">{row.requirementId}</p>
+                  <p className="mt-1 text-sm text-slate-900">{row.text}</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <StatusPill label={requirementTypeLabel("nfr")} className={requirementTypePillClassName("nfr")} />
                     {typeof row.priority === "number" ? <StatusPill label={priorityLabel(row.priority as 9 | 3 | 1 | 0)} className={priorityPillClassName(row.priority as 9 | 3 | 1 | 0)} /> : null}
@@ -3616,14 +3616,14 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
         </div>
 
         {canManageProjects ? (
-          <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+          <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-medium text-slate-100">Import requirements for this project</p>
-              {importFileName ? <StatusPill label={importFileName} className="border-slate-700 bg-slate-900 text-slate-200" /> : null}
+              <p className="text-sm font-medium text-slate-900">Import requirements for this project</p>
+              {importFileName ? <StatusPill label={importFileName} className="border-slate-300 bg-white text-slate-700" /> : null}
             </div>
-            <p className="text-xs text-slate-400">Upload CSV or XLSX. Preview runs first, then apply when the summary looks correct.</p>
+            <p className="text-[13px] text-slate-600">Upload CSV or XLSX. Preview runs first, then apply when the summary looks correct.</p>
             <div className="mt-3 flex flex-wrap items-center gap-3">
-              <label className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 hover:border-slate-500">
+              <label className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:border-slate-400">
                 Choose file
                 <input
                   type="file"
@@ -3636,7 +3636,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
                 type="button"
                 onClick={() => void handleApplyRequirementImport()}
                 disabled={busy || importRows.length === 0}
-                className="rounded-xl bg-sky-500 px-3 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-60"
+                className="rounded-xl bg-sky-700 px-3 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-60"
               >
                 Apply import
               </button>
@@ -3644,46 +3644,46 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
 
             {importSummary ? (
               <div className="mt-3 grid gap-3 md:grid-cols-4">
-                <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-2 text-xs text-slate-300">
-                  <p className="text-slate-400">Rows parsed</p>
-                  <p className="mt-1 text-base font-semibold text-white">{importSummary.total}</p>
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-2 text-[13px] text-slate-600">
+                  <p className="text-slate-600">Rows parsed</p>
+                  <p className="mt-1 text-base font-semibold text-slate-900">{importSummary.total}</p>
                 </div>
-                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2 text-xs text-emerald-200">
-                  <p className="text-emerald-200/80">Added</p>
+                <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-2 text-[13px] text-emerald-800">
+                  <p className="text-emerald-700">Added</p>
                   <p className="mt-1 text-base font-semibold">{importSummary.added}</p>
                 </div>
-                <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 p-2 text-xs text-sky-200">
-                  <p className="text-sky-200/80">Updated</p>
+                <div className="rounded-lg border border-sky-300 bg-sky-50 p-2 text-[13px] text-sky-800">
+                  <p className="text-sky-800">Updated</p>
                   <p className="mt-1 text-base font-semibold">{importSummary.updated}</p>
                 </div>
-                <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-xs text-amber-200">
-                  <p className="text-amber-200/80">Will be withdrawn</p>
+                <div className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-[13px] text-amber-800">
+                  <p className="text-amber-800">Will be withdrawn</p>
                   <p className="mt-1 text-base font-semibold">{importSummary.withdrawn}</p>
                 </div>
               </div>
             ) : null}
 
             {importRows.length > 0 ? (
-              <div className="mt-3 rounded-lg border border-slate-800 bg-slate-900/70 p-3">
-                <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-300">Import preview</p>
+              <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <p className="text-[13px] font-medium uppercase tracking-[0.14em] text-slate-600">Import preview</p>
                 <div className="mt-2 space-y-2">
                   {importRows.slice(0, 8).map((row) => (
-                    <div key={row.id} className="rounded-lg border border-slate-800 bg-slate-950/70 p-2">
-                      <p className="text-xs uppercase tracking-[0.14em] text-slate-400">{row.id}</p>
-                      <p className="mt-1 text-sm text-slate-100">{row.text}</p>
+                    <div key={row.id} className="rounded-lg border border-slate-200 bg-slate-50 p-2">
+                      <p className="text-[13px] uppercase tracking-[0.14em] text-slate-600">{row.id}</p>
+                      <p className="mt-1 text-sm text-slate-900">{row.text}</p>
                       <div className="mt-2 flex flex-wrap gap-2">
                         <StatusPill label={requirementTypeLabel(row.type)} className={requirementTypePillClassName(row.type)} />
                         <StatusPill label={priorityLabel(row.priority)} className={priorityPillClassName(row.priority)} />
                       </div>
                     </div>
                   ))}
-                  {importRows.length > 8 ? <p className="text-xs text-slate-400">+ {importRows.length - 8} more rows in preview</p> : null}
+                  {importRows.length > 8 ? <p className="text-[13px] text-slate-600">+ {importRows.length - 8} more rows in preview</p> : null}
                 </div>
               </div>
             ) : null}
 
             {importIssues.length > 0 ? (
-              <div className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
+              <div className="mt-3 rounded-lg border border-rose-300 bg-rose-50 p-3 text-[13px] text-rose-800">
                 <p className="font-medium">Rows skipped during parsing</p>
                 <div className="mt-1 space-y-1">
                   {importIssues.slice(0, 5).map((issue, index) => (
@@ -3695,7 +3695,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
             ) : null}
           </div>
         ) : (
-          <p className="mt-3 text-sm text-slate-400">Only consultants and company admins can import requirements.</p>
+          <p className="mt-3 text-sm text-slate-600">Only consultants and company admins can import requirements.</p>
         )}
       </CollapsibleSection>
       ) : null}
@@ -3703,19 +3703,19 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
       {!isVendorView && canManageProjects ? (
       <CollapsibleSection title="Vendor comparison" subtitle="Every requirement against every assigned vendor, with scorers' and vendors' scores">
         {canManageProjects ? (
-          <div className="mt-5 rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+          <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-sm font-semibold text-white">Vendor comparison</p>
-                <p className="text-xs text-slate-400">Rows are requirements. Columns are assigned vendors (up to 10). Click a score to see who scored it and their comments.</p>
+                <p className="text-sm font-semibold text-slate-900">Vendor comparison</p>
+                <p className="text-[13px] text-slate-600">Rows are requirements. Columns are assigned vendors (up to 10). Click a score to see who scored it and their comments.</p>
               </div>
-              <div role="group" aria-label="Show scores from" className="inline-flex items-center rounded-xl border border-slate-700 bg-slate-900 p-1 text-xs">
-                <span className="px-2 text-slate-400">Show:</span>
+              <div role="group" aria-label="Show scores from" className="inline-flex items-center rounded-xl border border-slate-300 bg-white p-1 text-[13px]">
+                <span className="px-2 text-slate-600">Show:</span>
                 <button
                   type="button"
                   aria-pressed={comparisonMode === "scorer"}
                   onClick={() => setComparisonMode("scorer")}
-                  className={`rounded-lg px-3 py-1.5 ${comparisonMode === "scorer" ? "bg-sky-500 text-slate-950" : "text-slate-300"}`}
+                  className={`rounded-lg px-3 py-1.5 ${comparisonMode === "scorer" ? "bg-sky-700 text-white" : "text-slate-600"}`}
                 >
                   Scorers' scores
                 </button>
@@ -3723,7 +3723,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
                   type="button"
                   aria-pressed={comparisonMode === "vendor"}
                   onClick={() => setComparisonMode("vendor")}
-                  className={`rounded-lg px-3 py-1.5 ${comparisonMode === "vendor" ? "bg-sky-500 text-slate-950" : "text-slate-300"}`}
+                  className={`rounded-lg px-3 py-1.5 ${comparisonMode === "vendor" ? "bg-sky-700 text-white" : "text-slate-600"}`}
                 >
                   Vendor self-scores
                 </button>
@@ -3731,12 +3731,12 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
             </div>
 
             <div className="mb-3 grid gap-3 md:grid-cols-4">
-              <label className="text-xs text-slate-300">
-                <span className="mb-1 block uppercase tracking-[0.14em] text-slate-400">Type</span>
+              <label className="text-[13px] text-slate-600">
+                <span className="mb-1 block uppercase tracking-[0.14em] text-slate-600">Type</span>
                 <select
                   value={comparisonTypeFilter}
                   onChange={(event) => setComparisonTypeFilter(event.target.value as "all" | "user-story" | "nfr")}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
                 >
                   <option value="all">Requirements + NFRs</option>
                   <option value="user-story">Requirements</option>
@@ -3744,8 +3744,8 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
                 </select>
               </label>
 
-              <label className="text-xs text-slate-300">
-                <span className="mb-1 block uppercase tracking-[0.14em] text-slate-400">Priority</span>
+              <label className="text-[13px] text-slate-600">
+                <span className="mb-1 block uppercase tracking-[0.14em] text-slate-600">Priority</span>
                 <select
                   value={comparisonPriorityFilter === "all" ? "all" : String(comparisonPriorityFilter)}
                   onChange={(event) => {
@@ -3756,7 +3756,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
                     }
                     setComparisonPriorityFilter(Number(next) as 9 | 3 | 1 | 0);
                   }}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
                 >
                   <option value="all">All priorities</option>
                   <option value="9">Must</option>
@@ -3766,7 +3766,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
                 </select>
               </label>
 
-              <label className="inline-flex items-center gap-2 text-xs text-slate-300 md:col-span-2 md:mt-6">
+              <label className="inline-flex items-center gap-2 text-[13px] text-slate-600 md:col-span-2 md:mt-6">
                 <input
                   type="checkbox"
                   checked={comparisonShowWithdrawn}
@@ -3780,21 +3780,21 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
             <VendorAmendmentNotice migrationRequired={requirementComparison?.amendmentMigrationRequired} />
             <ScoringHistoryNotice migrationRequired={requirementComparison?.scorerHistoryMigrationRequired} hasConflicts={requirementComparison?.hasScorerHistoryConflicts} />
             {requirementComparison === undefined ? (
-              <p className="text-sm text-slate-400">Loading comparison grid...</p>
+              <p className="text-sm text-slate-600">Loading comparison grid...</p>
             ) : requirementComparison.vendors.length === 0 ? (
-              <p className="text-sm text-slate-400">Assign vendor organisations to this project to view comparison data.</p>
+              <p className="text-sm text-slate-600">Assign vendor organisations to this project to view comparison data.</p>
             ) : comparisonRows.length === 0 ? (
-              <p className="text-sm text-slate-400">No rows match the selected filters.</p>
+              <p className="text-sm text-slate-600">No rows match the selected filters.</p>
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-slate-800">
-                <table className="min-w-[1100px] border-collapse text-xs text-slate-200">
+              <div className="overflow-x-auto rounded-xl border border-slate-200">
+                <table className="min-w-[1100px] border-collapse text-[13px] text-slate-700">
                   <thead>
-                    <tr className="bg-slate-900/95">
-                      <th className="sticky left-0 top-0 z-30 min-w-[300px] border-b border-r border-slate-800 bg-slate-900 px-3 py-2 text-left">Requirement</th>
+                    <tr className="bg-white/95">
+                      <th className="sticky left-0 top-0 z-30 min-w-[300px] border-b border-r border-slate-200 bg-white px-3 py-2 text-left">Requirement</th>
                       {requirementComparison.vendors.map((vendor) => (
-                        <th key={vendor.vendorId} className="sticky top-0 z-20 min-w-[170px] border-b border-slate-800 bg-slate-900 px-3 py-2 text-left">
-                          <p className="font-medium text-white">{vendor.vendorName}</p>
-                          <p className="text-[11px] text-slate-400">{vendor.vendorContactName ? safeDisplayName(vendor.vendorContactName) : "No contact"}</p>
+                        <th key={vendor.vendorId} className="sticky top-0 z-20 min-w-[170px] border-b border-slate-200 bg-white px-3 py-2 text-left">
+                          <p className="font-medium text-slate-900">{vendor.vendorName}</p>
+                          <p className="text-xs text-slate-600">{vendor.vendorContactName ? safeDisplayName(vendor.vendorContactName) : "No contact"}</p>
                         </th>
                       ))}
                     </tr>
@@ -3803,7 +3803,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
                   <tbody>
                     {comparisonUserStoryRows.length > 0 ? (
                       <tr>
-                        <td colSpan={requirementComparison.vendors.length + 1} className="bg-sky-500/10 px-3 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-sky-200">
+                        <td colSpan={requirementComparison.vendors.length + 1} className="bg-sky-50 px-3 py-2 text-xs font-medium uppercase tracking-[0.14em] text-sky-800">
                           Requirements / User Stories
                         </td>
                       </tr>
@@ -3811,13 +3811,13 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
 
                     {comparisonUserStoryRows.map((row) => (
                       <tr key={row.requirementId} className={row.status === "withdrawn" || row.priority === 0 ? "opacity-70" : ""}>
-                        <td className="sticky left-0 z-10 border-r border-t border-slate-800 bg-slate-950 px-3 py-2 align-top">
-                          <p className="text-[11px] uppercase tracking-[0.14em] text-slate-400">{row.requirementId}</p>
-                          <p className="mt-1 text-sm text-slate-100">{row.text}</p>
+                        <td className="sticky left-0 z-10 border-r border-t border-slate-200 bg-white px-3 py-2 align-top">
+                          <p className="text-xs uppercase tracking-[0.14em] text-slate-600">{row.requirementId}</p>
+                          <p className="mt-1 text-sm text-slate-900">{row.text}</p>
                           <div className="mt-2 flex flex-wrap gap-2">
                             <StatusPill label={requirementTypeLabel(row.type)} className={requirementTypePillClassName(row.type)} />
                             <StatusPill label={priorityLabel(row.priority)} className={priorityPillClassName(row.priority)} />
-                            {row.status === "withdrawn" ? <StatusPill label="Withdrawn" className="border-slate-700 bg-slate-900 text-slate-300" /> : null}
+                            {row.status === "withdrawn" ? <StatusPill label="Withdrawn" className="border-slate-300 bg-white text-slate-600" /> : null}
                           </div>
                         </td>
                         {row.cells.map((cell) => {
@@ -3831,14 +3831,14 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
                               ? "Unscored"
                               : cell.vendorScore === 1 ? "Met" : "Not met");
                           return (
-                            <td key={`${row.requirementId}-${cell.vendorId}`} className={`border-t border-slate-800 px-3 py-2 align-top ${isUnscored ? "bg-amber-500/10" : "bg-slate-950/60"}`}>
+                            <td key={`${row.requirementId}-${cell.vendorId}`} className={`border-t border-slate-200 px-3 py-2 align-top ${isUnscored ? "bg-amber-50" : "bg-slate-50"}`}>
                               <button
                                 type="button"
                                 onClick={() => setSelectedComparisonCell({ requirementId: row.requirementId, vendorId: cell.vendorId })}
-                                className="w-full cursor-pointer rounded-lg border border-slate-700 bg-slate-900/60 px-2 py-2 text-left transition hover:border-sky-400 hover:bg-sky-500/10"
+                                className="w-full cursor-pointer rounded-lg border border-slate-300 bg-slate-50 px-2 py-2 text-left transition hover:border-sky-500 hover:bg-sky-50"
                               >
-                                <p className={`font-medium ${isUnscored ? "text-amber-200" : "text-slate-100"}`}>{valueText}</p>
-                                {comparisonMode === "vendor" && cell.vendorIsAmended ? <p className="mt-1 text-[11px] text-amber-200">amended</p> : null}
+                                <p className={`font-medium ${isUnscored ? "text-amber-800" : "text-slate-900"}`}>{valueText}</p>
+                                {comparisonMode === "vendor" && cell.vendorIsAmended ? <p className="mt-1 text-xs text-amber-800">amended</p> : null}
                               </button>
                             </td>
                           );
@@ -3848,7 +3848,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
 
                     {comparisonNfrRows.length > 0 ? (
                       <tr>
-                        <td colSpan={requirementComparison.vendors.length + 1} className="bg-emerald-500/10 px-3 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-emerald-200">
+                        <td colSpan={requirementComparison.vendors.length + 1} className="bg-emerald-50 px-3 py-2 text-xs font-medium uppercase tracking-[0.14em] text-emerald-800">
                           NFRs
                         </td>
                       </tr>
@@ -3856,13 +3856,13 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
 
                     {comparisonNfrRows.map((row) => (
                       <tr key={row.requirementId} className={row.status === "withdrawn" || row.priority === 0 ? "opacity-70" : ""}>
-                        <td className="sticky left-0 z-10 border-r border-t border-slate-800 bg-slate-950 px-3 py-2 align-top">
-                          <p className="text-[11px] uppercase tracking-[0.14em] text-slate-400">{row.requirementId}</p>
-                          <p className="mt-1 text-sm text-slate-100">{row.text}</p>
+                        <td className="sticky left-0 z-10 border-r border-t border-slate-200 bg-white px-3 py-2 align-top">
+                          <p className="text-xs uppercase tracking-[0.14em] text-slate-600">{row.requirementId}</p>
+                          <p className="mt-1 text-sm text-slate-900">{row.text}</p>
                           <div className="mt-2 flex flex-wrap gap-2">
                             <StatusPill label={requirementTypeLabel(row.type)} className={requirementTypePillClassName(row.type)} />
                             <StatusPill label={priorityLabel(row.priority)} className={priorityPillClassName(row.priority)} />
-                            {row.status === "withdrawn" ? <StatusPill label="Withdrawn" className="border-slate-700 bg-slate-900 text-slate-300" /> : null}
+                            {row.status === "withdrawn" ? <StatusPill label="Withdrawn" className="border-slate-300 bg-white text-slate-600" /> : null}
                           </div>
                         </td>
                         {row.cells.map((cell) => {
@@ -3876,14 +3876,14 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
                               ? "Unscored"
                               : cell.vendorScore === 1 ? "Met" : "Not met");
                           return (
-                            <td key={`${row.requirementId}-${cell.vendorId}`} className={`border-t border-slate-800 px-3 py-2 align-top ${isUnscored ? "bg-amber-500/10" : "bg-slate-950/60"}`}>
+                            <td key={`${row.requirementId}-${cell.vendorId}`} className={`border-t border-slate-200 px-3 py-2 align-top ${isUnscored ? "bg-amber-50" : "bg-slate-50"}`}>
                               <button
                                 type="button"
                                 onClick={() => setSelectedComparisonCell({ requirementId: row.requirementId, vendorId: cell.vendorId })}
-                                className="w-full cursor-pointer rounded-lg border border-slate-700 bg-slate-900/60 px-2 py-2 text-left transition hover:border-sky-400 hover:bg-sky-500/10"
+                                className="w-full cursor-pointer rounded-lg border border-slate-300 bg-slate-50 px-2 py-2 text-left transition hover:border-sky-500 hover:bg-sky-50"
                               >
-                                <p className={`font-medium ${isUnscored ? "text-amber-200" : "text-slate-100"}`}>{valueText}</p>
-                                {comparisonMode === "vendor" && cell.vendorIsAmended ? <p className="mt-1 text-[11px] text-amber-200">amended</p> : null}
+                                <p className={`font-medium ${isUnscored ? "text-amber-800" : "text-slate-900"}`}>{valueText}</p>
+                                {comparisonMode === "vendor" && cell.vendorIsAmended ? <p className="mt-1 text-xs text-amber-800">amended</p> : null}
                               </button>
                             </td>
                           );
@@ -3893,16 +3893,16 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
                   </tbody>
 
                   <tfoot>
-                    <tr className="bg-slate-900/95">
-                      <td className="sticky left-0 z-20 border-r border-t border-slate-700 bg-slate-900 px-3 py-2 font-semibold text-white">Totals (weighted)</td>
+                    <tr className="bg-white/95">
+                      <td className="sticky left-0 z-20 border-r border-t border-slate-300 bg-white px-3 py-2 font-semibold text-slate-900">Totals (weighted)</td>
                       {requirementComparison.vendors.map((vendor) => {
                         const totals = comparisonTotalsByVendor.find((row) => row.vendorId === vendor.vendorId);
                         const isBest = !comparisonHasIncompleteHistory && (totals?.combinedTotal ?? Number.NEGATIVE_INFINITY) === bestComparisonCombined;
                         return (
-                          <td key={`totals-${vendor.vendorId}`} className={`border-t border-slate-700 px-3 py-2 ${isBest ? "bg-emerald-500/15" : "bg-slate-900/70"}`}>
-                            <p className="text-slate-100">Requirements: {formatScoreValue(totals?.requirementsTotal ?? 0)}</p>
-                            <p className="text-slate-300">NFRs: {formatScoreValue(totals?.nfrTotal ?? 0)}</p>
-                            <p className={`font-semibold ${isBest ? "text-emerald-200" : "text-slate-100"}`}>Combined: {formatScoreValue(totals?.combinedTotal ?? 0)}</p>
+                          <td key={`totals-${vendor.vendorId}`} className={`border-t border-slate-300 px-3 py-2 ${isBest ? "bg-emerald-100" : "bg-slate-50"}`}>
+                            <p className="text-slate-900">Requirements: {formatScoreValue(totals?.requirementsTotal ?? 0)}</p>
+                            <p className="text-slate-600">NFRs: {formatScoreValue(totals?.nfrTotal ?? 0)}</p>
+                            <p className={`font-semibold ${isBest ? "text-emerald-800" : "text-slate-900"}`}>Combined: {formatScoreValue(totals?.combinedTotal ?? 0)}</p>
                           </td>
                         );
                       })}
@@ -3916,42 +3916,42 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
 
         {selectedComparisonCell && selectedComparisonCellData && selectedComparisonRow && selectedComparisonVendor ? (
           <div role="dialog" aria-modal="true" aria-label="Score details" className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-          <button type="button" aria-label="Close score details" onClick={() => setSelectedComparisonCell(null)} className="absolute inset-0 cursor-default bg-slate-950/75" />
-          <div className="relative max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-700 bg-slate-950 p-5 shadow-2xl">
+          <button type="button" aria-label="Close score details" onClick={() => setSelectedComparisonCell(null)} className="absolute inset-0 cursor-default bg-slate-50" />
+          <div className="relative max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-300 bg-white p-5 shadow-2xl">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-xs uppercase tracking-[0.14em] text-slate-400">Detail view</p>
-                <p className="text-sm font-semibold text-white">{selectedComparisonRow.requirementId} • {selectedComparisonVendor.vendorName}</p>
-                <p className="text-xs text-slate-400">{selectedComparisonRow.text}</p>
+                <p className="text-[13px] uppercase tracking-[0.14em] text-slate-600">Detail view</p>
+                <p className="text-sm font-semibold text-slate-900">{selectedComparisonRow.requirementId} • {selectedComparisonVendor.vendorName}</p>
+                <p className="text-[13px] text-slate-600">{selectedComparisonRow.text}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedComparisonCell(null)}
-                className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 hover:border-slate-500"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-[13px] text-slate-700 hover:border-slate-400"
               >
                 Close
               </button>
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">
-              <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
-                <p className="text-xs uppercase tracking-[0.14em] text-slate-400">Scorer entries</p>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <p className="text-[13px] uppercase tracking-[0.14em] text-slate-600">Scorer entries</p>
                 {selectedComparisonCellData.scorerAverage !== null ? (
-                  <p className="mt-2 text-sm text-slate-200">
+                  <p className="mt-2 text-sm text-slate-700">
                     {(selectedComparisonCellData.scorerOutcome ?? (selectedComparisonCellData.scorerAverage >= 0.5 ? 1 : 0)) === 1 ? "Met" : "Not met"}
                     {" · "}{selectedComparisonCellData.scorerScoredCount} of {selectedComparisonCellData.totalScorers} scorers scored
                     {" · "}{Math.round(selectedComparisonCellData.scorerAverage * 100)}% said Met
                   </p>
                 ) : null}
                 {selectedComparisonCellData.scorerDetails.length === 0 ? (
-                  <p className="mt-2 text-sm text-amber-200">Unscored</p>
+                  <p className="mt-2 text-sm text-amber-800">Unscored</p>
                 ) : (
-                  <div className="mt-2 space-y-2 text-xs text-slate-300">
+                  <div className="mt-2 space-y-2 text-[13px] text-slate-600">
                     {selectedComparisonCellData.scorerDetails.map((entry, index) => (
-                      <div key={`${entry.scorerName}-${entry.enteredAt}-${index}`} className="rounded-lg border border-slate-800 bg-slate-950/70 p-2">
-                        <p className="text-slate-100">{safeDisplayName(entry.scorerName)} score: {entry.score}</p>
-                        <p className="text-slate-400">Department: {entry.scorerDepartmentName}</p>
-                        <p className="text-slate-400">Date: {new Date(entry.enteredAt).toLocaleDateString()}</p>
+                      <div key={`${entry.scorerName}-${entry.enteredAt}-${index}`} className="rounded-lg border border-slate-200 bg-slate-50 p-2">
+                        <p className="text-slate-900">{safeDisplayName(entry.scorerName)} score: {entry.score}</p>
+                        <p className="text-slate-600">Department: {entry.scorerDepartmentName}</p>
+                        <p className="text-slate-600">Date: {new Date(entry.enteredAt).toLocaleDateString()}</p>
                         <p className="mt-1">Comment: {entry.comment || "(no comment)"}</p>
                       </div>
                     ))}
@@ -3959,13 +3959,13 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
                 )}
               </div>
 
-              <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
-                <p className="text-xs uppercase tracking-[0.14em] text-slate-400">Vendor answer</p>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <p className="text-[13px] uppercase tracking-[0.14em] text-slate-600">Vendor answer</p>
                 {selectedComparisonCellData.vendorScore === null ? (
-                  <p className="mt-2 text-sm text-amber-200">Unscored</p>
+                  <p className="mt-2 text-sm text-amber-800">Unscored</p>
                 ) : (
-                  <div className="mt-2 space-y-1 text-xs text-slate-300">
-                    <p className="text-slate-100">Score: {selectedComparisonCellData.vendorScore}{selectedComparisonCellData.vendorIsAmended ? " (amended)" : ""}</p>
+                  <div className="mt-2 space-y-1 text-[13px] text-slate-600">
+                    <p className="text-slate-900">Score: {selectedComparisonCellData.vendorScore}{selectedComparisonCellData.vendorIsAmended ? " (amended)" : ""}</p>
                     <p>Comment: {selectedComparisonCellData.vendorComment || "(no comment)"}</p>
                     {selectedComparisonCellData.vendorEnteredAt ? <p>Date: {new Date(selectedComparisonCellData.vendorEnteredAt).toLocaleDateString()}</p> : null}
                     {selectedComparisonCellData.vendorAmendedAt ? (
@@ -3979,9 +3979,9 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
 
                 {selectedComparisonCellData.amendmentHistory.length > 0 ? (
                   <div className="mt-3 space-y-2">
-                    <p className="text-xs uppercase tracking-[0.14em] text-slate-400">Amendment history</p>
+                    <p className="text-[13px] uppercase tracking-[0.14em] text-slate-600">Amendment history</p>
                     {selectedComparisonCellData.amendmentHistory.map((entry, index) => (
-                      <div key={`${entry.amendedAt}-${index}`} className="rounded-lg border border-slate-800 bg-slate-950/70 p-2 text-xs text-slate-300">
+                      <div key={`${entry.amendedAt}-${index}`} className="rounded-lg border border-slate-200 bg-slate-50 p-2 text-[13px] text-slate-600">
                         <p>Score: {entry.originalScore} → {entry.newScore}</p>
                         <p>Comment: {entry.originalComment || "(none)"} → {entry.newComment || "(none)"}</p>
                         <p>By {safeDisplayName(entry.amendedByDisplayName)} on {new Date(entry.amendedAt).toLocaleDateString()}</p>
@@ -4006,12 +4006,12 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
             <div className="flex flex-wrap items-center gap-2">
               <StatusPill
                 label={`${mixedHistoryScorerCount} mixed history`}
-                className="border-amber-500/40 bg-amber-500/10 text-amber-200"
+                className="border-amber-300 bg-amber-50 text-amber-800"
               />
               <select
                 value={selectedProgressDepartmentId}
                 onChange={(event) => setSelectedProgressDepartmentId(event.target.value)}
-                className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-sky-400"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-600"
               >
                 <option value="">All departments</option>
                 {departmentsList.map((department) => (
@@ -4023,29 +4023,29 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
 
           <ScoringHistoryNotice migrationRequired={scoringProgress?.scorerHistoryMigrationRequired} hasConflicts={scoringProgress?.hasScorerHistoryConflicts} />
           {scoringProgress === undefined ? (
-            <p className="text-sm text-slate-400">Loading scorer progress...</p>
+            <p className="text-sm text-slate-600">Loading scorer progress...</p>
           ) : scoringProgress.groups.length === 0 ? (
-            <p className="text-sm text-slate-400">No assigned scorers yet for this filter.</p>
+            <p className="text-sm text-slate-600">No assigned scorers yet for this filter.</p>
           ) : (
             <div className="space-y-4">
               {scoringProgress.groups.map((group) => (
-                <div key={group.departmentId ?? group.departmentName} className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+                <div key={group.departmentId ?? group.departmentName} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-base font-semibold text-white">{group.departmentName}</p>
-                    <StatusPill label={`${group.completedPairs} / ${group.totalPairs} completed`} className="border-sky-500/40 bg-sky-500/10 text-sky-200" />
+                    <p className="text-base font-semibold text-slate-900">{group.departmentName}</p>
+                    <StatusPill label={`${group.completedPairs} / ${group.totalPairs} completed`} className="border-sky-300 bg-sky-50 text-sky-800" />
                   </div>
                   <div className="space-y-2">
                     {group.scorers.map((scorer) => (
-                      <div key={`${group.departmentName}-${scorer.displayName}`} className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2">
+                      <div key={`${group.departmentName}-${scorer.displayName}`} className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
                         <div>
-                          <span className="text-sm text-slate-100">{scorer.displayName}, {group.groupType === "historical" ? scorer.departmentName ?? "Current department" : group.departmentName}</span>
+                          <span className="text-sm text-slate-900">{scorer.displayName}, {group.groupType === "historical" ? scorer.departmentName ?? "Current department" : group.departmentName}</span>
                           {group.groupType === "historical" ? (
-                            <p className="text-xs text-slate-400">{`${scorer.selectedDepartmentScoreCount} scores recorded under this department`}</p>
+                            <p className="text-[13px] text-slate-600">{`${scorer.selectedDepartmentScoreCount} scores recorded under this department`}</p>
                           ) : scorer.historicalDepartmentNames.length > 0 ? (
-                            <p className="text-xs text-slate-400">{`some scores entered while in ${scorer.historicalDepartmentNames.join(", ")}`}</p>
+                            <p className="text-[13px] text-slate-600">{`some scores entered while in ${scorer.historicalDepartmentNames.join(", ")}`}</p>
                           ) : null}
                         </div>
-                        <span className="text-xs text-slate-300">{scorer.completedPairs} / {scorer.totalPairs} vendors completed</span>
+                        <span className="text-[13px] text-slate-600">{scorer.completedPairs} / {scorer.totalPairs} vendors completed</span>
                       </div>
                     ))}
                   </div>
@@ -4059,7 +4059,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
       {!isVendorView && isScorerView ? <ScorerScoringPanel projectId={projectId} scorerDeadlineAt={project.scorerDeadline ?? null} /> : null}
 
       {isVendorView ? (
-        <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5">
           {(() => {
             const status = vendorScoringPanel?.status ?? "not-started";
             const deadlineLocked = Boolean(vendorScoringPanel?.deadlineLocked);
@@ -4069,21 +4069,21 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
             return (
               <>
           <div className="grid gap-4 md:grid-cols-3">
-            <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-              <p className="text-[10px] uppercase tracking-[0.14em] text-slate-400">Vendor organisation</p>
-              <p className="mt-2 text-lg font-semibold text-white">{vendorScoringPanel?.vendorOrganizationName ?? access.displayName ?? "Vendor"}</p>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-xs uppercase tracking-[0.14em] text-slate-600">Vendor organisation</p>
+              <p className="mt-2 text-lg font-semibold text-slate-900">{vendorScoringPanel?.vendorOrganizationName ?? access.displayName ?? "Vendor"}</p>
             </div>
-            <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-              <p className="text-[10px] uppercase tracking-[0.14em] text-slate-400">Progress</p>
-              <p className="mt-2 text-lg font-semibold text-white">{vendorScoringPanel?.answeredCount ?? 0} of {vendorScoringPanel?.totalRequirements ?? 0} answered</p>
-              <p className="mt-1 text-xs uppercase tracking-[0.14em] text-slate-400">Status: {lifecycleLabel}</p>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-xs uppercase tracking-[0.14em] text-slate-600">Progress</p>
+              <p className="mt-2 text-lg font-semibold text-slate-900">{vendorScoringPanel?.answeredCount ?? 0} of {vendorScoringPanel?.totalRequirements ?? 0} answered</p>
+              <p className="mt-1 text-[13px] uppercase tracking-[0.14em] text-slate-600">Status: {lifecycleLabel}</p>
             </div>
-            <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-              <p className="text-[10px] uppercase tracking-[0.14em] text-slate-400">Deadline</p>
-              <p className="mt-2 text-lg font-semibold text-white">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-xs uppercase tracking-[0.14em] text-slate-600">Deadline</p>
+              <p className="mt-2 text-lg font-semibold text-slate-900">
                 {vendorScoringPanel?.deadlineAt ? new Date(vendorScoringPanel.deadlineAt).toLocaleDateString() : "Not set"}
               </p>
-              <p className="mt-1 text-xs text-slate-400">Vendor deadline only</p>
+              <p className="mt-1 text-[13px] text-slate-600">Vendor deadline only</p>
             </div>
           </div>
 
@@ -4092,7 +4092,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
           <div className="mt-5">
             <Link
               href={`/workspaces/${companyId}/projects/${projectId}/answer-requirements`}
-              className="inline-flex rounded-xl bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400"
+              className="inline-flex rounded-xl bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800"
             >
               {scoreCtaLabel}
             </Link>
@@ -4107,15 +4107,15 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
       <CollapsibleSection title="Assigned members" subtitle={`${projectMembersList.length} assigned`}>
         <div className="mt-4 space-y-3">
           {projectMembersList.length === 0 ? (
-            <p className="text-sm text-slate-400">No people or vendors are assigned yet.</p>
+            <p className="text-sm text-slate-600">No people or vendors are assigned yet.</p>
           ) : (
             projectMembersList.map((member) => (
-              <div key={member._id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+              <div key={member._id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
                 <div>
-                  <p className="font-medium text-white">{member.displayName}</p>
-                  <p className="text-xs uppercase tracking-[0.14em] text-slate-400">{member.role}</p>
+                  <p className="font-medium text-slate-900">{member.displayName}</p>
+                  <p className="text-[13px] uppercase tracking-[0.14em] text-slate-600">{member.role}</p>
                 </div>
-                <StatusPill label={member.role === "company-admin" ? "Admin" : member.role === "company-scorer" ? "Scorer" : "Vendor"} className="border-slate-700 bg-slate-900 text-slate-200" />
+                <StatusPill label={member.role === "company-admin" ? "Admin" : member.role === "company-scorer" ? "Scorer" : "Vendor"} className="border-slate-300 bg-white text-slate-700" />
               </div>
             ))
           )}
@@ -4196,16 +4196,16 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
   }, []);
 
   if (isProtectedLoading || access === undefined || companies === undefined || panel === undefined) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
   }
 
   if (!access.isVendor) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">No access.</div>;
+    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">No access.</div>;
   }
 
   const company = companies.find((item) => item._id === companyId);
   if (!company) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">No access.</div>;
+    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">No access.</div>;
   }
 
   const saveRow = (requirementId: string, nextDraft: { score: 0 | 1 | null; comment: string }) => {
@@ -4298,29 +4298,29 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
       serverLookupId={access.subject ?? access.tokenIdentifier ?? "unknown"}
       showConsultantLinks={false}
     >
-      <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-sky-300">Vendor scoring</p>
-            <h2 className="mt-2 text-2xl font-semibold text-white">{panel.projectName}</h2>
-            <p className="mt-2 text-sm text-slate-300">{panel.projectDescription || "No description for this project yet."}</p>
+            <p className="text-xs font-medium uppercase tracking-[0.18em] text-sky-700">Vendor scoring</p>
+            <h2 className="mt-2 text-2xl font-semibold text-slate-900">{panel.projectName}</h2>
+            <p className="mt-2 text-sm text-slate-600">{panel.projectDescription || "No description for this project yet."}</p>
           </div>
-          <div className="space-y-2 text-right text-sm text-slate-300">
+          <div className="space-y-2 text-right text-sm text-slate-600">
             <p>{panel.answeredCount} of {panel.totalRequirements} answered</p>
-            <p className="uppercase tracking-[0.14em] text-slate-400">Status: {lifecycleLabel}</p>
+            <p className="uppercase tracking-[0.14em] text-slate-600">Status: {lifecycleLabel}</p>
             <p>Vendor due: {panel.deadlineAt ? new Date(panel.deadlineAt).toLocaleDateString() : "Not set"}</p>
           </div>
         </div>
 
         {panel.deadlineLocked ? (
-          <div className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-100">
+          <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
             This scoring window is now read-only because the vendor deadline has passed.
           </div>
         ) : null}
 
         {panel.status === "submitted" ? (
-          <div className="mt-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-100" role="status">
-            <p className="text-base font-semibold text-emerald-50">Your answers have been submitted</p>
+          <div className="mt-4 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-800" role="status">
+            <p className="text-base font-semibold text-emerald-900">Your answers have been submitted</p>
             <p className="mt-1">Submitted{panel.submittedAt ? ` on ${new Date(panel.submittedAt).toLocaleString()}` : ""}.</p>
             <p className="mt-2 font-medium">What happens next</p>
             <p className="mt-1">{company.name}'s team will now review and score your answers. You'll be contacted if they need anything further.</p>
@@ -4333,7 +4333,7 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
         <VendorAnswerNotice migrationRequired={panel.migrationRequired} hasConflicts={Boolean(panel.conflictingRequirementIds?.length)} />
         <VendorDeadlineNotice migrationRequired={panel.deadlineMigrationRequired} hasConflict={panel.deadlineConflict} />
         {notice ? (
-          <div className={`mt-4 rounded-xl border p-3 text-sm ${notice.kind === "success" ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-100" : "border-rose-500/40 bg-rose-500/10 text-rose-100"}`}>
+          <div className={`mt-4 rounded-xl border p-3 text-sm ${notice.kind === "success" ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-rose-300 bg-rose-50 text-rose-800"}`}>
             {notice.message}
           </div>
         ) : null}
@@ -4344,14 +4344,14 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
           <button
             type="button"
             onClick={() => setCollapsedRequirementIds(() => Object.fromEntries(panel.rows.map((row) => [row.requirementId, true])))}
-            className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200 hover:border-slate-500"
+            className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-[13px] text-slate-700 hover:border-slate-400"
           >
             Collapse all
           </button>
           <button
             type="button"
             onClick={() => setCollapsedRequirementIds({})}
-            className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-200 hover:border-slate-500"
+            className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-[13px] text-slate-700 hover:border-slate-400"
           >
             Expand all
           </button>
@@ -4368,19 +4368,19 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
               key={row.requirementId}
               ref={(element) => { vendorRowRefs.current[row.requirementId] = element; }}
               tabIndex={-1}
-              className={`rounded-2xl border p-4 outline-none focus:ring-2 focus:ring-sky-400 ${unanswered ? "border-amber-500/40 bg-amber-500/5" : "border-slate-800 bg-slate-900"}`}
+              className={`rounded-2xl border p-4 outline-none focus:ring-2 focus:ring-sky-500 ${unanswered ? "border-amber-300 bg-amber-50" : "border-slate-200 bg-white"}`}
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.14em] text-slate-400">{row.requirementId}</p>
-                  <p className="mt-2 text-sm text-slate-100">{row.text}</p>
+                  <p className="text-[13px] uppercase tracking-[0.14em] text-slate-600">{row.requirementId}</p>
+                  <p className="mt-2 text-sm text-slate-900">{row.text}</p>
                 </div>
-                <div className="text-right text-xs text-slate-400">
+                <div className="text-right text-[13px] text-slate-600">
                   <p>{state === "saving" ? "Saving..." : state === "saved" ? "Saved" : state === "error" ? "Save failed" : unanswered ? "Unanswered" : "Ready"}</p>
                   <button
                     type="button"
                     onClick={() => setCollapsedRequirementIds((current) => ({ ...current, [row.requirementId]: !isCollapsed }))}
-                    className="mt-2 rounded-xl border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] text-slate-200 hover:border-slate-500"
+                    className="mt-2 rounded-xl border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 hover:border-slate-400"
                   >
                     {isCollapsed ? "Expand" : "Collapse"}
                   </button>
@@ -4389,7 +4389,7 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
 
               {isCollapsed ? null : (
                 <>
-                  <div className="mt-3 flex flex-wrap gap-4 text-sm text-slate-200">
+                  <div className="mt-3 flex flex-wrap gap-4 text-sm text-slate-700">
                     <label className="inline-flex items-center gap-2">
                       <input
                         type="radio"
@@ -4418,11 +4418,11 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
                     disabled={answerLocked}
                     rows={2}
                     placeholder="Optional comment"
-                    className="mt-3 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-sky-400 disabled:opacity-70"
+                    className="mt-3 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-600 disabled:opacity-70"
                   />
 
                   {panel.deadlineLocked && row.amendedByDisplayName ? (
-                    <p className="mt-2 text-xs text-slate-400">Amended by {safeDisplayName(row.amendedByDisplayName)}</p>
+                    <p className="mt-2 text-[13px] text-slate-600">Amended by {safeDisplayName(row.amendedByDisplayName)}</p>
                   ) : null}
                 </>
               )}
@@ -4431,19 +4431,19 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
         })}
       </section>
 
-      <section className="sticky bottom-4 z-20 rounded-2xl border border-sky-500/40 bg-slate-950/95 p-4 shadow-lg backdrop-blur" aria-live="polite">
+      <section className="sticky bottom-4 z-20 rounded-2xl border border-sky-300 bg-white/95 p-4 shadow-lg backdrop-blur" aria-live="polite">
         {reviewOpen ? (
-          <div role="dialog" aria-labelledby="vendor-review-heading" className="mb-4 max-h-[50vh] overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-4">
-            <h3 id="vendor-review-heading" className="text-base font-semibold text-white">Before you submit</h3>
+          <div role="dialog" aria-labelledby="vendor-review-heading" className="mb-4 max-h-[50vh] overflow-y-auto rounded-xl border border-slate-300 bg-white p-4">
+            <h3 id="vendor-review-heading" className="text-base font-semibold text-slate-900">Before you submit</h3>
             {review.allClear ? (
-              <p className="mt-2 text-sm text-emerald-200">Everything is answered, and every "Met" answer has a comment.</p>
+              <p className="mt-2 text-sm text-emerald-800">Everything is answered, and every "Met" answer has a comment.</p>
             ) : null}
             {review.unanswered.length > 0 ? (
               <div className="mt-3">
-                <p className="text-sm text-amber-200">{review.unanswered.length === 1 ? "1 requirement is" : `${review.unanswered.length} requirements are`} still unanswered. Scorers will see these as unanswered.</p>
+                <p className="text-sm text-amber-800">{review.unanswered.length === 1 ? "1 requirement is" : `${review.unanswered.length} requirements are`} still unanswered. Scorers will see these as unanswered.</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {review.unanswered.map((requirementId) => (
-                    <button key={requirementId} type="button" onClick={() => jumpToRequirement(requirementId)} className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-xs text-amber-100 hover:border-amber-400">
+                    <button key={requirementId} type="button" onClick={() => jumpToRequirement(requirementId)} className="rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-[13px] text-amber-900 hover:border-amber-500">
                       {requirementId}
                     </button>
                   ))}
@@ -4452,10 +4452,10 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
             ) : null}
             {review.metWithoutComment.length > 0 ? (
               <div className="mt-3">
-                <p className="text-sm text-slate-200">{review.metWithoutComment.length === 1 ? "1 requirement is" : `${review.metWithoutComment.length} requirements are`} answered "Met" without a comment. A short explanation helps scorers.</p>
+                <p className="text-sm text-slate-700">{review.metWithoutComment.length === 1 ? "1 requirement is" : `${review.metWithoutComment.length} requirements are`} answered "Met" without a comment. A short explanation helps scorers.</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {review.metWithoutComment.map((requirementId) => (
-                    <button key={requirementId} type="button" onClick={() => jumpToRequirement(requirementId)} className="rounded-lg border border-slate-600 bg-slate-950 px-2 py-1 text-xs text-slate-200 hover:border-slate-400">
+                    <button key={requirementId} type="button" onClick={() => jumpToRequirement(requirementId)} className="rounded-lg border border-slate-400 bg-white px-2 py-1 text-[13px] text-slate-700 hover:border-slate-400">
                       {requirementId}
                     </button>
                   ))}
@@ -4463,14 +4463,14 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
               </div>
             ) : null}
             <div className="mt-4 flex flex-wrap justify-end gap-2">
-              <button type="button" onClick={() => setReviewOpen(false)} className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 hover:border-slate-500">
+              <button type="button" onClick={() => setReviewOpen(false)} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:border-slate-400">
                 Keep editing
               </button>
               <button
                 type="button"
                 onClick={() => void handleSubmit()}
                 disabled={submitLocked || submitting}
-                className="rounded-xl bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+                className="rounded-xl bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500"
               >
                 {submitting ? "Submitting…" : review.allClear ? "Submit answers" : "Submit anyway"}
               </button>
@@ -4479,14 +4479,14 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
         ) : null}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-[12rem] flex-1">
-            <p className="text-sm font-medium text-white">{review.answered} of {review.total} answered</p>
-            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-800" role="progressbar" aria-valuemin={0} aria-valuemax={review.total} aria-valuenow={review.answered} aria-label="Answering progress">
-              <div className="h-full rounded-full bg-sky-500" style={{ width: `${review.total === 0 ? 0 : Math.round((review.answered / review.total) * 100)}%` }} />
+            <p className="text-sm font-medium text-slate-900">{review.answered} of {review.total} answered</p>
+            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuemin={0} aria-valuemax={review.total} aria-valuenow={review.answered} aria-label="Answering progress">
+              <div className="h-full rounded-full bg-sky-700" style={{ width: `${review.total === 0 ? 0 : Math.round((review.answered / review.total) * 100)}%` }} />
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {review.unanswered.length > 0 ? (
-              <button type="button" onClick={() => jumpToRequirement(review.unanswered[0])} className="rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-sm text-sky-200 hover:border-sky-400">
+              <button type="button" onClick={() => jumpToRequirement(review.unanswered[0])} className="rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-800 hover:border-sky-500">
                 Next unanswered
               </button>
             ) : null}
@@ -4495,7 +4495,7 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
                 type="button"
                 onClick={() => setReviewOpen(true)}
                 disabled={submitLocked}
-                className="rounded-xl bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+                className="rounded-xl bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500"
               >
                 Review and submit
               </button>
@@ -4543,14 +4543,14 @@ function PersonNameEditor({ companyId, person }: {
       {editing ? (
         <form onSubmit={save} className="flex flex-wrap gap-2">
           <label className="sr-only" htmlFor={`person-name-${person.id}`}>Display name</label>
-          <input id={`person-name-${person.id}`} value={draft} onChange={(event) => setDraft(event.target.value)} className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-          <button type="submit" disabled={busy} className="rounded-xl border border-sky-500/40 px-3 py-2 text-sm text-sky-200 disabled:opacity-60">Save name</button>
-          <button type="button" disabled={busy} onClick={() => { setEditing(false); setDraft(person.name); setMessage(null); }} className="rounded-xl border border-slate-700 px-3 py-2 text-sm text-slate-300">Cancel</button>
+          <input id={`person-name-${person.id}`} value={draft} onChange={(event) => setDraft(event.target.value)} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900" />
+          <button type="submit" disabled={busy} className="rounded-xl border border-sky-300 px-3 py-2 text-sm text-sky-800 disabled:opacity-60">Save name</button>
+          <button type="button" disabled={busy} onClick={() => { setEditing(false); setDraft(person.name); setMessage(null); }} className="rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-600">Cancel</button>
         </form>
       ) : (
-        <button type="button" onClick={() => { setDraft(person.name); setEditing(true); setMessage(null); }} className="rounded-xl border border-slate-700 px-3 py-2 text-sm text-slate-200">Edit name</button>
+        <button type="button" onClick={() => { setDraft(person.name); setEditing(true); setMessage(null); }} className="rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-700">Edit name</button>
       )}
-      {message ? <p role={message.kind === "error" ? "alert" : "status"} className={`mt-2 text-sm ${message.kind === "error" ? "text-rose-300" : "text-emerald-300"}`}>{message.text}</p> : null}
+      {message ? <p role={message.kind === "error" ? "alert" : "status"} className={`mt-2 text-sm ${message.kind === "error" ? "text-rose-700" : "text-emerald-700"}`}>{message.text}</p> : null}
     </div>
   );
 }
@@ -4581,13 +4581,13 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
   const [busy, setBusy] = useState(false);
 
   if (isProtectedLoading || access === undefined || companies === undefined || people === undefined || departments === undefined) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
   }
 
   const company = companies.find((item) => item._id === companyId) ?? companies[0];
   const canManagePeople = access.isConsultant || access.role === "company-admin";
   if (!company || !canManagePeople) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">Access denied.</div>;
+    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Access denied.</div>;
   }
 
   const members = people.filter((person) => person.source === "member" || person.source === "consultant");
@@ -4737,25 +4737,25 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
     >
       <div className="space-y-6">
         {notice ? (
-          <div className={`rounded-2xl border p-4 text-sm ${notice.kind === "success" ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-100" : "border-rose-500/40 bg-rose-500/10 text-rose-100"}`}>
+          <div className={`rounded-2xl border p-4 text-sm ${notice.kind === "success" ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-rose-300 bg-rose-50 text-rose-800"}`}>
             {notice.message}
           </div>
         ) : null}
 
         {canManagePeople ? (
-          <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-            <h2 className="text-lg font-semibold text-white">Invite a person</h2>
+          <section className="rounded-2xl border border-slate-200 bg-white p-5">
+            <h2 className="text-lg font-semibold text-slate-900">Invite a person</h2>
             <form onSubmit={handleInvite} className="mt-4 grid gap-3 md:grid-cols-[1fr_1fr_180px_220px_auto]">
               <input
                 value={inviteForm.name}
                 onChange={(event) => setInviteForm((current) => ({ ...current, name: event.target.value }))}
-                className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
                 placeholder="Full name"
               />
               <input
                 value={inviteForm.email}
                 onChange={(event) => setInviteForm((current) => ({ ...current, email: event.target.value }))}
-                className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
                 placeholder="person@example.com"
               />
               <select
@@ -4765,7 +4765,7 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
                   role: event.target.value as "company-admin" | "company-scorer" | "vendor",
                   departmentId: event.target.value === "vendor" ? "" : current.departmentId,
                 }))}
-                className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
               >
                 <option value="company-admin">Company admin</option>
                 <option value="company-scorer">Company scorer</option>
@@ -4775,7 +4775,7 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
                 value={inviteForm.departmentId}
                 onChange={(event) => setInviteForm((current) => ({ ...current, departmentId: event.target.value }))}
                 disabled={inviteForm.role === "vendor"}
-                className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400 disabled:opacity-60"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600 disabled:opacity-60"
               >
                 <option value="">Select department</option>
                 {activeDepartments.map((department) => (
@@ -4785,7 +4785,7 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
               <button
                 type="submit"
                 disabled={busy}
-                className="rounded-xl bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-60"
+                className="rounded-xl bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-60"
               >
                 Invite
               </button>
@@ -4793,34 +4793,34 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
           </section>
         ) : null}
 
-        <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-white">People</h2>
-            <StatusPill label={`${members.length} people`} className="border-sky-500/40 bg-sky-500/10 text-sky-200" />
+            <h2 className="text-lg font-semibold text-slate-900">People</h2>
+            <StatusPill label={`${members.length} people`} className="border-sky-300 bg-sky-50 text-sky-800" />
           </div>
 
           {members.length === 0 ? (
-            <p className="text-sm text-slate-400">No workspace members yet.</p>
+            <p className="text-sm text-slate-600">No workspace members yet.</p>
           ) : (
             <div className="space-y-3">
               {members.map((person) => (
-                <div key={person.id} className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+                <div key={person.id} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-base font-medium text-white" title={person.name}>{person.name}</p>
-                      <p className="truncate text-sm text-slate-400" title={person.email}>{person.email}</p>
-                      {person.role !== "vendor" ? <p className="mt-1 text-xs text-slate-400">Department: {person.departmentName ?? "Not set"}</p> : null}
+                      <p className="truncate text-base font-medium text-slate-900" title={person.name}>{person.name}</p>
+                      <p className="truncate text-sm text-slate-600" title={person.email}>{person.email}</p>
+                      {person.role !== "vendor" ? <p className="mt-1 text-[13px] text-slate-600">Department: {person.departmentName ?? "Not set"}</p> : null}
                     </div>
                     <div className="flex items-center gap-2">
                       <StatusPill
                         label={person.status === "deactivated" ? "Deactivated" : "Active"}
                         className={
                           person.status === "active"
-                            ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-200"
-                            : "border-amber-500/50 bg-amber-500/10 text-amber-200"
+                            ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                            : "border-amber-300 bg-amber-50 text-amber-800"
                         }
                       />
-                      <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-slate-300">
+                      <span className="rounded-full border border-slate-300 bg-white px-2 py-1 text-xs uppercase tracking-[0.14em] text-slate-600">
                         {workspacePersonRoleLabel(person.role)}
                       </span>
                     </div>
@@ -4833,7 +4833,7 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
                       <select
                         value={departmentDrafts[person.id] ?? person.departmentId ?? ""}
                         onChange={(event) => setDepartmentDrafts((current) => ({ ...current, [person.id]: event.target.value }))}
-                        className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-sky-400"
+                        className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-600"
                       >
                         <option value="">Select department</option>
                         {activeDepartments.map((department) => (
@@ -4844,7 +4844,7 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
                         type="button"
                         onClick={() => void handleUpdateDepartment(person)}
                         disabled={busy}
-                        className="rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-sm text-sky-200 hover:border-sky-400 disabled:opacity-60"
+                        className="rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-800 hover:border-sky-500 disabled:opacity-60"
                       >
                         Save department
                       </button>
@@ -4857,7 +4857,7 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
                         type="button"
                         onClick={() => void handleDeactivate(person)}
                         disabled={busy}
-                        className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-200 hover:border-rose-400 disabled:opacity-60"
+                        className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-800 hover:border-rose-500 disabled:opacity-60"
                       >
                         Deactivate
                       </button>
@@ -4870,7 +4870,7 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
                         type="button"
                         onClick={() => void handleReactivate(person)}
                         disabled={busy}
-                        className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200 hover:border-emerald-400 disabled:opacity-60"
+                        className="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 hover:border-emerald-500 disabled:opacity-60"
                       >
                         Reactivate
                       </button>
@@ -4883,31 +4883,31 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
         </section>
 
         {invitations.length > 0 ? (
-          <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+          <section className="rounded-2xl border border-slate-200 bg-white p-5">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-white">Invitations</h2>
-              <StatusPill label={`${invitations.length} pending`} className="border-sky-500/40 bg-sky-500/10 text-sky-200" />
+              <h2 className="text-lg font-semibold text-slate-900">Invitations</h2>
+              <StatusPill label={`${invitations.length} pending`} className="border-sky-300 bg-sky-50 text-sky-800" />
             </div>
 
             <div className="space-y-3">
               {invitations.map((person) => (
-                <div key={person.id} className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+                <div key={person.id} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-base font-medium text-white" title={person.name}>{person.name}</p>
-                      <p className="truncate text-sm text-slate-400" title={person.email}>{person.email}</p>
-                      {person.role !== "vendor" ? <p className="mt-1 text-xs text-slate-400">Department: {person.departmentName ?? "Not set"}</p> : null}
+                      <p className="truncate text-base font-medium text-slate-900" title={person.name}>{person.name}</p>
+                      <p className="truncate text-sm text-slate-600" title={person.email}>{person.email}</p>
+                      {person.role !== "vendor" ? <p className="mt-1 text-[13px] text-slate-600">Department: {person.departmentName ?? "Not set"}</p> : null}
                     </div>
                     <div className="flex items-center gap-2">
                       <StatusPill
                         label={person.status === "cancelled" ? "Cancelled" : person.status === "expired" ? "Expired" : "Invited"}
                         className={
                           person.status === "cancelled" || person.status === "expired"
-                            ? "border-rose-500/40 bg-rose-500/10 text-rose-200"
-                            : "border-sky-500/40 bg-sky-500/10 text-sky-200"
+                            ? "border-rose-300 bg-rose-50 text-rose-800"
+                            : "border-sky-300 bg-sky-50 text-sky-800"
                         }
                       />
-                      <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-slate-300">
+                      <span className="rounded-full border border-slate-300 bg-white px-2 py-1 text-xs uppercase tracking-[0.14em] text-slate-600">
                         {workspacePersonRoleLabel(person.role)}
                       </span>
                     </div>
@@ -4931,7 +4931,7 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
                         type="button"
                         onClick={() => void handleCancelInvite(person)}
                         disabled={busy}
-                        className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-200 hover:border-rose-400 disabled:opacity-60"
+                        className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-800 hover:border-rose-500 disabled:opacity-60"
                       >
                         Cancel invitation
                       </button>
@@ -4970,13 +4970,13 @@ export function ConsultantWorkspaceVendorContactsPage({ companyId, vendorId }: {
   const [busy, setBusy] = useState(false);
 
   if (isProtectedLoading || access === undefined || companies === undefined || contacts === undefined) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
   }
 
   const company = companies.find((item) => item._id === companyId) ?? companies[0];
   const canManage = access.isConsultant || access.role === "company-admin";
   if (!company || !canManage) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">Access denied.</div>;
+    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Access denied.</div>;
   }
 
   const handleInvite = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -5086,39 +5086,39 @@ export function ConsultantWorkspaceVendorContactsPage({ companyId, vendorId }: {
     >
       <div className="space-y-6">
         {activeContacts.length > 1 ? (
-          <div role="alert" className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-100">
+          <div role="alert" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
             This vendor has more than one active contact. Deactivate the extra contacts so only one remains active.
           </div>
         ) : null}
         {notice ? (
-          <div className={`rounded-2xl border p-4 text-sm ${notice.kind === "success" ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-100" : "border-rose-500/40 bg-rose-500/10 text-rose-100"}`}>
+          <div className={`rounded-2xl border p-4 text-sm ${notice.kind === "success" ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-rose-300 bg-rose-50 text-rose-800"}`}>
             {notice.message}
           </div>
         ) : null}
 
-        <form onSubmit={handleInvite} className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+        <form onSubmit={handleInvite} className="rounded-2xl border border-slate-200 bg-white p-5">
           <div className="grid gap-3 md:grid-cols-2">
-            <input value={contactName} onChange={(event) => setContactName(event.target.value)} className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white" placeholder="Contact name" />
-            <input value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white" placeholder="Contact email" type="email" />
+            <input value={contactName} onChange={(event) => setContactName(event.target.value)} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900" placeholder="Contact name" />
+            <input value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900" placeholder="Contact email" type="email" />
           </div>
           <div className="mt-4 flex justify-end">
-            <button type="submit" disabled={busy} className="rounded-xl bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-60">Invite contact</button>
+            <button type="submit" disabled={busy} className="rounded-xl bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-60">Invite contact</button>
           </div>
         </form>
 
         <div className="grid gap-4 md:grid-cols-2">
-          <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-            <h2 className="text-lg font-semibold text-white">Active contacts</h2>
+          <section className="rounded-2xl border border-slate-200 bg-white p-5">
+            <h2 className="text-lg font-semibold text-slate-900">Active contacts</h2>
             <div className="mt-4 space-y-3">
-              {activeContacts.length === 0 ? <p className="text-sm text-slate-400">No active contacts yet.</p> : null}
+              {activeContacts.length === 0 ? <p className="text-sm text-slate-600">No active contacts yet.</p> : null}
               {activeContacts.map((entry) => (
-                <div key={entry.id} className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+                <div key={entry.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-white" title={entry.name}>{entry.name}</p>
-                      <p className="truncate text-sm text-slate-400" title={entry.email}>{entry.email}</p>
+                      <p className="truncate font-medium text-slate-900" title={entry.name}>{entry.name}</p>
+                      <p className="truncate text-sm text-slate-600" title={entry.email}>{entry.email}</p>
                     </div>
-                    <button type="button" onClick={() => void handleDeactivate(entry as any)} className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-xs text-rose-200">Deactivate</button>
+                    <button type="button" onClick={() => void handleDeactivate(entry as any)} className="rounded-xl border border-rose-300 bg-rose-50 px-2 py-1 text-[13px] text-rose-800">Deactivate</button>
                   </div>
                   <PersonNameEditor companyId={companyId} person={entry} />
                 </div>
@@ -5126,18 +5126,18 @@ export function ConsultantWorkspaceVendorContactsPage({ companyId, vendorId }: {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-            <h2 className="text-lg font-semibold text-white">Pending invites</h2>
+          <section className="rounded-2xl border border-slate-200 bg-white p-5">
+            <h2 className="text-lg font-semibold text-slate-900">Pending invites</h2>
             <div className="mt-4 space-y-3">
-              {invitedContacts.length === 0 ? <p className="text-sm text-slate-400">No pending invites.</p> : null}
+              {invitedContacts.length === 0 ? <p className="text-sm text-slate-600">No pending invites.</p> : null}
               {invitedContacts.map((entry) => (
-                <div key={entry.id} className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+                <div key={entry.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-white" title={entry.name}>{entry.name}</p>
-                      <p className="truncate text-sm text-slate-400" title={entry.email}>{entry.email}</p>
+                      <p className="truncate font-medium text-slate-900" title={entry.name}>{entry.name}</p>
+                      <p className="truncate text-sm text-slate-600" title={entry.email}>{entry.email}</p>
                     </div>
-                    <button type="button" onClick={() => void handleCancelInvite(entry as any)} className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-xs text-rose-200">Cancel</button>
+                    <button type="button" onClick={() => void handleCancelInvite(entry as any)} className="rounded-xl border border-rose-300 bg-rose-50 px-2 py-1 text-[13px] text-rose-800">Cancel</button>
                   </div>
                   {entry.status === "invited" ? <PersonNameEditor companyId={companyId} person={entry} /> : null}
                   {entry.status === "invited" ? (
@@ -5186,12 +5186,12 @@ export function ConsultantWorkspaceVendorsPage({ companyId }: { companyId: strin
   const [busy, setBusy] = useState(false);
 
   if (isProtectedLoading || access === undefined || companies === undefined || vendorContact === undefined || (showVendorHome && vendorProjects === undefined)) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
   }
 
   const company = companies.find((item) => item._id === companyId) ?? companies[0];
   if (!company && !access.isConsultant) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">Access denied.</div>;
+    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Access denied.</div>;
   }
 
   if (showVendorHome) {
@@ -5221,33 +5221,33 @@ export function ConsultantWorkspaceVendorsPage({ companyId }: { companyId: strin
         userEmail={access.email ?? user?.email ?? "Unknown"}
         showConsultantLinks={false}
       >
-        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
-          <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-sky-300">Vendor home</p>
-          <h1 className="mt-3 text-2xl font-semibold text-white sm:text-3xl" title={vendorNameText}>{vendorNameText}</h1>
-          <p className="mt-2 text-base text-slate-300">Working with {companyName}</p>
+        <div className="rounded-2xl border border-slate-200 bg-white p-6">
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-sky-700">Vendor home</p>
+          <h1 className="mt-3 text-2xl font-semibold text-slate-900 sm:text-3xl" title={vendorNameText}>{vendorNameText}</h1>
+          <p className="mt-2 text-base text-slate-600">Working with {companyName}</p>
 
           <div className="mt-6 space-y-3">
             {vendorProjects && vendorProjects.length > 0 ? (
               vendorProjects.map((project) => (
-                <div key={project._id} className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+                <div key={project._id} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                   <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                     <div>
-                      <p className="font-medium text-white">{project.name}</p>
-                      <p className="text-sm text-slate-400">{project.description || "No description added yet."}</p>
+                      <p className="font-medium text-slate-900">{project.name}</p>
+                      <p className="text-sm text-slate-600">{project.description || "No description added yet."}</p>
                     </div>
                     {project.vendorDeadline ? (
-                      <StatusPill label={`Vendor due ${new Date(project.vendorDeadline).toLocaleDateString()}`} className="border-amber-500/50 bg-amber-500/10 text-amber-200" />
+                      <StatusPill label={`Vendor due ${new Date(project.vendorDeadline).toLocaleDateString()}`} className="border-amber-300 bg-amber-50 text-amber-800" />
                     ) : null}
                   </div>
                   <div className="mt-3 flex gap-3">
-                    <Link href={`/workspaces/${companyId}/projects/${project._id}`} className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:border-slate-500">
+                    <Link href={`/workspaces/${companyId}/projects/${project._id}`} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:border-slate-400">
                       Open project
                     </Link>
                   </div>
                 </div>
               ))
             ) : (
-              <div className="rounded-xl border border-dashed border-slate-700 bg-slate-950/40 p-4 text-sm text-slate-400">
+              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">
                 No projects assigned yet.
               </div>
             )}
@@ -5320,41 +5320,41 @@ export function ConsultantWorkspaceVendorsPage({ companyId }: { companyId: strin
     >
       <div className="space-y-6">
         {notice ? (
-          <div className={`rounded-2xl border p-4 text-sm ${notice.kind === "success" ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-100" : "border-rose-500/40 bg-rose-500/10 text-rose-100"}`}>
+          <div className={`rounded-2xl border p-4 text-sm ${notice.kind === "success" ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-rose-300 bg-rose-50 text-rose-800"}`}>
             {notice.message}
           </div>
         ) : null}
 
         {canManage ? (
-          <form onSubmit={handleCreateVendor} className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-            <input value={vendorName} onChange={(event) => setVendorName(event.target.value)} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white" placeholder="Vendor organisation name" />
-            <p className="mt-2 text-sm text-slate-400">Invite contacts from Manage contacts after adding the organisation.</p>
+          <form onSubmit={handleCreateVendor} className="rounded-2xl border border-slate-200 bg-white p-5">
+            <input value={vendorName} onChange={(event) => setVendorName(event.target.value)} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900" placeholder="Vendor organisation name" />
+            <p className="mt-2 text-sm text-slate-600">Invite contacts from Manage contacts after adding the organisation.</p>
             <div className="mt-4 flex justify-end">
-              <button type="submit" disabled={busy} className="rounded-xl bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-60">Add vendor organisation</button>
+              <button type="submit" disabled={busy} className="rounded-xl bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-60">Add vendor organisation</button>
             </div>
           </form>
         ) : null}
 
         <div className="space-y-4">
           {vendors && vendors.length === 0 ? (
-            <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 text-sm text-slate-300">No vendor organisations are configured yet for this workspace.</div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">No vendor organisations are configured yet for this workspace.</div>
           ) : null}
 
           {vendors && vendors.map((vendor) => (
-            <div key={vendor.vendorId} className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+            <div key={vendor.vendorId} className="rounded-2xl border border-slate-200 bg-white p-5">
               <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <div className="min-w-0">
                   <div className="flex items-center gap-3">
-                    <h2 className="truncate text-lg font-semibold text-white" title={vendor.name}>{vendor.name}</h2>
-                    <StatusPill label={vendor.status === "deactivated" ? "Deactivated" : "Active"} className={vendor.status === "deactivated" ? "border-rose-500/40 bg-rose-500/10 text-rose-200" : "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"} />
+                    <h2 className="truncate text-lg font-semibold text-slate-900" title={vendor.name}>{vendor.name}</h2>
+                    <StatusPill label={vendor.status === "deactivated" ? "Deactivated" : "Active"} className={vendor.status === "deactivated" ? "border-rose-300 bg-rose-50 text-rose-800" : "border-emerald-300 bg-emerald-50 text-emerald-800"} />
                   </div>
-                  {vendor.contactEmail ? <p className="mt-2 truncate text-sm text-slate-400" title={vendor.contactEmail}>Reference email: {vendor.contactEmail}</p> : null}
+                  {vendor.contactEmail ? <p className="mt-2 truncate text-sm text-slate-600" title={vendor.contactEmail}>Reference email: {vendor.contactEmail}</p> : null}
                 </div>
 
                 {canManage ? (
                   <div className="flex flex-wrap gap-2">
-                    <Link href={`/workspaces/${companyId}/vendors/${vendor.vendorId}/contacts`} className="rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-sm text-sky-200 hover:border-sky-400">Manage contacts</Link>
-                    <button type="button" onClick={() => void toggleVendor(vendor as any, vendor.status === "active" ? "deactivated" : "active")} className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 hover:border-slate-500">
+                    <Link href={`/workspaces/${companyId}/vendors/${vendor.vendorId}/contacts`} className="rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-800 hover:border-sky-500">Manage contacts</Link>
+                    <button type="button" onClick={() => void toggleVendor(vendor as any, vendor.status === "active" ? "deactivated" : "active")} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:border-slate-400">
                       {vendor.status === "active" ? "Deactivate" : "Reactivate"}
                     </button>
                   </div>
@@ -5381,12 +5381,12 @@ export function ConsultantWorkspaceRequirementsPage({ companyId }: { companyId: 
     | undefined;
 
   if (isProtectedLoading || access === undefined || companies === undefined) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
   }
 
   const company = companies.find((item) => item._id === companyId) ?? companies[0];
   if (!company && !access.isConsultant) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">Access denied.</div>;
+    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Access denied.</div>;
   }
 
   return (
@@ -5413,33 +5413,33 @@ export function ConsultantWorkspaceRequirementsPage({ companyId }: { companyId: 
       userEmail={access.email ?? user?.email ?? "Unknown"}
       showConsultantLinks={Boolean(access.isConsultant)}
     >
-      <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-white">Requirements by project</h2>
-          <StatusPill label={`${summaries?.length ?? 0} projects`} className="border-slate-700 bg-slate-900 text-slate-200" />
+          <h2 className="text-lg font-semibold text-slate-900">Requirements by project</h2>
+          <StatusPill label={`${summaries?.length ?? 0} projects`} className="border-slate-300 bg-white text-slate-700" />
         </div>
 
         {summaries === undefined ? (
-          <p className="text-sm text-slate-400">Loading requirement summaries...</p>
+          <p className="text-sm text-slate-600">Loading requirement summaries...</p>
         ) : summaries.length === 0 ? (
-          <p className="text-sm text-slate-400">No visible projects yet for this workspace.</p>
+          <p className="text-sm text-slate-600">No visible projects yet for this workspace.</p>
         ) : (
           <div className="space-y-3">
             {summaries.map((summary) => (
-              <div key={summary.projectId} className="rounded-xl border border-slate-800 bg-slate-950/50 p-4">
+              <div key={summary.projectId} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h3 className="text-base font-semibold text-white">{summary.projectName}</h3>
+                  <h3 className="text-base font-semibold text-slate-900">{summary.projectName}</h3>
                   <Link
                     href={`/workspaces/${companyId}/projects/${summary.projectId}`}
-                    className="rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-1.5 text-sm text-sky-200 hover:border-sky-400"
+                    className="rounded-xl border border-sky-300 bg-sky-50 px-3 py-1.5 text-sm text-sky-800 hover:border-sky-500"
                   >
                     Open project
                   </Link>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                  <StatusPill label={`${summary.activeCount} active`} className="border-emerald-500/40 bg-emerald-500/10 text-emerald-200" />
-                  <StatusPill label={`${summary.withdrawnCount} withdrawn`} className="border-amber-500/40 bg-amber-500/10 text-amber-200" />
-                  <StatusPill label={`${summary.outOfScopeCount} out of scope`} className="border-slate-700 bg-slate-900 text-slate-200" />
+                <div className="mt-3 flex flex-wrap gap-2 text-[13px]">
+                  <StatusPill label={`${summary.activeCount} active`} className="border-emerald-300 bg-emerald-50 text-emerald-800" />
+                  <StatusPill label={`${summary.withdrawnCount} withdrawn`} className="border-amber-300 bg-amber-50 text-amber-800" />
+                  <StatusPill label={`${summary.outOfScopeCount} out of scope`} className="border-slate-300 bg-white text-slate-700" />
                 </div>
               </div>
             ))}
@@ -5473,12 +5473,12 @@ export function ConsultantWorkspaceScoringPage({ companyId }: { companyId: strin
     | undefined;
 
   if (isProtectedLoading || access === undefined || companies === undefined) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
   }
 
   const company = companies.find((item) => item._id === companyId) ?? companies[0];
   if (!company && !access.isConsultant) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">Access denied.</div>;
+    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Access denied.</div>;
   }
 
   return (
@@ -5505,37 +5505,37 @@ export function ConsultantWorkspaceScoringPage({ companyId }: { companyId: strin
       userEmail={access.email ?? user?.email ?? "Unknown"}
       showConsultantLinks={Boolean(access.isConsultant)}
     >
-      <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-white">Scoring progress by project</h2>
-          <StatusPill label={`${summaries?.length ?? 0} projects`} className="border-slate-700 bg-slate-900 text-slate-200" />
+          <h2 className="text-lg font-semibold text-slate-900">Scoring progress by project</h2>
+          <StatusPill label={`${summaries?.length ?? 0} projects`} className="border-slate-300 bg-white text-slate-700" />
         </div>
 
         {summaries === undefined ? (
-          <p className="text-sm text-slate-400">Loading scoring summaries...</p>
+          <p className="text-sm text-slate-600">Loading scoring summaries...</p>
         ) : summaries.length === 0 ? (
-          <p className="text-sm text-slate-400">No visible projects yet for this workspace.</p>
+          <p className="text-sm text-slate-600">No visible projects yet for this workspace.</p>
         ) : (
           <div className="space-y-3">
             {summaries.map((summary) => (
-              <div key={summary.projectId} className="rounded-xl border border-slate-800 bg-slate-950/50 p-4">
+              <div key={summary.projectId} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h3 className="text-base font-semibold text-white">{summary.projectName}</h3>
+                  <h3 className="text-base font-semibold text-slate-900">{summary.projectName}</h3>
                   <Link
                     href={`/workspaces/${companyId}/projects/${summary.projectId}`}
-                    className="rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-1.5 text-sm text-sky-200 hover:border-sky-400"
+                    className="rounded-xl border border-sky-300 bg-sky-50 px-3 py-1.5 text-sm text-sky-800 hover:border-sky-500"
                   >
                     Open project
                   </Link>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                  <StatusPill label={`${summary.submittedVendors} / ${summary.totalVendors} vendors submitted`} className="border-emerald-500/40 bg-emerald-500/10 text-emerald-200" />
-                  <StatusPill label={`${summary.completedScorerVendorPairs} / ${summary.totalScorerVendorPairs} scorer completions`} className="border-sky-500/40 bg-sky-500/10 text-sky-200" />
+                <div className="mt-3 flex flex-wrap gap-2 text-[13px]">
+                  <StatusPill label={`${summary.submittedVendors} / ${summary.totalVendors} vendors submitted`} className="border-emerald-300 bg-emerald-50 text-emerald-800" />
+                  <StatusPill label={`${summary.completedScorerVendorPairs} / ${summary.totalScorerVendorPairs} scorer completions`} className="border-sky-300 bg-sky-50 text-sky-800" />
                 </div>
                 <VendorDeadlineNotice migrationRequired={summary.deadlineMigrationRequired} />
                 <ScoringHistoryNotice migrationRequired={summary.scorerHistoryMigrationRequired} />
                 {summary.hasHistoryConflicts ? (
-                  <p role="alert" className="mt-3 text-sm text-amber-200">Some deadline or scoring records conflict and are excluded. Ask a workspace admin to resolve them.</p>
+                  <p role="alert" className="mt-3 text-sm text-amber-800">Some deadline or scoring records conflict and are excluded. Ask a workspace admin to resolve them.</p>
                 ) : null}
               </div>
             ))}

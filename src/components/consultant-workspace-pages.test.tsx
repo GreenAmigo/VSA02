@@ -489,7 +489,7 @@ describe("ConsultantWorkspaceProjectsPage", () => {
     expect(html).toContain("Some older company scores and completion records need migration");
     expect(html).toContain("Some company scoring records conflict");
     expect(html).toContain("Older vendor answer change history needs migration");
-    expect(html).not.toContain("bg-emerald-500/15");
+    expect(html).not.toContain("bg-emerald-100");
   });
 
   test.each([
@@ -520,7 +520,7 @@ describe("ConsultantWorkspaceProjectsPage", () => {
       ],
     }));
     const html = renderToStaticMarkup(<ConsultantWorkspaceProjectDetailPage companyId="company-1" projectId="project-1" />);
-    expect(html.includes("bg-emerald-500/15")).toBe(showsWinner);
+    expect(html.includes("bg-emerald-100")).toBe(showsWinner);
   });
 
   test("vendor responses can be opened when the organisation has no active contact", () => {

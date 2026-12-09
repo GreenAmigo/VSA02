@@ -32,18 +32,18 @@ export function InvitationShareButtons(props: Omit<InvitationDetails, "appUrl">)
       <button
         type="button"
         onClick={() => void handleCopy()}
-        className="rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-sm text-sky-200 hover:border-sky-400"
+        className="rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-800 hover:border-sky-500"
       >
         {copied === "copied" ? "Copied" : "Copy invitation"}
       </button>
       <a
         href={message.mailto}
-        className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:border-slate-500"
+        className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:border-slate-400"
       >
         Open in email
       </a>
       {copied === "failed" ? (
-        <span className="text-xs text-amber-200">Couldn't copy automatically. Use "Open in email" instead.</span>
+        <span className="text-[13px] text-amber-800">Couldn't copy automatically. Use "Open in email" instead.</span>
       ) : null}
     </div>
   );

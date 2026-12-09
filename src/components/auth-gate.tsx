@@ -35,7 +35,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   if (loading || !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 px-6 text-slate-200">
+      <div className="flex min-h-screen items-center justify-center bg-white px-6 text-slate-700">
         {redirecting ? "Signing you in…" : "Checking sign-in…"}
       </div>
     );
@@ -44,7 +44,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   return (
     <>
       {inviteError ? (
-        <div role="alert" className="bg-red-950 px-6 py-3 text-red-100">
+        <div role="alert" className="bg-red-50 px-6 py-3 text-red-800">
           We could not connect your invitation. Ask a workspace administrator to check your invitation and vendor organisation.
         </div>
       ) : null}

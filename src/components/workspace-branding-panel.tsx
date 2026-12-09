@@ -59,22 +59,22 @@ export function WorkspaceBrandingPanel({ companyId, companyName, branding }: {
   };
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-      <h3 className="text-lg font-semibold text-white">Client branding</h3>
-      <p className="mt-1 text-sm text-slate-400">Shown in this workspace&apos;s header for everyone in it, and on its sign-off reports. Only VS Consultants can change this.</p>
+    <section className="rounded-2xl border border-slate-200 bg-white p-5">
+      <h3 className="text-lg font-semibold text-slate-900">Client branding</h3>
+      <p className="mt-1 text-sm text-slate-600">Shown in this workspace&apos;s header for everyone in it, and on its sign-off reports. Only VS Consultants can change this.</p>
 
       <div className="mt-4 grid gap-6 md:grid-cols-2">
         <div>
-          <p className="text-xs uppercase tracking-[0.14em] text-slate-400">Logo</p>
+          <p className="text-[13px] uppercase tracking-[0.14em] text-slate-600">Logo</p>
           <div className="mt-2 flex items-center gap-4">
             {branding?.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={branding.logoUrl} alt={`${branding.brandName ?? companyName} logo`} className="h-14 max-w-[180px] rounded bg-white object-contain p-1" />
             ) : (
-              <div className="flex h-14 w-28 items-center justify-center rounded border border-dashed border-slate-700 text-xs text-slate-500">No logo</div>
+              <div className="flex h-14 w-28 items-center justify-center rounded border border-dashed border-slate-300 text-[13px] text-slate-600">No logo</div>
             )}
             <div className="flex flex-col gap-2">
-              <label className={`cursor-pointer rounded-xl bg-sky-500 px-3 py-2 text-center text-sm font-medium text-slate-950 hover:bg-sky-400 ${busy ? "pointer-events-none opacity-60" : ""}`}>
+              <label className={`cursor-pointer rounded-xl bg-sky-700 px-3 py-2 text-center text-sm font-medium text-white hover:bg-sky-800 ${busy ? "pointer-events-none opacity-60" : ""}`}>
                 {branding?.logoUrl ? "Replace logo" : "Upload logo"}
                 <input
                   type="file"
@@ -89,13 +89,13 @@ export function WorkspaceBrandingPanel({ companyId, companyName, branding }: {
                 />
               </label>
               {branding?.logoUrl ? (
-                <button type="button" disabled={busy} onClick={() => void run(() => removeLogo({ companyId: id }).then(() => undefined), "Logo removed.")} className="rounded-xl border border-slate-700 px-3 py-2 text-sm text-slate-200 hover:border-slate-500 disabled:opacity-60">
+                <button type="button" disabled={busy} onClick={() => void run(() => removeLogo({ companyId: id }).then(() => undefined), "Logo removed.")} className="rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:border-slate-400 disabled:opacity-60">
                   Remove logo
                 </button>
               ) : null}
             </div>
           </div>
-          <p className="mt-2 text-xs text-slate-500">PNG, JPEG or WebP, up to 1 MB. A wide logo on a transparent or white background works best.</p>
+          <p className="mt-2 text-[13px] text-slate-600">PNG, JPEG or WebP, up to 1 MB. A wide logo on a transparent or white background works best.</p>
         </div>
 
         <form
@@ -104,22 +104,22 @@ export function WorkspaceBrandingPanel({ companyId, companyName, branding }: {
             void run(() => setBranding({ companyId: id, brandName: name }).then(() => undefined), "Display name saved.");
           }}
         >
-          <label className="text-xs uppercase tracking-[0.14em] text-slate-400" htmlFor={`brand-name-${companyId}`}>Display name</label>
+          <label className="text-[13px] uppercase tracking-[0.14em] text-slate-600" htmlFor={`brand-name-${companyId}`}>Display name</label>
           <input
             id={`brand-name-${companyId}`}
             value={name}
             maxLength={80}
             onChange={(event) => setName(event.target.value)}
             placeholder={companyName}
-            className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white outline-none focus:border-sky-400"
+            className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
           />
-          <p className="mt-1 text-xs text-slate-500">Leave blank to use the workspace name ({companyName}).</p>
-          <button type="submit" disabled={busy} className="mt-3 rounded-xl bg-sky-500 px-3 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-60">Save name</button>
+          <p className="mt-1 text-[13px] text-slate-600">Leave blank to use the workspace name ({companyName}).</p>
+          <button type="submit" disabled={busy} className="mt-3 rounded-xl bg-sky-700 px-3 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-60">Save name</button>
         </form>
       </div>
 
       {notice ? (
-        <p role={notice.kind === "error" ? "alert" : "status"} className={`mt-4 rounded-xl border p-3 text-sm ${notice.kind === "error" ? "border-rose-500/40 bg-rose-500/10 text-rose-100" : "border-emerald-500/40 bg-emerald-500/10 text-emerald-100"}`}>
+        <p role={notice.kind === "error" ? "alert" : "status"} className={`mt-4 rounded-xl border p-3 text-sm ${notice.kind === "error" ? "border-rose-300 bg-rose-50 text-rose-800" : "border-emerald-300 bg-emerald-50 text-emerald-800"}`}>
           {notice.message}
         </p>
       ) : null}
