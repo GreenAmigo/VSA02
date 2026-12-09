@@ -121,6 +121,14 @@ describe("Getting started", () => {
     expect(result?.steps.find((step) => step.key === "projectReady")?.href).toContain("/projects/");
   });
 
+  test("the automatic General department doesn't tick the departments step", async () => {
+    const { t, company, steps } = await setupSteps(false);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("workspaceDepartments", { companyId: company, name: "General", createdByUserId: "seed", createdAt: Date.now(), isActive: true });
+    });
+    expect((await steps("user_admin"))?.steps[0]).toMatchObject({ key: "departments", done: false });
+  });
+
   test("the list is complete once a department exists and a project has requirements, vendors and scorers", async () => {
     const { t, company, steps } = await setupSteps(true);
     await t.run(async (ctx) => {

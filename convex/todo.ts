@@ -236,7 +236,8 @@ export const getWorkspaceSetup = query({
 
     let hasDepartment = false;
     for await (const department of ctx.db.query("workspaceDepartments").withIndex("by_company_name", (q) => q.eq("companyId", args.companyId))) {
-      if (department.isActive) { hasDepartment = true; break; }
+      // Every new workspace starts with "General", so only a department someone added counts.
+      if (department.isActive && department.name.trim().toLowerCase() !== "general") { hasDepartment = true; break; }
     }
 
     // People: a scorer or admin who is not a Consultant, or an invitation waiting to be accepted.
@@ -278,7 +279,7 @@ export const getWorkspaceSetup = query({
     }
 
     const steps: WorkspaceSetupStep[] = [
-      { key: "departments", title: "Add departments", detail: "Group your scorers, for example IT, Finance and HR.", href: `${base}/departments`, done: hasDepartment },
+      { key: "departments", title: "Add departments", detail: "Rename General to your first real department, or add your own, for example IT, Finance and HR.", href: `${base}/departments`, done: hasDepartment },
       { key: "people", title: "Invite admins and scorers", detail: "The people who will score the vendors' answers.", href: `${base}/people`, done: hasPeople },
       { key: "vendors", title: "Add vendor organisations", detail: "The companies you are choosing between, and their contacts.", href: `${base}/vendors`, done: hasVendor },
       { key: "project", title: "Create a project", detail: "One project holds one selection: its requirements, vendors, scorers and deadlines.", href: `${base}/projects`, done: Boolean(firstProject) },

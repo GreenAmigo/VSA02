@@ -2731,6 +2731,11 @@ export function ConsultantWorkspaceOverviewPage({ companyId }: { companyId: stri
   );
 }
 
+/** Every new workspace starts with this department; Getting started asks for a real one. */
+export function isStarterDepartment(name: string) {
+  return name.trim().toLowerCase() === "general";
+}
+
 export function ConsultantWorkspaceDepartmentsPage({ companyId }: { companyId: string }) {
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const { user, loading: workosLoading } = useAuth();
@@ -2900,6 +2905,13 @@ export function ConsultantWorkspaceDepartmentsPage({ companyId }: { companyId: s
           </form>
         ) : null}
 
+        {canManagePeople && activeDepartments.length > 0 && activeDepartments.every((department) => isStarterDepartment(department.name)) ? (
+          <div role="note" className="mb-5 rounded-xl border border-sky-300 bg-sky-50 p-4 text-sm text-sky-900">
+            <p className="font-medium">Tip: make General your first real department</p>
+            <p className="mt-1">Every workspace starts with a department called General. Rename it below (for example to IT), or create your own above. Scorers are grouped by department when you follow scoring progress.</p>
+          </div>
+        ) : null}
+
         {activeDepartments.length === 0 ? (
           <EmptyState title="No departments yet">
             <p>Add one above, for example IT, Finance or HR. Scorers are grouped by department when you follow scoring progress.</p>
@@ -2917,7 +2929,8 @@ export function ConsultantWorkspaceDepartmentsPage({ companyId }: { companyId: s
                   <input
                     value={renameDrafts[department.departmentId] ?? department.name}
                     onChange={(event) => setRenameDrafts((current) => ({ ...current, [department.departmentId]: event.target.value }))}
-                    className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
+                    aria-label={`New name for ${department.name}`}
+                    className={`flex-1 rounded-xl border bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600 ${isStarterDepartment(department.name) ? "border-sky-400" : "border-slate-300"}`}
                   />
                   <button
                     type="button"

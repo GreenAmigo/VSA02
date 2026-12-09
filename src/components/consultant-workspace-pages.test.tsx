@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { api } from "../../convex/_generated/api";
 
 import { ConsultantHomeHeader } from "./consultant-home-header";
-import { ConsultantWorkspaceOverviewPage, ConsultantWorkspacePeoplePage, ConsultantWorkspaceProjectDetailPage, ConsultantWorkspaceProjectsPage, ConsultantWorkspaceScoringPage, ConsultantWorkspaceVendorContactsPage, ConsultantWorkspaceVendorsPage, VendorProjectAnswerRequirementsPage } from "./consultant-workspace-pages";
+import { ConsultantWorkspaceOverviewPage, ConsultantWorkspacePeoplePage, ConsultantWorkspaceProjectDetailPage, ConsultantWorkspaceProjectsPage, ConsultantWorkspaceScoringPage, ConsultantWorkspaceVendorContactsPage, ConsultantWorkspaceVendorsPage, VendorProjectAnswerRequirementsPage, isStarterDepartment } from "./consultant-workspace-pages";
 
 const { useQueryMock, useMutationMock, useAuthMock, useConvexAuthMock } = vi.hoisted(() => ({
   useQueryMock: vi.fn(),
@@ -822,5 +822,13 @@ describe("ConsultantWorkspaceProjectsPage", () => {
     useQueryMock.mockReset();
     queueProjectDetailQueries({ email: "vendor@northwind.example", tokenIdentifier: "vendor-1", role: "vendor", isVendor: true, isConsultant: false });
     expect(() => renderToStaticMarkup(<ConsultantWorkspaceProjectDetailPage companyId="company-1" projectId="project-1" />)).not.toThrow();
+  });
+});
+
+describe("starter department", () => {
+  test("recognises the automatic General department, however it is typed", () => {
+    expect(isStarterDepartment("General")).toBe(true);
+    expect(isStarterDepartment(" general ")).toBe(true);
+    expect(isStarterDepartment("IT")).toBe(false);
   });
 });
