@@ -13,6 +13,7 @@ import { SignOutButton } from "./sign-out-button";
 import { InvitationShareButtons, invitationSenderName } from "./invitation-share-buttons";
 import { ConsultantWorkspaceTodoPill, TodoCountBadge, WorkspaceTodoPanel } from "./workspace-todo";
 import { moveForKey, nextUnscoredIndex, scoreForKey, scoreWord } from "../lib/scorerKeyboard";
+import { reviewVendorAnswers } from "../lib/vendorSubmitReview";
 import { SignedInPanel } from "./signed-in-panel";
 import { WorkspaceBrandingPanel } from "./workspace-branding-panel";
 
@@ -4167,6 +4168,9 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
   const [saveState, setSaveState] = useState<Record<string, "idle" | "saving" | "saved" | "error">>({});
   const [notice, setNotice] = useState<{ kind: "success" | "error"; message: string } | null>(null);
   const saveTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const vendorRowRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (!panel) {
@@ -4239,18 +4243,32 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
       return;
     }
 
-    const confirmed = window.confirm("Submit your answers now? You can keep editing them until the vendor deadline.");
-    if (!confirmed) {
-      return;
-    }
-
+    setSubmitting(true);
     try {
       await submitVendorAnswers({ projectId: projectId as any, confirm: true });
-      setNotice({ kind: "success", message: "Answers submitted. You can keep editing until the deadline." });
+      setReviewOpen(false);
+      setNotice(null);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (error) {
       setNotice({ kind: "error", message: error instanceof Error ? error.message : "Unable to submit answers." });
+    } finally {
+      setSubmitting(false);
     }
   };
+
+  // Jump to a requirement card (opening it if folded).
+  const jumpToRequirement = (requirementId: string) => {
+    setCollapsedRequirementIds((current) => ({ ...current, [requirementId]: false }));
+    const element = vendorRowRefs.current[requirementId];
+    element?.scrollIntoView({ block: "center", behavior: "smooth" });
+    element?.focus();
+  };
+
+  const review = reviewVendorAnswers(panel.rows.map((row) => {
+    const draft = drafts[row.requirementId];
+    return { requirementId: row.requirementId, score: draft ? draft.score : row.score, comment: draft ? draft.comment : row.comment ?? "" };
+  }));
+  const submitLocked = panel.deadlineLocked || Boolean(panel.deadlineMigrationRequired || panel.deadlineConflict || panel.migrationRequired || panel.conflictingRequirementIds?.length);
 
   const lifecycleLabel = getVendorLifecycleLabel({ status: panel.status, deadlineLocked: panel.deadlineLocked });
 
@@ -4300,6 +4318,18 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
           </div>
         ) : null}
 
+        {panel.status === "submitted" ? (
+          <div className="mt-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-100" role="status">
+            <p className="text-base font-semibold text-emerald-50">Your answers have been submitted</p>
+            <p className="mt-1">Submitted{panel.submittedAt ? ` on ${new Date(panel.submittedAt).toLocaleString()}` : ""}.</p>
+            <p className="mt-2 font-medium">What happens next</p>
+            <p className="mt-1">{company.name}'s team will now review and score your answers. You'll be contacted if they need anything further.</p>
+            {!panel.deadlineLocked ? (
+              <p className="mt-1">You can still change your answers until {panel.deadlineAt ? new Date(panel.deadlineAt).toLocaleDateString() : "the deadline"}. Changes save automatically; there's no need to submit again.</p>
+            ) : null}
+          </div>
+        ) : null}
+
         <VendorAnswerNotice migrationRequired={panel.migrationRequired} hasConflicts={Boolean(panel.conflictingRequirementIds?.length)} />
         <VendorDeadlineNotice migrationRequired={panel.deadlineMigrationRequired} hasConflict={panel.deadlineConflict} />
         {notice ? (
@@ -4334,7 +4364,12 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
           const answerLocked = panel.deadlineLocked || Boolean(panel.deadlineMigrationRequired || panel.deadlineConflict || panel.migrationRequired || panel.conflictingRequirementIds?.includes(row.requirementId));
 
           return (
-            <div key={row.requirementId} className={`rounded-2xl border p-4 ${unanswered ? "border-amber-500/40 bg-amber-500/5" : "border-slate-800 bg-slate-900"}`}>
+            <div
+              key={row.requirementId}
+              ref={(element) => { vendorRowRefs.current[row.requirementId] = element; }}
+              tabIndex={-1}
+              className={`rounded-2xl border p-4 outline-none focus:ring-2 focus:ring-sky-400 ${unanswered ? "border-amber-500/40 bg-amber-500/5" : "border-slate-800 bg-slate-900"}`}
+            >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-xs uppercase tracking-[0.14em] text-slate-400">{row.requirementId}</p>
@@ -4363,7 +4398,7 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
                         disabled={answerLocked}
                         onChange={() => saveRow(row.requirementId, { ...draft, score: 0 })}
                       />
-                      0
+                      Not met (0)
                     </label>
                     <label className="inline-flex items-center gap-2">
                       <input
@@ -4373,7 +4408,7 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
                         disabled={answerLocked}
                         onChange={() => saveRow(row.requirementId, { ...draft, score: 1 })}
                       />
-                      1
+                      Met (1)
                     </label>
                   </div>
 
@@ -4396,15 +4431,77 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
         })}
       </section>
 
-      <section className="flex justify-end">
-        <button
-          type="button"
-          onClick={() => void handleSubmit()}
-          disabled={panel.deadlineLocked || Boolean(panel.deadlineMigrationRequired || panel.deadlineConflict || panel.migrationRequired || panel.conflictingRequirementIds?.length)}
-          className="rounded-xl bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
-        >
-          Submit
-        </button>
+      <section className="sticky bottom-4 z-20 rounded-2xl border border-sky-500/40 bg-slate-950/95 p-4 shadow-lg backdrop-blur" aria-live="polite">
+        {reviewOpen ? (
+          <div role="dialog" aria-labelledby="vendor-review-heading" className="mb-4 max-h-[50vh] overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-4">
+            <h3 id="vendor-review-heading" className="text-base font-semibold text-white">Before you submit</h3>
+            {review.allClear ? (
+              <p className="mt-2 text-sm text-emerald-200">Everything is answered, and every "Met" answer has a comment.</p>
+            ) : null}
+            {review.unanswered.length > 0 ? (
+              <div className="mt-3">
+                <p className="text-sm text-amber-200">{review.unanswered.length === 1 ? "1 requirement is" : `${review.unanswered.length} requirements are`} still unanswered. Scorers will see these as unanswered.</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {review.unanswered.map((requirementId) => (
+                    <button key={requirementId} type="button" onClick={() => jumpToRequirement(requirementId)} className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-xs text-amber-100 hover:border-amber-400">
+                      {requirementId}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            {review.metWithoutComment.length > 0 ? (
+              <div className="mt-3">
+                <p className="text-sm text-slate-200">{review.metWithoutComment.length === 1 ? "1 requirement is" : `${review.metWithoutComment.length} requirements are`} answered "Met" without a comment. A short explanation helps scorers.</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {review.metWithoutComment.map((requirementId) => (
+                    <button key={requirementId} type="button" onClick={() => jumpToRequirement(requirementId)} className="rounded-lg border border-slate-600 bg-slate-950 px-2 py-1 text-xs text-slate-200 hover:border-slate-400">
+                      {requirementId}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
+              <button type="button" onClick={() => setReviewOpen(false)} className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 hover:border-slate-500">
+                Keep editing
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSubmit()}
+                disabled={submitLocked || submitting}
+                className="rounded-xl bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+              >
+                {submitting ? "Submitting…" : review.allClear ? "Submit answers" : "Submit anyway"}
+              </button>
+            </div>
+          </div>
+        ) : null}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-[12rem] flex-1">
+            <p className="text-sm font-medium text-white">{review.answered} of {review.total} answered</p>
+            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-800" role="progressbar" aria-valuemin={0} aria-valuemax={review.total} aria-valuenow={review.answered} aria-label="Answering progress">
+              <div className="h-full rounded-full bg-sky-500" style={{ width: `${review.total === 0 ? 0 : Math.round((review.answered / review.total) * 100)}%` }} />
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {review.unanswered.length > 0 ? (
+              <button type="button" onClick={() => jumpToRequirement(review.unanswered[0])} className="rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-sm text-sky-200 hover:border-sky-400">
+                Next unanswered
+              </button>
+            ) : null}
+            {panel.status !== "submitted" ? (
+              <button
+                type="button"
+                onClick={() => setReviewOpen(true)}
+                disabled={submitLocked}
+                className="rounded-xl bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+              >
+                Review and submit
+              </button>
+            ) : null}
+          </div>
+        </div>
       </section>
     </WorkspaceShell>
   );

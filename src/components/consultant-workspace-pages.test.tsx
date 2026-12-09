@@ -174,7 +174,50 @@ describe("vendor answer migration warning", () => {
     const html = renderToStaticMarkup(<VendorProjectAnswerRequirementsPage companyId="company-1" projectId="project-1" />);
     expect(html).toContain("Some older vendor deadlines need migration");
     expect(html).toMatch(/type="radio"[^>]*disabled/);
-    expect(html).toMatch(/<button[^>]*disabled[^>]*>Submit/);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Review and submit/);
+  });
+
+  test("shows answering progress, plain-English answers and a way to the next gap", () => {
+    useQueryMock.mockReset();
+    useAuthMock.mockReturnValue({ user: { email: "vendor@example.com" }, loading: false });
+    useConvexAuthMock.mockReturnValue({ isLoading: false, isAuthenticated: true });
+    useQueryMock.mockImplementationOnce(() => ({ isVendor: true, role: "vendor" }));
+    useQueryMock.mockImplementationOnce(() => [{ _id: "company-1", name: "Workspace" }]);
+    useQueryMock.mockImplementationOnce(() => ({
+      companyName: "Workspace", projectName: "Project", vendorOrganizationName: "Vendor",
+      deadlineLocked: false, status: "in-progress", answeredCount: 1, totalRequirements: 2, conflictingRequirementIds: [],
+      rows: [
+        { requirementId: "REQ-1", text: "One", score: 1, comment: "Yes" },
+        { requirementId: "REQ-2", text: "Two", score: null, comment: "" },
+      ],
+    }));
+    const html = renderToStaticMarkup(<VendorProjectAnswerRequirementsPage companyId="company-1" projectId="project-1" />);
+    expect(html).toContain("1 of 2 answered");
+    expect(html).toContain("Next unanswered");
+    expect(html).toContain("Not met (0)");
+    expect(html).toContain("Met (1)");
+    expect(html).toMatch(/<button[^>]*>Review and submit/);
+    expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>Review and submit/);
+    expect(html).not.toContain("Your answers have been submitted");
+  });
+
+  test("after submitting, says so and explains what happens next", () => {
+    useQueryMock.mockReset();
+    useAuthMock.mockReturnValue({ user: { email: "vendor@example.com" }, loading: false });
+    useConvexAuthMock.mockReturnValue({ isLoading: false, isAuthenticated: true });
+    useQueryMock.mockImplementationOnce(() => ({ isVendor: true, role: "vendor" }));
+    useQueryMock.mockImplementationOnce(() => [{ _id: "company-1", name: "Harbor Logistics" }]);
+    useQueryMock.mockImplementationOnce(() => ({
+      companyName: "Harbor Logistics", projectName: "Project", vendorOrganizationName: "Vendor",
+      deadlineLocked: false, status: "submitted", submittedAt: Date.now(), deadlineAt: Date.now() + 86_400_000,
+      answeredCount: 1, totalRequirements: 1, conflictingRequirementIds: [],
+      rows: [{ requirementId: "REQ-1", text: "One", score: 1, comment: "Yes" }],
+    }));
+    const html = renderToStaticMarkup(<VendorProjectAnswerRequirementsPage companyId="company-1" projectId="project-1" />);
+    expect(html).toContain("Your answers have been submitted");
+    expect(html).toContain("Harbor Logistics&#x27;s team will now review and score your answers.");
+    expect(html).toContain("there&#x27;s no need to submit again");
+    expect(html).not.toContain("Review and submit");
   });
 });
 
