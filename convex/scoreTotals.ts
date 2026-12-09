@@ -42,6 +42,10 @@ export type VendorTotals = {
     partlyScored: number;
     unscored: number;
     vendorAnswered: number;
+    /** Split requirements still waiting for an agreed verdict. */
+    splitUnresolved: number;
+    /** Requirements decided by an agreed verdict. */
+    agreed: number;
   };
 };
 
@@ -70,6 +74,24 @@ export function averageScorerScore(
  */
 export function scorerOutcome(average: number): 0 | 1 {
   return average >= 0.5 ? 1 : 0;
+}
+
+/** Split: a close call worth discussing. The bounds are inclusive. */
+export const SPLIT_LOW = 0.34;
+export const SPLIT_HIGH = 0.66;
+
+/**
+ * A requirement is Split when at least two scorers gave different scores and
+ * their average falls between 0.34 and 0.66, e.g. 1 Met + 1 Not met (0.5),
+ * or Met + Partly met + Not met (0.5). Agreeing scorers are never Split.
+ */
+export function isSplit(scores: TotalsScorerScore[]): boolean {
+  const byScorer = new Map<string, ScoreValue>();
+  for (const row of scores) byScorer.set(row.scorerKey, row.score);
+  if (byScorer.size < 2) return false;
+  if (new Set(byScorer.values()).size < 2) return false;
+  const { average } = averageScorerScore(scores);
+  return average !== null && average >= SPLIT_LOW && average <= SPLIT_HIGH;
 }
 
 /**
@@ -122,6 +144,8 @@ export function computeVendorTotals(input: {
   vendorAnswers: TotalsVendorAnswer[];
   assignedScorerCount: number;
   scale?: ScoringScale;
+  /** Agreed verdicts by requirement ID; each replaces the scorers' result. */
+  agreedVerdicts?: Map<string, ScoreValue>;
 }): VendorTotals {
   const scorerByRequirement = new Map<string, TotalsScorerScore[]>();
   for (const row of input.scorerScores) {
@@ -134,14 +158,22 @@ export function computeVendorTotals(input: {
 
   const scorers = emptyBreakdown();
   const vendorSelf = emptyBreakdown();
-  const coverage = { scorableRequirements: 0, fullyScored: 0, partlyScored: 0, unscored: 0, vendorAnswered: 0 };
+  const coverage = { scorableRequirements: 0, fullyScored: 0, partlyScored: 0, unscored: 0, vendorAnswered: 0, splitUnresolved: 0, agreed: 0 };
 
   for (const requirement of input.requirements) {
     if (!isScorable(requirement)) continue;
     coverage.scorableRequirements += 1;
 
-    const { average, count } = averageScorerScore(scorerByRequirement.get(requirement.requirementId) ?? []);
-    if (average !== null) addWeighted(scorers, requirement, requirementValue(average, input.scale));
+    const requirementScores = scorerByRequirement.get(requirement.requirementId) ?? [];
+    const { average, count } = averageScorerScore(requirementScores);
+    const agreed = input.agreedVerdicts?.get(requirement.requirementId);
+    if (agreed !== undefined) {
+      addWeighted(scorers, requirement, agreed);
+      coverage.agreed += 1;
+    } else {
+      if (average !== null) addWeighted(scorers, requirement, requirementValue(average, input.scale));
+      if (isSplit(requirementScores)) coverage.splitUnresolved += 1;
+    }
     if (count === 0) coverage.unscored += 1;
     else if (input.assignedScorerCount > 0 && count >= input.assignedScorerCount) coverage.fullyScored += 1;
     else coverage.partlyScored += 1;

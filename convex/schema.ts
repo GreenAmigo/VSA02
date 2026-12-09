@@ -275,6 +275,20 @@ export default defineSchema({
     .index("by_project_user", ["projectId", "targetUserId"])
     .index("by_project_vendor_id", ["projectId", "vendorId"]),
 
+  // Agreed verdicts for "Split" requirements (scorers disagree, average 0.34-0.66).
+  // One per vendor organisation per requirement; it replaces the scorers' result in totals.
+  agreedVerdicts: defineTable({
+    companyId: v.id("companies"),
+    projectId: v.id("projects"),
+    vendorId: v.id("vendorOrganizations"),
+    requirementId: v.string(),
+    verdict: v.union(v.literal(0), v.literal(0.5), v.literal(1)),
+    reason: v.string(),
+    decidedByUserId: v.string(),
+    decidedByDisplayName: v.string(),
+    decidedAt: v.number(),
+  }).index("by_project_vendor_requirement", ["projectId", "vendorId", "requirementId"]),
+
   activityLogs: defineTable({
     actorUserId: v.string(),
     actorEmail: v.optional(v.string()),

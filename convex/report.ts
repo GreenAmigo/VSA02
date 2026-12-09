@@ -1,4 +1,5 @@
 import { query, type QueryCtx } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { assertVendorReviewAccess } from "./scores";
@@ -6,7 +7,8 @@ import { buildProjectDashboard } from "./dashboard";
 import { getProjectVendors } from "./projectVendors";
 import { getProjectVendorAnswerState, getUnconflictedVendorAnswers } from "./vendorAnswers";
 import { getVendorScorerHistory } from "./scorerHistory";
-import { averageScorerScore, isScorable, requirementValue } from "./scoreTotals";
+import { averageScorerScore, isScorable, isSplit, requirementValue } from "./scoreTotals";
+import { loadAgreedVerdicts } from "./agreedVerdictData";
 import { projectScoringScale, type ScoreValue } from "./scoringScale";
 import { getCompanyBranding } from "./branding";
 
@@ -62,7 +64,11 @@ export const getProjectReport = query({
     const perVendor = new Map<string, {
       scorer: Map<string, Array<{ requirementId: string; scorerKey: string; score: ScoreValue }>>;
       answers: Map<string, { score: ScoreValue; comment: string; amended: boolean }>;
+      agreed: Map<string, Doc<"agreedVerdicts">>;
     }>();
+    const agreedVerdicts: Array<{
+      requirementId: string; vendorName: string; verdict: ScoreValue; reason: string; decidedBy: string; decidedAt: number;
+    }> = [];
 
     for (const vendor of vendors) {
       const history = await getVendorScorerHistory(ctx, args.projectId, vendor.vendorId);
@@ -85,7 +91,18 @@ export const getProjectReport = query({
       for (const [requirementId, answer] of getUnconflictedVendorAnswers(answerState, vendor.vendorId)) {
         answers.set(requirementId, { score: answer.score, comment: answer.comment ?? "", amended: Boolean(answer.amendedAt) });
       }
-      perVendor.set(vendor.vendorId, { scorer: scorerByRequirement, answers });
+      const agreed = await loadAgreedVerdicts(ctx, args.projectId, vendor.vendorId);
+      for (const row of agreed.values()) {
+        agreedVerdicts.push({
+          requirementId: row.requirementId,
+          vendorName: vendor.vendorName,
+          verdict: row.verdict,
+          reason: row.reason,
+          decidedBy: await nameOf(row.decidedByUserId, row.decidedByDisplayName),
+          decidedAt: row.decidedAt,
+        });
+      }
+      perVendor.set(vendor.vendorId, { scorer: scorerByRequirement, answers, agreed });
 
       const viewRows = await ctx.db.query("projectViews")
         .withIndex("by_project_vendor_id", (q) => q.eq("projectId", args.projectId).eq("vendorId", vendor.vendorId))
@@ -128,11 +145,16 @@ export const getProjectReport = query({
       counted: isScorable(requirement),
       cells: vendors.map((vendor) => {
         const data = perVendor.get(vendor.vendorId);
-        const { average, count } = averageScorerScore(data?.scorer.get(requirement.requirementId) ?? []);
+        const requirementScores = data?.scorer.get(requirement.requirementId) ?? [];
+        const { average, count } = averageScorerScore(requirementScores);
         const answer = data?.answers.get(requirement.requirementId) ?? null;
+        const agreed = data?.agreed.get(requirement.requirementId) ?? null;
         return {
           vendorId: vendor.vendorId,
-          scorerVerdict: average === null ? null : requirementValue(average, projectScoringScale(project)),
+          // An agreed verdict replaces the scorers' result.
+          scorerVerdict: agreed ? agreed.verdict : average === null ? null : requirementValue(average, projectScoringScale(project)),
+          isSplit: isSplit(requirementScores),
+          hasAgreedVerdict: Boolean(agreed),
           scorersScored: count,
           vendorScore: answer?.score ?? null,
           vendorComment: answer?.comment ?? "",
@@ -161,6 +183,7 @@ export const getProjectReport = query({
       scorerScores: sortRows(scorerScores, (row) => `${row.requirementId} ${row.scorerName}`),
       views: sortRows(views, (row) => row.scorerName),
       amendments: sortRows(amendments, (row) => `${row.requirementId} ${row.amendedAt}`),
+      agreedVerdicts: sortRows(agreedVerdicts, (row) => row.requirementId),
     };
   },
 });

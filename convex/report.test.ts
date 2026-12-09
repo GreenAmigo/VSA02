@@ -67,7 +67,7 @@ describe("Project sign-off report", () => {
     const r1 = report.comparison.find((row) => row.requirementId === "R1");
     expect(r1?.counted).toBe(true);
     expect(r1?.cells[0]).toEqual({
-      vendorId, scorerVerdict: 1, scorersScored: 1, vendorScore: 1, vendorComment: "We do this", vendorAmended: true,
+      vendorId, scorerVerdict: 1, isSplit: false, hasAgreedVerdict: false, scorersScored: 1, vendorScore: 1, vendorComment: "We do this", vendorAmended: true,
     });
     expect(report.comparison.find((row) => row.requirementId === "R0")?.counted).toBe(false);
 

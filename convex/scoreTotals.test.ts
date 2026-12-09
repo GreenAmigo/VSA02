@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { averageScorerScore, computeMaximumTotals, computeVendorTotals, pickLeaders, requirementValue, scorerOutcome, type TotalsRequirement } from "./scoreTotals";
+import { averageScorerScore, computeMaximumTotals, computeVendorTotals, isSplit, pickLeaders, requirementValue, scorerOutcome, type TotalsRequirement } from "./scoreTotals";
 
 // Hand-worked dataset (3 assigned scorers: A, B, C)
 // Scorers' verdict per requirement: average >= 0.5 is Met (1), otherwise Not Met (0).
@@ -45,7 +45,7 @@ describe("dashboard scoring maths", () => {
   });
 
   test("coverage counts fully, partly and un-scored requirements", () => {
-    expect(totals.coverage).toEqual({ scorableRequirements: 4, fullyScored: 2, partlyScored: 1, unscored: 1, vendorAnswered: 4 });
+    expect(totals.coverage).toEqual({ scorableRequirements: 4, fullyScored: 2, partlyScored: 1, unscored: 1, vendorAnswered: 4, splitUnresolved: 1, agreed: 0 });
   });
 
   test("a scorer is counted once per requirement", () => {
@@ -117,5 +117,35 @@ describe("three-point scoring maths (Partly met)", () => {
     expect(requirementValue(0.5)).toBe(1);
     expect(requirementValue(1 / 3)).toBe(0);
     expect(requirementValue(0.5, "three-point")).toBe(0.5);
+  });
+});
+
+describe("Split requirements and agreed verdicts", () => {
+  const q = (scorerKey: string, score: 0 | 0.5 | 1) => ({ requirementId: "R1", scorerKey, score });
+
+  test("Split only when scorers disagree and the average is between 0.34 and 0.66", () => {
+    expect(isSplit([q("A", 1), q("B", 0)])).toBe(true);                // 0.5
+    expect(isSplit([q("A", 1), q("B", 0.5), q("C", 0)])).toBe(true);   // 0.5
+    expect(isSplit([q("A", 1), q("B", 1), q("C", 0)])).toBe(false);    // 0.67: clear enough
+    expect(isSplit([q("A", 1), q("B", 0), q("C", 0)])).toBe(false);    // 0.33: clear enough
+    expect(isSplit([q("A", 0.5), q("B", 0.5)])).toBe(false);           // they agree
+    expect(isSplit([q("A", 1)])).toBe(false);                          // one scorer can't split
+  });
+
+  test("an agreed verdict replaces the scorers' result in the totals", () => {
+    const base = {
+      requirements,
+      assignedScorerCount: 2,
+      scorerScores: [s("R1", "A", 1), s("R1", "B", 0)],
+      vendorAnswers: [],
+    };
+    const before = computeVendorTotals(base);
+    expect(before.scorers.must).toBe(9); // 50/50 counts as Met
+    expect(before.coverage.splitUnresolved).toBe(1);
+
+    const after = computeVendorTotals({ ...base, agreedVerdicts: new Map([["R1", 0 as const]]) });
+    expect(after.scorers.must).toBe(0);
+    expect(after.coverage.splitUnresolved).toBe(0);
+    expect(after.coverage.agreed).toBe(1);
   });
 });

@@ -34,6 +34,10 @@ This is a multi-company app for IT vendor selection. Each company has its own us
   - totals use priority x the average of the scorers' values (a Must scored Met, Partly met, Not met earns 4.5 of 9); Met/Not met projects keep the verdict rule (Met if half or more said Met)
   - a project can't switch back to Met/Not met while any Partly met answers or scores exist
   - keyboard: P = Partly met (comment first)
+- Split: a requirement is Split when 2+ scorers gave different scores and their average is 0.34 to 0.66 (convex/scoreTotals.ts `isSplit`).
+  - Consultants and company admins record an agreed verdict with a reason (table `agreedVerdicts`, convex/agreedVerdicts.ts), from the comparison grid's detail view
+  - the agreed verdict REPLACES the scorers' result in every total (dashboard, comparison grid, report) and is listed in the sign-off report and export
+  - unresolved splits show on the grid ("Split: needs a verdict"), the dashboard coverage column and My to-do
 - Vendors:
   - see only the requirement ID and text, never priorities, company scores, other vendors or scorer views
   - enter a 0 or 1 and a comment, if applicable, for each requirement

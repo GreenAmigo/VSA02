@@ -34,10 +34,11 @@ export type ProjectReport = {
     priority: 9 | 3 | 1 | 0;
     status: "active" | "withdrawn";
     counted: boolean;
-    cells: Array<{ vendorId: string; scorerVerdict: number | null; scorersScored: number; vendorScore: 0 | 0.5 | 1 | null; vendorComment: string; vendorAmended: boolean }>;
+    cells: Array<{ vendorId: string; scorerVerdict: number | null; isSplit?: boolean; hasAgreedVerdict?: boolean; scorersScored: number; vendorScore: 0 | 0.5 | 1 | null; vendorComment: string; vendorAmended: boolean }>;
   }>;
   scorerScores: Array<{ requirementId: string; vendorName: string; scorerName: string; departmentName: string; score: 0 | 0.5 | 1; comment: string; enteredAt: number }>;
   views: Array<{ vendorName: string; scorerName: string; departmentName: string; viewText: string; updatedAt: number }>;
+  agreedVerdicts?: Array<{ requirementId: string; vendorName: string; verdict: 0 | 0.5 | 1; reason: string; decidedBy: string; decidedAt: number }>;
   amendments: Array<{ requirementId: string; vendorName: string; originalScore: 0 | 0.5 | 1; newScore: 0 | 0.5 | 1; originalComment: string; newComment: string; amendedBy: string; reason: string; amendedAt: number }>;
 };
 
@@ -112,7 +113,7 @@ export function buildReportWorkbook(report: ProjectReport, generatedAt: Date) {
       row.status === "withdrawn" ? "Withdrawn" : "Active",
       row.counted ? "Yes" : "No",
       ...row.cells.flatMap((cell) => [
-        metLabel(cell.scorerVerdict),
+        `${metLabel(cell.scorerVerdict)}${cell.hasAgreedVerdict ? " (agreed verdict)" : cell.isSplit ? " (split)" : ""}`,
         `${metLabel(cell.vendorScore)}${cell.vendorAmended ? " (amended)" : ""}`,
         cell.vendorComment,
       ]),
@@ -135,6 +136,11 @@ export function buildReportWorkbook(report: ProjectReport, generatedAt: Date) {
     ...report.amendments.map((row) => [row.vendorName, row.requirementId, metLabel(row.originalScore), metLabel(row.newScore), row.originalComment, row.newComment, row.amendedBy, row.reason, formatReportDate(row.amendedAt)]),
   ]), "Amendments");
 
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
+    ["Vendor", "Requirement ID", "Agreed verdict", "Reason", "Recorded by", "Date"],
+    ...(report.agreedVerdicts ?? []).map((row) => [row.vendorName, row.requirementId, metLabel(row.verdict), row.reason, row.decidedBy, formatReportDate(row.decidedAt)]),
+  ]), "Agreed verdicts");
+
   return workbook;
 }
 
@@ -150,9 +156,9 @@ export function reportFileName(report: ProjectReport, extension: "xlsx" | "pdf")
   return `${reportTitle(report)}.${extension}`;
 }
 
-export const SCORING_RULE_TEXT = "Met = 1, Not met = 0. Weighted total = priority (Must 9, Should 3, Could 1) x the scorers' verdict (Met if at least half of the scorers said Met). Out of scope and withdrawn requirements are excluded.";
+export const SCORING_RULE_TEXT = "Met = 1, Not met = 0. Weighted total = priority (Must 9, Should 3, Could 1) x the scorers' verdict (Met if at least half of the scorers said Met). Where scorers are split (average 0.34 to 0.66), an agreed verdict recorded by the admin replaces their result. Out of scope and withdrawn requirements are excluded.";
 
-export const THREE_POINT_SCORING_RULE_TEXT = "Met = 1, Partly met = 0.5 (with a comment), Not met = 0. Weighted total = priority (Must 9, Should 3, Could 1) x the average of the scorers' values. Out of scope and withdrawn requirements are excluded.";
+export const THREE_POINT_SCORING_RULE_TEXT = "Met = 1, Partly met = 0.5 (with a comment), Not met = 0. Weighted total = priority (Must 9, Should 3, Could 1) x the average of the scorers' values. Where scorers are split (average 0.34 to 0.66), an agreed verdict recorded by the admin replaces their result. Out of scope and withdrawn requirements are excluded.";
 
 export function scoringRuleText(scale: ProjectReport["scoringScale"]) {
   return scale === "three-point" ? THREE_POINT_SCORING_RULE_TEXT : SCORING_RULE_TEXT;

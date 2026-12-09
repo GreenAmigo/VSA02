@@ -10,6 +10,8 @@
 
 import type * as access from "../access.js";
 import type * as admin from "../admin.js";
+import type * as agreedVerdictData from "../agreedVerdictData.js";
+import type * as agreedVerdicts from "../agreedVerdicts.js";
 import type * as branding from "../branding.js";
 import type * as dashboard from "../dashboard.js";
 import type * as deadlines from "../deadlines.js";
@@ -42,6 +44,8 @@ import type {
 declare const fullApi: ApiFromModules<{
   access: typeof access;
   admin: typeof admin;
+  agreedVerdictData: typeof agreedVerdictData;
+  agreedVerdicts: typeof agreedVerdicts;
   branding: typeof branding;
   dashboard: typeof dashboard;
   deadlines: typeof deadlines;

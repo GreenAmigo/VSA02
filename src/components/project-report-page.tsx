@@ -166,7 +166,7 @@ export function ProjectReportPage({ companyId, projectId }: { companyId: string;
                 <td className={td}>{priorityName(row.priority)}</td>
                 {row.cells.map((cell) => (
                   <td key={cell.vendorId} className={td}>
-                    <div>Scorers: <MetBadge value={cell.scorerVerdict} /></div>
+                    <div>Scorers: <MetBadge value={cell.scorerVerdict} suffix={cell.hasAgreedVerdict ? " (agreed)" : ""} />{!cell.hasAgreedVerdict && cell.isSplit ? <span className="ml-1 font-medium text-amber-800">Split</span> : null}</div>
                     <div className="mt-0.5 text-slate-500">Vendor: <MetBadge value={cell.vendorScore} suffix={cell.vendorAmended ? " (amended)" : ""} /></div>
                     {cell.vendorComment ? <div className="text-[10px] italic text-slate-500">“{cell.vendorComment}”</div> : null}
                   </td>
@@ -186,6 +186,24 @@ export function ProjectReportPage({ companyId, projectId }: { companyId: string;
               </div>
             ))}
           </div>
+        )}
+
+        <Heading>Agreed verdicts on split requirements</Heading>
+        {(report.agreedVerdicts ?? []).length === 0 ? <p className="mt-2 text-slate-500">No agreed verdicts were needed.</p> : (
+          <table className="mt-2 w-full border-collapse text-xs">
+            <thead>
+              <tr><th className={th}>Vendor</th><th className={th}>ID</th><th className={th}>Agreed verdict</th><th className={th}>Reason</th><th className={th}>Recorded by</th><th className={th}>Date</th></tr>
+            </thead>
+            <tbody>
+              {(report.agreedVerdicts ?? []).map((row, index) => (
+                <tr key={index} className="print:break-inside-avoid">
+                  <td className={td}>{row.vendorName}</td><td className={td}>{row.requirementId}</td>
+                  <td className={td}><MetBadge value={row.verdict} /></td>
+                  <td className={td}>{row.reason}</td><td className={td}>{row.decidedBy}</td><td className={td}>{formatReportDate(row.decidedAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         )}
 
         <Heading>Amendments to vendor answers</Heading>

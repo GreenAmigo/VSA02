@@ -206,6 +206,12 @@ export function ProjectDashboardPage({ companyId, projectId }: { companyId: stri
                         {basis === "scorers"
                           ? `${coverage.fullyScored} of ${coverage.scorableRequirements} by all scorers · ${coverage.partlyScored} partly · ${coverage.unscored} unscored`
                           : `${coverage.vendorAnswered} of ${coverage.scorableRequirements} answered`}
+                        {basis === "scorers" && (coverage.splitUnresolved ?? 0) > 0 ? (
+                          <span className="mt-1 block font-medium text-amber-800">{coverage.splitUnresolved} split: {coverage.splitUnresolved === 1 ? "needs" : "need"} an agreed verdict</span>
+                        ) : null}
+                        {basis === "scorers" && (coverage.agreed ?? 0) > 0 ? (
+                          <span className="mt-1 block text-emerald-800">{coverage.agreed} decided by agreed verdict</span>
+                        ) : null}
                       </td>
                       <td className="py-3 text-[13px] text-slate-600">
                         <StatusPill label={getVendorLifecycleLabel({ status: vendor.submission.status, deadlineLocked: closed })} />

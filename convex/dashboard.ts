@@ -1,4 +1,5 @@
 import { query, type QueryCtx } from "./_generated/server";
+import { loadAgreedVerdicts, verdictValues } from "./agreedVerdictData";
 import type { Doc, Id } from "./_generated/dataModel";
 import { v } from "convex/values";
 import { getProjectVendors } from "./projectVendors";
@@ -72,7 +73,9 @@ export async function buildProjectDashboard(ctx: QueryCtx, project: Doc<"project
     const vendorRows = await Promise.all(vendors.map(async (vendor) => {
       const scorerHistory = await getVendorScorerHistory(ctx, args.projectId, vendor.vendorId);
       const vendorAnswers = [...getUnconflictedVendorAnswers(answerState, vendor.vendorId).values()];
+      const agreedVerdicts = verdictValues(await loadAgreedVerdicts(ctx, args.projectId, vendor.vendorId));
       const totals = computeVendorTotals({
+        agreedVerdicts,
         requirements,
         assignedScorerCount: assignedScorerUserIds.length,
         scale: projectScoringScale(project),

@@ -1751,6 +1751,141 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
   );
 }
 
+/** Moderation of a Split requirement: record (or change, or remove) the agreed verdict and its reason. */
+export function AgreedVerdictPanel({ projectId, vendorId, vendorName, requirementId, isSplit, agreedVerdict, partlyMetAllowed }: {
+  projectId: string;
+  vendorId: string;
+  vendorName: string;
+  requirementId: string;
+  isSplit: boolean;
+  agreedVerdict: { verdict: 0 | 0.5 | 1; reason: string; decidedByDisplayName: string; decidedAt: number } | null;
+  partlyMetAllowed: boolean;
+}) {
+  const setAgreedVerdict = useMutation((api as any).agreedVerdicts.setAgreedVerdict);
+  const clearAgreedVerdict = useMutation((api as any).agreedVerdicts.clearAgreedVerdict);
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
+  const [editing, setEditing] = useState(!agreedVerdict);
+  const [verdict, setVerdict] = useState<0 | 0.5 | 1 | null>(agreedVerdict?.verdict ?? null);
+  const [reason, setReason] = useState(agreedVerdict?.reason ?? "");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ kind: "success" | "error"; message: string } | null>(null);
+
+  const save = async () => {
+    if (verdict === null) {
+      setNotice({ kind: "error", message: "Choose the agreed verdict." });
+      return;
+    }
+    if (!reason.trim()) {
+      setNotice({ kind: "error", message: "Add a reason for the agreed verdict." });
+      return;
+    }
+    setBusy(true);
+    setNotice(null);
+    try {
+      await setAgreedVerdict({ projectId: projectId as any, vendorId: vendorId as any, requirementId, verdict, reason: reason.trim() });
+      setEditing(false);
+      setNotice({ kind: "success", message: "Agreed verdict saved. It now replaces the scorers' result in the totals." });
+    } catch (error) {
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Unable to save the agreed verdict.") });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    const confirmed = await confirm({
+      title: "Remove the agreed verdict?",
+      body: [`The scorers' own result for ${requirementId} (${vendorName}) will count in the totals again.`],
+      confirmLabel: "Remove verdict",
+      tone: "danger",
+    });
+    if (!confirmed) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      await clearAgreedVerdict({ projectId: projectId as any, vendorId: vendorId as any, requirementId });
+      setVerdict(null);
+      setReason("");
+      setEditing(true);
+    } catch (error) {
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, "Unable to remove the agreed verdict.") });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const options: Array<{ value: 0 | 0.5 | 1; label: string }> = [
+    { value: 0, label: "Not met" },
+    ...(partlyMetAllowed ? [{ value: 0.5 as const, label: "Partly met" }] : []),
+    { value: 1, label: "Met" },
+  ];
+
+  return (
+    <section className={`mb-4 rounded-xl border p-3 ${agreedVerdict ? "border-emerald-300 bg-emerald-50" : "border-amber-400 bg-amber-50"}`} aria-label="Agreed verdict">
+      {agreedVerdict && !editing ? (
+        <>
+          <p className="text-sm font-semibold text-emerald-900">Agreed verdict: {scoreWord(agreedVerdict.verdict)}</p>
+          <p className="mt-1 text-sm text-emerald-900">Reason: {agreedVerdict.reason}</p>
+          <p className="mt-1 text-[13px] text-emerald-800">
+            Recorded by {safeDisplayName(agreedVerdict.decidedByDisplayName)} on {new Date(agreedVerdict.decidedAt).toLocaleDateString()}. This replaces the scorers' result in the totals.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" onClick={() => setEditing(true)} disabled={busy} className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:border-slate-400 disabled:opacity-60">
+              Change verdict
+            </button>
+            <button type="button" onClick={() => void remove()} disabled={busy} className="rounded-xl border border-rose-300 bg-white px-3 py-1.5 text-sm text-rose-800 hover:border-rose-500 disabled:opacity-60">
+              Remove verdict
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="text-sm font-semibold text-amber-900">{isSplit ? "Split: the scorers disagree" : "Change the agreed verdict"}</p>
+          <p className="mt-1 text-[13px] text-amber-900">
+            Discuss it with the scorers, then record the agreed verdict and why. It replaces the scorers' result in the totals and appears in the sign-off report.
+          </p>
+          <fieldset className="mt-3">
+            <legend className="sr-only">Agreed verdict</legend>
+            <div className="flex flex-wrap gap-4 text-sm text-slate-800">
+              {options.map((option) => (
+                <label key={option.value} className="inline-flex items-center gap-2">
+                  <input type="radio" name={`agreed-${requirementId}-${vendorId}`} checked={verdict === option.value} onChange={() => setVerdict(option.value)} disabled={busy} />
+                  {option.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <label className="mt-3 block text-sm text-slate-700">
+            <span className="mb-1 block">Reason</span>
+            <textarea
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              rows={2}
+              disabled={busy}
+              placeholder="For example: agreed at the moderation meeting that reporting needs a paid add-on."
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600"
+            />
+          </label>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" onClick={() => void save()} disabled={busy} className="rounded-xl bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-60">
+              Save agreed verdict
+            </button>
+            {agreedVerdict ? (
+              <button type="button" onClick={() => { setEditing(false); setVerdict(agreedVerdict.verdict); setReason(agreedVerdict.reason); setNotice(null); }} disabled={busy} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:border-slate-400">
+                Cancel
+              </button>
+            ) : null}
+          </div>
+        </>
+      )}
+      {notice ? (
+        <p role={notice.kind === "error" ? "alert" : "status"} className={`mt-2 text-sm ${notice.kind === "success" ? "text-emerald-800" : "text-rose-700"}`}>{notice.message}</p>
+      ) : null}
+      {confirmDialog}
+    </section>
+  );
+}
+
 function LongValue({ value, wrap = false, className = "" }: { value: string; wrap?: boolean; className?: string }) {
   const wrapClass = wrap ? "break-all" : "truncate";
   return (
@@ -3327,6 +3462,8 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
           vendorUserId: string | null;
           scorerAverage: number | null;
           scorerOutcome?: number | null;
+          isSplit?: boolean;
+          agreedVerdict?: { verdict: 0 | 0.5 | 1; reason: string; decidedByDisplayName: string; decidedAt: number } | null;
           scorerScoredCount: number;
           totalScorers: number;
           scorerDetails: Array<{ scorerName: string; scorerDepartmentName: string; score: 0 | 0.5 | 1; comment: string; enteredAt: number }>;
@@ -3976,6 +4113,11 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
                                 className="w-full cursor-pointer rounded-lg border border-slate-300 bg-slate-50 px-2 py-2 text-left transition hover:border-sky-500 hover:bg-sky-50"
                               >
                                 <p className={`font-medium ${isUnscored ? "text-amber-800" : "text-slate-900"}`}>{valueText}</p>
+                                {comparisonMode === "scorer" && cell.agreedVerdict ? (
+                                  <span className="mt-1 inline-block rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-xs text-emerald-800">Agreed verdict</span>
+                                ) : comparisonMode === "scorer" && cell.isSplit ? (
+                                  <span className="mt-1 inline-block rounded-full border border-amber-400 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900">Split: needs a verdict</span>
+                                ) : null}
                                 {comparisonMode === "vendor" && cell.vendorIsAmended ? <p className="mt-1 text-xs text-amber-800">amended</p> : null}
                               </button>
                             </td>
@@ -4021,6 +4163,11 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
                                 className="w-full cursor-pointer rounded-lg border border-slate-300 bg-slate-50 px-2 py-2 text-left transition hover:border-sky-500 hover:bg-sky-50"
                               >
                                 <p className={`font-medium ${isUnscored ? "text-amber-800" : "text-slate-900"}`}>{valueText}</p>
+                                {comparisonMode === "scorer" && cell.agreedVerdict ? (
+                                  <span className="mt-1 inline-block rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-xs text-emerald-800">Agreed verdict</span>
+                                ) : comparisonMode === "scorer" && cell.isSplit ? (
+                                  <span className="mt-1 inline-block rounded-full border border-amber-400 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900">Split: needs a verdict</span>
+                                ) : null}
                                 {comparisonMode === "vendor" && cell.vendorIsAmended ? <p className="mt-1 text-xs text-amber-800">amended</p> : null}
                               </button>
                             </td>
@@ -4070,6 +4217,19 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
                 Close
               </button>
             </div>
+
+            {selectedComparisonCellData.isSplit || selectedComparisonCellData.agreedVerdict ? (
+              <AgreedVerdictPanel
+                key={`${selectedComparisonRow.requirementId}-${selectedComparisonCellData.vendorId}`}
+                projectId={projectId}
+                vendorId={selectedComparisonCellData.vendorId}
+                vendorName={selectedComparisonVendor.vendorName}
+                requirementId={selectedComparisonRow.requirementId}
+                isSplit={Boolean(selectedComparisonCellData.isSplit)}
+                agreedVerdict={selectedComparisonCellData.agreedVerdict ?? null}
+                partlyMetAllowed={requirementComparison?.scoringScale === "three-point"}
+              />
+            ) : null}
 
             <div className="grid gap-4 lg:grid-cols-2">
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">

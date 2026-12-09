@@ -1,5 +1,6 @@
 import { internalMutation, mutation, query } from "./_generated/server";
-import { computeVendorTotals, requirementValue } from "./scoreTotals";
+import { computeVendorTotals, isSplit, requirementValue } from "./scoreTotals";
+import { loadAgreedVerdicts, verdictValues } from "./agreedVerdictData";
 import { assertScoreAllowed, projectScoringScale, scoreValueValidator, type ScoreValue } from "./scoringScale";
 import type { QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
@@ -1219,6 +1220,7 @@ export const getProjectRequirementComparison = query({
         vendorContactName: vendor.vendorContactName,
         scorerByRequirementId,
         scorerScoresForTotals: scorerRows.map((row) => ({ requirementId: row.requirementId, scorerKey: row.scorerScopeKey, score: row.score })),
+        agreedVerdicts: await loadAgreedVerdicts(ctx, args.projectId, vendor.vendorId),
         vendorAnswersForTotals: vendorRows.map((row) => ({ requirementId: row.requirementId, score: row.score })),
         scorerHasConflicts: scorerState.hasConflicts,
         vendorByRequirementId,
@@ -1237,6 +1239,8 @@ export const getProjectRequirementComparison = query({
           : null;
 
         const vendorAnswer = vendor.vendorByRequirementId.get(requirement.requirementId);
+        const agreed = vendor.agreedVerdicts.get(requirement.requirementId) ?? null;
+        const split = isSplit(vendor.scorerScoresForTotals.filter((row) => row.requirementId === requirement.requirementId));
         const amendmentHistory = (vendor.amendmentsByRequirementId.get(requirement.requirementId) ?? [])
           .sort((a, b) => b.amendedAt - a.amendedAt);
 
@@ -1244,7 +1248,15 @@ export const getProjectRequirementComparison = query({
           vendorId: vendor.vendorId,
           vendorUserId: vendor.vendorUserId,
           scorerAverage,
-          scorerOutcome: scorerAverage === null ? null : requirementValue(scorerAverage, projectScoringScale(project)),
+          // An agreed verdict replaces the scorers' result.
+          scorerOutcome: agreed ? agreed.verdict : scorerAverage === null ? null : requirementValue(scorerAverage, projectScoringScale(project)),
+          isSplit: split,
+          agreedVerdict: agreed ? {
+            verdict: agreed.verdict,
+            reason: agreed.reason,
+            decidedByDisplayName: agreed.decidedByDisplayName,
+            decidedAt: agreed.decidedAt,
+          } : null,
           scorerScoredCount,
           totalScorers,
           scorerDetails,
@@ -1283,6 +1295,7 @@ export const getProjectRequirementComparison = query({
         requirements: totalsRequirements,
         assignedScorerCount: totalScorers,
         scale: projectScoringScale(project),
+        agreedVerdicts: verdictValues(vendor.agreedVerdicts),
         scorerScores: vendor.scorerScoresForTotals,
         vendorAnswers: vendor.vendorAnswersForTotals,
       });

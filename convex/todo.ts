@@ -131,6 +131,19 @@ async function projectTodos(ctx: QueryCtx, project: Doc<"projects">, identity: A
       }));
     }
 
+    const splitVendors = dashboard.vendors.filter((vendor) => vendor.totals.coverage.splitUnresolved > 0);
+    const splitCount = splitVendors.reduce((sum, vendor) => sum + vendor.totals.coverage.splitUnresolved, 0);
+    if (splitCount > 0) {
+      items.push(item({
+        key: `admin:${project._id}:split`,
+        role: "admin",
+        tone: "action",
+        title: `${plural(splitCount, "split requirement needs", "split requirements need")} an agreed verdict`,
+        detail: splitVendors.map((vendor) => `${vendor.vendorName} (${vendor.totals.coverage.splitUnresolved})`).join(", "),
+        href: projectHref,
+      }));
+    }
+
     if (dashboard.vendors.length > 0 && dashboard.assignedScorerCount > 0 && !dashboard.leader.scorers.isProvisional) {
       items.push(item({
         key: `admin:${project._id}:report-ready`,

@@ -71,7 +71,7 @@ describe("Phase 6b project dashboard", () => {
     expect(north.vendorName).toBe("Northwind Labs");
     expect(north.totals.scorers).toEqual({ requirements: 12, nfr: 9, combined: 21, must: 18, should: 3, could: 0 });
     expect(north.totals.vendorSelf.combined).toBe(9);
-    expect(north.totals.coverage).toEqual({ scorableRequirements: 3, fullyScored: 2, partlyScored: 1, unscored: 0, vendorAnswered: 1 });
+    expect(north.totals.coverage).toEqual({ scorableRequirements: 3, fullyScored: 2, partlyScored: 1, unscored: 0, vendorAnswered: 1, splitUnresolved: 1, agreed: 0 });
 
     // Scorer progress per vendor: scorer 1 scored R1, R2, N1 (R0 is out of scope); scorer 2 scored R1, N1.
     expect(north.scorerProgress.map((row) => [row.userId, row.answered, row.total, row.completed])).toEqual([
