@@ -642,6 +642,13 @@ describe("ConsultantWorkspaceProjectsPage", () => {
     expect(html).toContain("Completed on");
     expect(html).toContain("Reopen");
     expect(html).not.toContain("Mark complete");
+    // Progress, plain-English score buttons and keyboard scoring.
+    expect(html).toContain("1 of 1 scored for Northwind Labs");
+    expect(html).toContain("Your score: Met");
+    expect(html).toContain("Not met (0)");
+    expect(html).toContain("Met (1)");
+    expect(html).toContain("press M for Met or N for Not met");
+    expect(html).not.toContain("Next unscored");
     expect(html).not.toContain("All workspaces");
     expect(html).not.toContain("Workspace directory");
     expect(html).not.toContain("Workspace actions");

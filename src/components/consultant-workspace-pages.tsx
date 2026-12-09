@@ -12,6 +12,7 @@ import { parseRequirementFileWithIssues, toRequirementImportRows, type Requireme
 import { SignOutButton } from "./sign-out-button";
 import { InvitationShareButtons, invitationSenderName } from "./invitation-share-buttons";
 import { ConsultantWorkspaceTodoPill, TodoCountBadge, WorkspaceTodoPanel } from "./workspace-todo";
+import { moveForKey, nextUnscoredIndex, scoreForKey, scoreWord } from "../lib/scorerKeyboard";
 import { SignedInPanel } from "./signed-in-panel";
 import { WorkspaceBrandingPanel } from "./workspace-branding-panel";
 
@@ -1091,6 +1092,8 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
   const [viewLastSavedAt, setViewLastSavedAt] = useState<number | null>(null);
   const [hydratedViewVendorId, setHydratedViewVendorId] = useState("");
   const saveViewTimerRef = useRef<number | null>(null);
+  const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const [focusedRowIndex, setFocusedRowIndex] = useState(-1);
 
   const workboard = useQuery(
     (api as any).scores.getScorerWorkboard,
@@ -1318,6 +1321,37 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
     }
   };
 
+  // Keyboard scoring: focus a requirement card, then M = Met, N = Not met, arrows to move.
+  const focusRow = (index: number) => {
+    const row = grid?.rows[index];
+    if (!row) return;
+    const element = rowRefs.current[row.requirementId];
+    element?.focus();
+    element?.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
+
+  const handleRowKeyDown = (event: React.KeyboardEvent<HTMLDivElement>, index: number, row: { requirementId: string; ownComment: string }) => {
+    // Only when the card itself is focused, never while typing a comment.
+    if (event.target !== event.currentTarget || !grid) return;
+    const score = scoreForKey(event.key);
+    if (score !== null) {
+      event.preventDefault();
+      if (scorerHistoryLocked || busyKey.startsWith(`${row.requirementId}:`)) return;
+      void saveScore({ requirementId: row.requirementId, score, comment: row.ownComment });
+      if (index < grid.rows.length - 1) focusRow(index + 1);
+      return;
+    }
+    const target = moveForKey(event.key, index, grid.rows.length);
+    if (target !== null) {
+      event.preventDefault();
+      focusRow(target);
+    }
+  };
+
+  const scoredCount = grid ? grid.rows.filter((row) => row.ownScore !== null).length : 0;
+  const totalToScore = grid ? grid.rows.length : 0;
+  const nextUnscored = grid ? nextUnscoredIndex(grid.rows.map((row) => row.ownScore), focusedRowIndex) : null;
+
   return (
     <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -1428,8 +1462,17 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
               <div className="space-y-3">
                 {grid.rows.map((row) => {
                   const isCollapsed = Boolean(collapsedRequirementIds[row.requirementId]);
+                  const rowIndex = grid.rows.indexOf(row);
                   return (
-                    <div key={row.requirementId} className={`rounded-xl border bg-slate-900 p-3 ${requirementCardClassName(row.type)}`}>
+                    <div
+                      key={row.requirementId}
+                      ref={(element) => { rowRefs.current[row.requirementId] = element; }}
+                      tabIndex={0}
+                      onFocus={(event) => { if (event.target === event.currentTarget) setFocusedRowIndex(rowIndex); }}
+                      onKeyDown={(event) => handleRowKeyDown(event, rowIndex, row)}
+                      aria-label={`${row.requirementId}: ${scoreWord(row.ownScore)}. Press M for Met, N for Not met, arrow keys to move.`}
+                      className={`rounded-xl border bg-slate-900 p-3 outline-none focus:ring-2 focus:ring-sky-400 ${requirementCardClassName(row.type)}`}
+                    >
                     <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <p className="text-xs uppercase tracking-[0.14em] text-slate-400">{row.requirementId}</p>
@@ -1437,6 +1480,14 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
                         <div className="mt-2 flex flex-wrap gap-2">
                           <StatusPill label={requirementTypeLabel(row.type)} className={requirementTypePillClassName(row.type)} />
                           <StatusPill label={priorityLabel(row.priority)} className={priorityPillClassName(row.priority)} />
+                          <StatusPill
+                            label={`Your score: ${scoreWord(row.ownScore)}`}
+                            className={row.ownScore === 1
+                              ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-200"
+                              : row.ownScore === 0
+                                ? "border-rose-500/50 bg-rose-500/10 text-rose-200"
+                                : "border-amber-500/50 bg-amber-500/10 text-amber-200"}
+                          />
                         </div>
                       </div>
                       <button
@@ -1463,7 +1514,7 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
                               disabled={scorerHistoryLocked || busyKey.startsWith(`${row.requirementId}:`)}
                               onChange={() => void saveScore({ requirementId: row.requirementId, score: 0, comment: row.ownComment })}
                             />
-                            0
+                            Not met (0)
                           </label>
                           <label className="inline-flex items-center gap-2">
                             <input
@@ -1473,7 +1524,7 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
                               disabled={scorerHistoryLocked || busyKey.startsWith(`${row.requirementId}:`)}
                               onChange={() => void saveScore({ requirementId: row.requirementId, score: 1, comment: row.ownComment })}
                             />
-                            1
+                            Met (1)
                           </label>
                         </div>
                       </div>
@@ -1523,6 +1574,38 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
                   </div>
                 );
                 })}
+              </div>
+
+              <div className="sticky bottom-4 z-20 mt-4 rounded-xl border border-sky-500/40 bg-slate-950/95 p-3 shadow-lg backdrop-blur" aria-live="polite">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-[12rem] flex-1">
+                    <p className="text-sm font-medium text-white">{scoredCount} of {totalToScore} scored for {grid.vendorName}</p>
+                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-800" role="progressbar" aria-valuemin={0} aria-valuemax={totalToScore} aria-valuenow={scoredCount} aria-label="Scoring progress">
+                      <div className="h-full rounded-full bg-sky-500" style={{ width: `${totalToScore === 0 ? 0 : Math.round((scoredCount / totalToScore) * 100)}%` }} />
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {nextUnscored !== null ? (
+                      <button
+                        type="button"
+                        onClick={() => focusRow(nextUnscored)}
+                        className="rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-sm text-sky-200 hover:border-sky-400"
+                      >
+                        Next unscored
+                      </button>
+                    ) : !grid.isCompleted && totalToScore > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => void markComplete()}
+                        disabled={busyKey === "complete" || scorerHistoryLocked}
+                        className="rounded-xl bg-sky-500 px-3 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-60"
+                      >
+                        All scored: Mark complete
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+                <p className="mt-2 text-xs text-slate-400">Keyboard: click a requirement, then press M for Met or N for Not met (moves to the next one). Use ↑ and ↓ to move.</p>
               </div>
 
               <div className="mt-4 rounded-xl border border-slate-700 bg-slate-950/85 p-3">
