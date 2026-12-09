@@ -17,6 +17,7 @@ import {
   mustWarning,
   type ProjectReport,
 } from "../lib/projectReportExport";
+import { formatMoney } from "../lib/money";
 
 const STATUS_NAMES = { "not-started": "Not started", "in-progress": "In progress", submitted: "Submitted" } as const;
 
@@ -163,6 +164,39 @@ export function ProjectReportPage({ companyId, projectId }: { companyId: string;
             ))}
           </tbody>
         </table>
+
+        {report.summary.commercial ? (
+          <>
+            <Heading>Commercial comparison</Heading>
+            <p className="mt-1 text-xs text-slate-500">
+              {report.summary.commercial.periodYears}-year total = one-off + annual × {report.summary.commercial.periodYears}. Shown beside the fit score, never added into it.
+            </p>
+            <table className="mt-2 w-full border-collapse text-xs">
+              <thead>
+                <tr>
+                  <th className={th}>Vendor</th><th className={th}>One-off</th><th className={th}>Annual</th>
+                  <th className={th}>{report.summary.commercial.periodYears}-year total</th><th className={th}>Fit score</th><th className={th}>Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.summary.commercial.vendors.map((row) => {
+                  const commercial = report.summary.commercial!;
+                  const isCheapest = commercial.cheapestVendorIds.includes(row.vendorId);
+                  return (
+                    <tr key={row.vendorId} className={`print:break-inside-avoid ${isCheapest ? "bg-emerald-50 font-semibold" : ""}`}>
+                      <td className={td}>{row.vendorName}{isCheapest ? " (lowest total)" : ""}</td>
+                      <td className={td}>{formatMoney(row.oneOffCost, commercial.currency)}</td>
+                      <td className={td}>{formatMoney(row.annualCost, commercial.currency)}</td>
+                      <td className={td}>{formatMoney(row.periodTotal, commercial.currency)}</td>
+                      <td className={td}>{n(report.summary.vendors.find((vendor) => vendor.vendorId === row.vendorId)?.totals.scorers.combined ?? 0)}</td>
+                      <td className={td}>{row.notes}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </>
+        ) : null}
 
         <Heading>Requirement comparison</Heading>
         <p className="mt-1 text-xs text-slate-500">For each vendor: the scorers&apos; verdict, then the vendor&apos;s own answer.</p>

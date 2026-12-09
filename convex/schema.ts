@@ -103,6 +103,9 @@ export default defineSchema({
     scorerDeadline: v.optional(v.number()),
     scorerCanSeePeerScores: v.optional(v.boolean()),
     scoringScale: v.optional(v.union(v.literal("met-not-met"), v.literal("three-point"))),
+    // Commercial comparison: one currency and one comparison period per project.
+    costCurrency: v.optional(v.union(v.literal("GBP"), v.literal("EUR"))),
+    costPeriodYears: v.optional(v.number()),
     createdBy: v.string(),
     createdAt: v.number(),
     status: v.union(v.literal("draft"), v.literal("active")),
@@ -274,6 +277,20 @@ export default defineSchema({
   }).index("by_project_target", ["projectId", "targetType", "targetUserId"])
     .index("by_project_user", ["projectId", "targetUserId"])
     .index("by_project_vendor_id", ["projectId", "vendorId"]),
+
+  // Commercial comparison: each vendor's quoted costs, entered by Consultants or company admins.
+  // Shown beside the fit score, never added into it.
+  vendorCosts: defineTable({
+    companyId: v.id("companies"),
+    projectId: v.id("projects"),
+    vendorId: v.id("vendorOrganizations"),
+    oneOffCost: v.number(),
+    annualCost: v.number(),
+    notes: v.optional(v.string()),
+    updatedByUserId: v.string(),
+    updatedByDisplayName: v.string(),
+    updatedAt: v.number(),
+  }).index("by_project_vendor", ["projectId", "vendorId"]),
 
   // Agreed verdicts for "Split" requirements (scorers disagree, average 0.34-0.66).
   // One per vendor organisation per requirement; it replaces the scorers' result in totals.

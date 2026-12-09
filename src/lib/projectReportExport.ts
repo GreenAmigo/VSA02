@@ -29,6 +29,12 @@ export type ProjectReport = {
       submission: { status: "not-started" | "in-progress" | "submitted"; submittedAt: number | null; deadlineAt: number | null };
     }>;
     leader: { scorers: { vendorIds: string[]; isTie: boolean; isProvisional: boolean } };
+    commercial?: {
+      currency: "GBP" | "EUR";
+      periodYears: number;
+      vendors: Array<{ vendorId: string; vendorName: string; oneOffCost: number | null; annualCost: number | null; periodTotal: number | null; notes: string }>;
+      cheapestVendorIds: string[];
+    };
   };
   vendorNames: Array<{ vendorId: string; vendorName: string }>;
   comparison: Array<{
@@ -140,6 +146,22 @@ export function buildReportWorkbook(report: ProjectReport, generatedAt: Date) {
     ["Vendor", "Requirement ID", "Original", "New", "Original comment", "New comment", "Amended by", "Reason", "Date"],
     ...report.amendments.map((row) => [row.vendorName, row.requirementId, metLabel(row.originalScore), metLabel(row.newScore), row.originalComment, row.newComment, row.amendedBy, row.reason, formatReportDate(row.amendedAt)]),
   ]), "Amendments");
+
+  const commercial = report.summary.commercial;
+  const currencyName = commercial?.currency === "EUR" ? "EUR" : "GBP";
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
+    [`Costs in ${currencyName}. ${commercial?.periodYears ?? 5}-year total = one-off + annual x ${commercial?.periodYears ?? 5}. Shown beside the fit score, never added into it.`],
+    ["Vendor", `One-off (${currencyName})`, `Annual (${currencyName})`, `${commercial?.periodYears ?? 5}-year total (${currencyName})`, "Fit score (combined)", "Lowest total", "Notes"],
+    ...(commercial?.vendors ?? []).map((row) => [
+      row.vendorName,
+      row.oneOffCost ?? "",
+      row.annualCost ?? "",
+      row.periodTotal ?? "",
+      report.summary.vendors.find((vendor) => vendor.vendorId === row.vendorId)?.totals.scorers.combined ?? "",
+      commercial?.cheapestVendorIds.includes(row.vendorId) ? "Yes" : "",
+      row.notes,
+    ]),
+  ]), "Commercial");
 
   XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
     ["Vendor", "Requirement ID", "Agreed verdict", "Reason", "Recorded by", "Date"],

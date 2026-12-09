@@ -39,7 +39,7 @@ describe("sign-off report Excel export", () => {
   const rows = (sheet: string) => XLSX.utils.sheet_to_json<string[]>(workbook.Sheets[sheet], { header: 1 });
 
   test("has one tab per part of the report", () => {
-    expect(workbook.SheetNames).toEqual(["Summary", "Comparison", "Scorer scores", "Overall views", "Amendments", "Agreed verdicts"]);
+    expect(workbook.SheetNames).toEqual(["Summary", "Comparison", "Scorer scores", "Overall views", "Amendments", "Commercial", "Agreed verdicts"]);
   });
 
   test("summary shows the leader, the range and each vendor's totals", () => {

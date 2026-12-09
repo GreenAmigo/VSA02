@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { useConvexAuth, useQuery } from "convex/react";
+import { useEffect, useState } from "react";
+import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { useAuth } from "@workos-inc/authkit-nextjs/components";
 
 import { api } from "../../convex/_generated/api";
@@ -18,6 +18,8 @@ import {
   requirementTypePillClassName,
 } from "./consultant-workspace-pages";
 import { mustWarning } from "../lib/mustWarning";
+import { formatMoney, parseMoneyInput, type CostCurrency } from "../lib/money";
+import { friendlyErrorMessage } from "../lib/errorMessage";
 
 // Chart colours: validated for contrast and colour-blind separation; both stay above 3:1 on the light theme too.
 const REQUIREMENTS_COLOUR = "#0284c7"; // sky-600
@@ -36,6 +38,187 @@ function formatDate(timestamp: number | null | undefined) {
 /** Dashboard sections fold down to their title (closed by default), like the project page. */
 function Panel({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return <CollapsibleSection title={title} subtitle={subtitle}>{children}</CollapsibleSection>;
+}
+
+type CommercialRow = {
+  vendorId: string;
+  vendorName: string;
+  oneOffCost: number | null;
+  annualCost: number | null;
+  periodTotal: number | null;
+  notes: string;
+  updatedByDisplayName: string | null;
+  updatedAt: number | null;
+};
+
+export type CommercialData = {
+  currency: CostCurrency;
+  periodYears: number;
+  vendors: CommercialRow[];
+  cheapestVendorIds: string[];
+};
+
+function CommercialCostEditor({ projectId, row, currency, onDone }: { projectId: string; row: CommercialRow; currency: CostCurrency; onDone: () => void }) {
+  const setVendorCosts = useMutation((api as any).commercial.setVendorCosts);
+  const clearVendorCosts = useMutation((api as any).commercial.clearVendorCosts);
+  const [oneOff, setOneOff] = useState(row.oneOffCost === null ? "" : String(row.oneOffCost));
+  const [annual, setAnnual] = useState(row.annualCost === null ? "" : String(row.annualCost));
+  const [notes, setNotes] = useState(row.notes);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const symbol = currency === "EUR" ? "€" : "£";
+
+  const save = async () => {
+    const oneOffValue = parseMoneyInput(oneOff);
+    const annualValue = parseMoneyInput(annual);
+    if (oneOffValue === null || annualValue === null) {
+      setError("Enter both costs as amounts, for example 12500 or 12,500.50. Use 0 if there is no cost.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await setVendorCosts({ projectId: projectId as any, vendorId: row.vendorId as any, oneOffCost: oneOffValue, annualCost: annualValue, notes: notes.trim() || undefined });
+      onDone();
+    } catch (caught) {
+      setError(friendlyErrorMessage(caught, "Unable to save these costs."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await clearVendorCosts({ projectId: projectId as any, vendorId: row.vendorId as any });
+      onDone();
+    } catch (caught) {
+      setError(friendlyErrorMessage(caught, "Unable to remove these costs."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const input = "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600";
+  return (
+    <div className="mt-2 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 md:grid-cols-2">
+      <label className="text-sm text-slate-700">
+        <span className="mb-1 block">One-off cost ({symbol})</span>
+        <input inputMode="decimal" value={oneOff} onChange={(event) => setOneOff(event.target.value)} className={input} placeholder="For example 25000" />
+      </label>
+      <label className="text-sm text-slate-700">
+        <span className="mb-1 block">Annual cost ({symbol})</span>
+        <input inputMode="decimal" value={annual} onChange={(event) => setAnnual(event.target.value)} className={input} placeholder="For example 12000" />
+      </label>
+      <label className="text-sm text-slate-700 md:col-span-2">
+        <span className="mb-1 block">Notes (optional): contract terms, what's included, assumptions</span>
+        <textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={2} className={input} />
+      </label>
+      {error ? <p role="alert" className="text-sm text-rose-700 md:col-span-2">{error}</p> : null}
+      <div className="flex flex-wrap gap-2 md:col-span-2">
+        <button type="button" onClick={() => void save()} disabled={busy} className="rounded-xl bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-60">Save costs</button>
+        <button type="button" onClick={onDone} disabled={busy} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:border-slate-400">Cancel</button>
+        {row.periodTotal !== null ? (
+          <button type="button" onClick={() => void remove()} disabled={busy} className="rounded-xl border border-rose-300 bg-white px-3 py-2 text-sm text-rose-800 hover:border-rose-500 disabled:opacity-60">Remove costs</button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** Each vendor's costs over the project's comparison period, beside (never added into) the fit score. */
+export function CommercialPanel({ projectId, commercial, fitCombinedByVendor }: { projectId: string; commercial: CommercialData; fitCombinedByVendor: Map<string, number> }) {
+  const updateSettings = useMutation((api as any).commercial.updateCommercialSettings);
+  const [editingVendorId, setEditingVendorId] = useState<string | null>(null);
+  const [currency, setCurrency] = useState<CostCurrency>(commercial.currency);
+  const [years, setYears] = useState(String(commercial.periodYears));
+  const [settingsNotice, setSettingsNotice] = useState<{ kind: "success" | "error"; message: string } | null>(null);
+
+  useEffect(() => { setCurrency(commercial.currency); }, [commercial.currency]);
+  useEffect(() => { setYears(String(commercial.periodYears)); }, [commercial.periodYears]);
+
+  const saveSettings = async () => {
+    const yearsValue = Number(years);
+    if (!Number.isInteger(yearsValue) || yearsValue < 1 || yearsValue > 10) {
+      setSettingsNotice({ kind: "error", message: "The comparison period must be a whole number of years from 1 to 10." });
+      return;
+    }
+    try {
+      await updateSettings({ projectId: projectId as any, costCurrency: currency, costPeriodYears: yearsValue });
+      setSettingsNotice({ kind: "success", message: "Commercial settings saved." });
+    } catch (caught) {
+      setSettingsNotice({ kind: "error", message: friendlyErrorMessage(caught, "Unable to save the commercial settings.") });
+    }
+  };
+
+  const periodLabel = `${commercial.periodYears}-year total`;
+  return (
+    <div>
+      <div className="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+        <label className="text-sm text-slate-700">
+          <span className="mb-1 block">Currency</span>
+          <select value={currency} onChange={(event) => setCurrency(event.target.value as CostCurrency)} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900">
+            <option value="GBP">£ Pounds</option>
+            <option value="EUR">€ Euros</option>
+          </select>
+        </label>
+        <label className="text-sm text-slate-700">
+          <span className="mb-1 block">Comparison period (years)</span>
+          <input type="number" min={1} max={10} step={1} value={years} onChange={(event) => setYears(event.target.value)} className="w-24 rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900" />
+        </label>
+        <button type="button" onClick={() => void saveSettings()} className="rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-800 hover:border-sky-500">Save settings</button>
+        {settingsNotice ? <p role={settingsNotice.kind === "error" ? "alert" : "status"} className={`text-sm ${settingsNotice.kind === "error" ? "text-rose-700" : "text-emerald-800"}`}>{settingsNotice.message}</p> : null}
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="text-[13px] text-slate-600">
+            <tr>
+              <th className="py-2 pr-3">Vendor</th>
+              <th className="py-2 pr-3 text-right">One-off</th>
+              <th className="py-2 pr-3 text-right">Annual</th>
+              <th className="py-2 pr-3 text-right">{periodLabel}</th>
+              <th className="py-2 pr-3 text-right">Fit score</th>
+              <th className="py-2 pr-3">Notes</th>
+              <th className="py-2" />
+            </tr>
+          </thead>
+          <tbody>
+            {commercial.vendors.map((row) => {
+              const isCheapest = commercial.cheapestVendorIds.includes(row.vendorId);
+              return (
+                <tr key={row.vendorId} className={`border-t border-slate-200 align-top ${isCheapest ? "bg-emerald-50" : ""}`}>
+                  <td className="py-3 pr-3 font-medium text-slate-900">
+                    {row.vendorName}
+                    {isCheapest ? <span className="ml-2 text-[13px] text-emerald-800">Lowest {periodLabel}{commercial.cheapestVendorIds.length > 1 ? " (tie)" : ""}</span> : null}
+                    {editingVendorId === row.vendorId ? (
+                      <CommercialCostEditor projectId={projectId} row={row} currency={commercial.currency} onDone={() => setEditingVendorId(null)} />
+                    ) : null}
+                  </td>
+                  <td className="py-3 pr-3 text-right text-slate-700">{formatMoney(row.oneOffCost, commercial.currency)}</td>
+                  <td className="py-3 pr-3 text-right text-slate-700">{formatMoney(row.annualCost, commercial.currency)}</td>
+                  <td className="py-3 pr-3 text-right font-semibold text-slate-900">{formatMoney(row.periodTotal, commercial.currency)}</td>
+                  <td className="py-3 pr-3 text-right text-slate-700">{formatTotal(fitCombinedByVendor.get(row.vendorId) ?? 0)}</td>
+                  <td className="py-3 pr-3 text-[13px] text-slate-600">{row.notes || "-"}</td>
+                  <td className="py-3 text-right">
+                    {editingVendorId === row.vendorId ? null : (
+                      <button type="button" onClick={() => setEditingVendorId(row.vendorId)} className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-[13px] text-slate-700 hover:border-slate-400">
+                        {row.periodTotal === null ? "Enter costs" : "Edit"}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-[13px] text-slate-600">
+        {periodLabel} = one-off + annual × {commercial.periodYears}. Costs are shown beside the fit score and are never added into it.
+      </p>
+    </div>
+  );
 }
 
 export function ProjectDashboardPage({ companyId, projectId }: { companyId: string; projectId: string }) {
@@ -171,7 +354,9 @@ export function ProjectDashboardPage({ companyId, projectId }: { companyId: stri
         ) : null}
       </section>
 
-      <Panel title="Vendor totals" subtitle="Weighted total = priority (Must 9, Should 3, Could 1) × verdict (Met = 1, Not met = 0). Out of scope and withdrawn requirements are excluded.">
+      <Panel title="Vendor totals" subtitle={dashboard.scoringScale === "three-point"
+        ? "Weighted total = priority (Must 9, Should 3, Could 1) × the average of the scorers' values (Met 1, Partly met 0.5, Not met 0), or the agreed verdict on a split. Out of scope and withdrawn requirements are excluded."
+        : "Weighted total = priority (Must 9, Should 3, Could 1) × verdict (Met = 1, Not met = 0), or the agreed verdict on a split. Out of scope and withdrawn requirements are excluded."}>
         {vendors.length === 0 ? <p className="text-sm text-slate-600">No vendors are assigned to this project yet.</p> : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-left text-sm">
@@ -231,6 +416,19 @@ export function ProjectDashboardPage({ companyId, projectId }: { companyId: stri
           </div>
         )}
       </Panel>
+
+      {vendors.length > 0 && dashboard.commercial ? (
+        <Panel
+          title="Commercial comparison"
+          subtitle={`Costs over ${dashboard.commercial.periodYears} years, beside the fit score${dashboard.commercial.vendors.some((row: CommercialRow) => row.periodTotal === null) ? ": some vendors' costs not entered yet" : ""}`}
+        >
+          <CommercialPanel
+            projectId={projectId}
+            commercial={dashboard.commercial as CommercialData}
+            fitCombinedByVendor={new Map(vendors.map((vendor) => [vendor.vendorId as string, vendor.totals.scorers.combined]))}
+          />
+        </Panel>
+      ) : null}
 
       {vendors.length > 0 ? (
         <Panel title="Vendor comparison" subtitle={basis === "scorers" ? "Combined weighted totals from scorers' scores" : "Combined weighted totals from vendor self-scores"}>

@@ -50,6 +50,13 @@ This is a multi-company app for IT vendor selection. Each company has its own us
   - each scorer score stores the scorer department snapshot at entry time for reporting accuracy
 - Record who entered every score and when.
 
+## Commercial comparison
+- Consultants and company admins enter each vendor's one-off and annual cost (plus optional notes) on the project dashboard (table `vendorCosts`, convex/commercial.ts).
+- One currency per project (GBP default, or EUR; no conversion) and one comparison period per project (1 to 10 years, default 5).
+- Period total = one-off + annual x years (convex/commercialMaths.ts). The lowest total is highlighted.
+- Shown beside the fit score on the dashboard, in the sign-off report and on the export's "Commercial" sheet; costs are NEVER added into the fit score.
+- Vendors and scorers never see costs.
+
 ## Vendor views
 - For each vendor, each assigned scorer can write and edit their own overall views until the scorer deadline.
 - Scorer views save automatically and show a clear saved state in the scorer UI.

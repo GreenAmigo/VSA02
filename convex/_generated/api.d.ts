@@ -13,6 +13,8 @@ import type * as admin from "../admin.js";
 import type * as agreedVerdictData from "../agreedVerdictData.js";
 import type * as agreedVerdicts from "../agreedVerdicts.js";
 import type * as branding from "../branding.js";
+import type * as commercial from "../commercial.js";
+import type * as commercialMaths from "../commercialMaths.js";
 import type * as dashboard from "../dashboard.js";
 import type * as deadlines from "../deadlines.js";
 import type * as identityEmail from "../identityEmail.js";
@@ -47,6 +49,8 @@ declare const fullApi: ApiFromModules<{
   agreedVerdictData: typeof agreedVerdictData;
   agreedVerdicts: typeof agreedVerdicts;
   branding: typeof branding;
+  commercial: typeof commercial;
+  commercialMaths: typeof commercialMaths;
   dashboard: typeof dashboard;
   deadlines: typeof deadlines;
   identityEmail: typeof identityEmail;

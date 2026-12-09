@@ -1,4 +1,6 @@
 import { query, type QueryCtx } from "./_generated/server";
+import { loadVendorCosts } from "./commercial";
+import { periodTotal, pickCheapest, projectCostCurrency, projectCostPeriodYears } from "./commercialMaths";
 import { loadAgreedVerdicts, verdictValues } from "./agreedVerdictData";
 import type { Doc, Id } from "./_generated/dataModel";
 import { v } from "convex/values";
@@ -156,6 +158,28 @@ export async function buildProjectDashboard(ctx: QueryCtx, project: Doc<"project
       hasAnyScore: row.totals.coverage.vendorAnswered > 0,
     })));
 
+    // Commercial comparison: beside the fit score, never added into it.
+    const costPeriodYears = projectCostPeriodYears(project);
+    const costRows = await Promise.all(vendorRows.map(async (row) => {
+      const costs = await loadVendorCosts(ctx, args.projectId, row.vendorId);
+      return {
+        vendorId: row.vendorId,
+        vendorName: row.vendorName,
+        oneOffCost: costs?.oneOffCost ?? null,
+        annualCost: costs?.annualCost ?? null,
+        periodTotal: costs ? periodTotal(costs.oneOffCost, costs.annualCost, costPeriodYears) : null,
+        notes: costs?.notes ?? "",
+        updatedByDisplayName: costs?.updatedByDisplayName ?? null,
+        updatedAt: costs?.updatedAt ?? null,
+      };
+    }));
+    const commercial = {
+      currency: projectCostCurrency(project),
+      periodYears: costPeriodYears,
+      vendors: costRows,
+      cheapestVendorIds: pickCheapest(costRows.map((row) => ({ vendorId: row.vendorId, total: row.periodTotal }))),
+    };
+
     const allScoringComplete = assignedScorerUserIds.length > 0 && vendorRows.length > 0
       && vendorRows.every((row) => row.scorersCompleted === assignedScorerUserIds.length);
 
@@ -171,6 +195,7 @@ export async function buildProjectDashboard(ctx: QueryCtx, project: Doc<"project
       scorerHistoryMigrationRequired,
       hasDataConflicts: vendorRows.some((row) => row.hasScorerConflicts || row.hasAnswerConflicts),
       vendors: vendorRows,
+      commercial,
       leader: {
         scorers: { ...scorerLeader, isProvisional: !allScoringComplete },
         vendorSelf: { ...vendorSelfLeader, isProvisional: !allScoringComplete },
