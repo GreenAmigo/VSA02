@@ -10,7 +10,15 @@ const { useQueryMock, useAuthMock, useConvexAuthMock } = vi.hoisted(() => ({
   useConvexAuthMock: vi.fn(),
 }));
 
-vi.mock("convex/react", () => ({ useQuery: useQueryMock, useMutation: vi.fn(() => vi.fn()), useConvexAuth: useConvexAuthMock }));
+// The "My to-do" widgets make their own data requests; set them aside so each test's ordered pretend answers stay in step.
+vi.mock("convex/react", async () => {
+  const { getFunctionName } = await import("convex/server");
+  return {
+    useQuery: (ref: any, args: any) => (getFunctionName(ref).startsWith("todo:") ? undefined : useQueryMock(ref, args)),
+    useMutation: vi.fn(() => vi.fn()),
+    useConvexAuth: useConvexAuthMock,
+  };
+});
 vi.mock("@workos-inc/authkit-nextjs/components", () => ({ useAuth: useAuthMock }));
 vi.mock("./sign-out-button", () => ({ SignOutButton: () => <button type="button">Sign out</button> }));
 

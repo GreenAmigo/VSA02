@@ -133,3 +133,17 @@ export async function loadProjectAccess(
     consultant, companyAdmin, projectMember, canManage, canView,
   };
 }
+
+/** Company-level management: Consultants and the company's own admins; never vendors. */
+export async function loadCompanyManager(
+  ctx: Pick<QueryCtx, "db">,
+  companyId: Id<"companies">,
+  identity: AccessIdentity,
+) {
+  if (await findVendorMembershipForIdentity(ctx, companyId, identity)) {
+    return { isVendorIdentity: true, consultant: null, companyAdmin: null, canManage: false };
+  }
+  const consultant = await findActiveConsultant(ctx, identity);
+  const companyAdmin = await findActiveCompanyAdmin(ctx, companyId, identity);
+  return { isVendorIdentity: false, consultant, companyAdmin, canManage: Boolean(consultant || companyAdmin) };
+}

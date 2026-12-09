@@ -1,0 +1,212 @@
+// "My to-do": what the signed-in person needs to do in a workspace, worked out
+// live from existing data (nothing extra is stored, so it is always up to date).
+// Queries never read the clock: deadlines are returned as dates and the page
+// shows "in 3 days" or "overdue" itself.
+import { query, type QueryCtx } from "./_generated/server";
+import { v } from "convex/values";
+import type { Doc, Id } from "./_generated/dataModel";
+import { findActiveConsultant, loadCompanyManager, loadProjectAccess, type AccessIdentity } from "./projectAccess";
+import { buildProjectDashboard } from "./dashboard";
+import { buildScorerWorkboardRows, buildVendorProgress, findScorerScopes } from "./scores";
+
+export type TodoItem = {
+  key: string;
+  role: "admin" | "scorer" | "vendor";
+  /** "action" items count towards the badge; "info" items are good news. */
+  tone: "action" | "info";
+  projectId: Id<"projects"> | null;
+  projectName: string | null;
+  title: string;
+  detail: string | null;
+  href: string;
+  deadlineAt: number | null;
+};
+
+function plural(count: number, one: string, many: string) {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+function earliest(values: Array<number | null | undefined>) {
+  const dates = values.filter((value): value is number => typeof value === "number");
+  return dates.length > 0 ? Math.min(...dates) : null;
+}
+
+async function projectTodos(ctx: QueryCtx, project: Doc<"projects">, identity: AccessIdentity): Promise<TodoItem[]> {
+  const access = await loadProjectAccess(ctx, project._id, identity);
+  const base = `/workspaces/${project.companyId}`;
+  const projectHref = `${base}/projects/${project._id}`;
+  const items: TodoItem[] = [];
+  const item = (partial: Omit<TodoItem, "projectId" | "projectName" | "detail" | "deadlineAt"> & Partial<TodoItem>): TodoItem => ({
+    projectId: project._id, projectName: project.name, detail: null, deadlineAt: null, ...partial,
+  });
+
+  // Vendor contacts: answer, then submit.
+  if (access.isVendorIdentity) {
+    if (!access.vendor) return items;
+    const progress = await buildVendorProgress(ctx, project, access.vendor.organization._id);
+    if (progress.status === "submitted" || progress.totalRequirements === 0) return items;
+    const left = progress.totalRequirements - progress.answeredCount;
+    items.push(item({
+      key: `vendor:${project._id}`,
+      role: "vendor",
+      tone: "action",
+      title: left > 0
+        ? `Answer ${left} of ${progress.totalRequirements} requirements`
+        : "Submit your answers",
+      href: `${projectHref}/answer-requirements`,
+      deadlineAt: progress.deadlineAt,
+    }));
+    return items;
+  }
+
+  // Scorers (including admins who are also assigned as scorers).
+  const scopes = await findScorerScopes(ctx, project, access.userIds);
+  if (scopes.length > 0) {
+    const rows = await buildScorerWorkboardRows(ctx, project, scopes[0].scopeKey);
+    const scorerDeadlineAt = typeof project.scorerDeadline === "number" ? project.scorerDeadline : null;
+    for (const row of rows) {
+      if (row.status === "completed" || row.totalRequirements === 0) continue;
+      const vendorProgress = await buildVendorProgress(ctx, project, row.vendorId);
+      const left = Math.max(row.totalRequirements - row.answeredCount, 0);
+      items.push(item({
+        key: `scorer:${project._id}:${row.vendorId}`,
+        role: "scorer",
+        tone: "action",
+        title: left > 0
+          ? `Score ${row.vendorName}: ${left} of ${row.totalRequirements} left`
+          : `Mark ${row.vendorName} as complete`,
+        detail: vendorProgress.status === "submitted" ? null : "This vendor hasn't submitted their answers yet.",
+        href: `${base}/scoring`,
+        deadlineAt: scorerDeadlineAt,
+      }));
+    }
+  }
+
+  // Consultants and company admins: what is blocking the project.
+  if (access.canManage) {
+    const hasRequirement = await ctx.db.query("requirements")
+      .withIndex("by_company_project", (q) => q.eq("companyId", project.companyId).eq("projectId", project._id))
+      .first();
+    const dashboard = await buildProjectDashboard(ctx, project, project._id);
+
+    if (!hasRequirement) {
+      items.push(item({ key: `admin:${project._id}:requirements`, role: "admin", tone: "action", title: "Add requirements", href: projectHref }));
+    }
+    if (dashboard.assignedScorerCount === 0) {
+      items.push(item({ key: `admin:${project._id}:scorers`, role: "admin", tone: "action", title: "Assign scorers", href: projectHref }));
+    }
+    if (dashboard.vendors.length === 0) {
+      items.push(item({ key: `admin:${project._id}:vendors`, role: "admin", tone: "action", title: "Add vendors", href: projectHref }));
+    }
+
+    const notSubmitted = dashboard.vendors.filter((vendor) => vendor.submission.status !== "submitted");
+    if (dashboard.vendors.length > 0 && notSubmitted.length > 0) {
+      items.push(item({
+        key: `admin:${project._id}:vendor-submissions`,
+        role: "admin",
+        tone: "action",
+        title: `${notSubmitted.length} of ${plural(dashboard.vendors.length, "vendor", "vendors")} ${notSubmitted.length === 1 ? "hasn't" : "haven't"} submitted`,
+        detail: notSubmitted.map((vendor) => vendor.vendorName).join(", "),
+        href: `${projectHref}/dashboard`,
+        deadlineAt: earliest(notSubmitted.map((vendor) => vendor.submission.deadlineAt)),
+      }));
+    }
+
+    const unfinished = new Map<string, string>();
+    for (const vendor of dashboard.vendors) {
+      if (vendor.submission.status !== "submitted") continue;
+      for (const scorer of vendor.scorerProgress) {
+        if (!scorer.completed) unfinished.set(scorer.userId, scorer.name);
+      }
+    }
+    if (unfinished.size > 0) {
+      items.push(item({
+        key: `admin:${project._id}:scorers-unfinished`,
+        role: "admin",
+        tone: "action",
+        title: `${plural(unfinished.size, "scorer is", "scorers are")} still scoring`,
+        detail: [...unfinished.values()].join(", "),
+        href: `${projectHref}/dashboard`,
+        deadlineAt: dashboard.scorerDeadlineAt,
+      }));
+    }
+
+    if (dashboard.vendors.length > 0 && dashboard.assignedScorerCount > 0 && !dashboard.leader.scorers.isProvisional) {
+      items.push(item({
+        key: `admin:${project._id}:report-ready`,
+        role: "admin",
+        tone: "info",
+        title: "Scoring complete: the sign-off report is ready",
+        href: `${projectHref}/report`,
+      }));
+    }
+  }
+
+  return items;
+}
+
+async function workspaceTodos(ctx: QueryCtx, companyId: Id<"companies">, identity: AccessIdentity): Promise<TodoItem[]> {
+  const company = await ctx.db.get(companyId);
+  if (!company || company.isActive === false) return [];
+
+  const items: TodoItem[] = [];
+  const projects = ctx.db.query("projects").withIndex("by_company", (q) => q.eq("companyId", companyId));
+  for await (const project of projects) {
+    if (project.isArchived) continue;
+    items.push(...await projectTodos(ctx, project, identity));
+  }
+
+  const manager = await loadCompanyManager(ctx, companyId, identity);
+  if (manager.canManage) {
+    let pending = 0;
+    const invites = ctx.db.query("workspaceInvites")
+      .withIndex("by_company_status", (q) => q.eq("companyId", companyId).eq("status", "invited"));
+    for await (const invite of invites) {
+      if (invite.role !== "vendor") pending += 1;
+    }
+    if (pending > 0) {
+      items.push({
+        key: "admin:invitations",
+        role: "admin",
+        tone: "action",
+        projectId: null,
+        projectName: null,
+        title: `${plural(pending, "invitation hasn't", "invitations haven't")} been accepted yet`,
+        detail: "Resend them from the People page with Copy invitation or Open in email.",
+        href: `/workspaces/${companyId}/people`,
+        deadlineAt: null,
+      });
+    }
+  }
+
+  return items;
+}
+
+export const getMyWorkspaceTodos = query({
+  args: { companyId: v.id("companies") },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return { items: [] as TodoItem[], actionCount: 0 };
+    const items = await workspaceTodos(ctx, args.companyId, identity);
+    return { items, actionCount: items.filter((entry) => entry.tone === "action").length };
+  },
+});
+
+/** For Consultants' workspace list: how many things need attention in each workspace. */
+export const listConsultantTodoCounts = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return [] as Array<{ companyId: Id<"companies">; actionCount: number }>;
+    // Only Consultants see counts across every workspace.
+    if (!await findActiveConsultant(ctx, identity)) return [];
+    const companies = await ctx.db.query("companies").take(500);
+    const results: Array<{ companyId: Id<"companies">; actionCount: number }> = [];
+    for (const company of companies) {
+      if (company.isActive === false) continue;
+      const items = await workspaceTodos(ctx, company._id, identity);
+      results.push({ companyId: company._id, actionCount: items.filter((entry) => entry.tone === "action").length });
+    }
+    return results;
+  },
+});

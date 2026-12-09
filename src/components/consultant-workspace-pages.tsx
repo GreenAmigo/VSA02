@@ -11,6 +11,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { parseRequirementFileWithIssues, toRequirementImportRows, type RequirementImportRow } from "../lib/projectRequirements";
 import { SignOutButton } from "./sign-out-button";
 import { InvitationShareButtons, invitationSenderName } from "./invitation-share-buttons";
+import { ConsultantWorkspaceTodoPill, TodoCountBadge, WorkspaceTodoPanel } from "./workspace-todo";
 import { SignedInPanel } from "./signed-in-panel";
 import { WorkspaceBrandingPanel } from "./workspace-branding-panel";
 
@@ -1796,6 +1797,7 @@ export function WorkspaceShell({
                     className={`rounded-xl border px-3 py-2 text-sm capitalize ${activeTab === tab.key ? "border-sky-500 bg-sky-500/10 text-sky-200" : "border-slate-700 bg-slate-950 text-slate-300"}`}
                   >
                     {tab.label}
+                    {tab.key === "overview" ? <TodoCountBadge companyId={workspace.id} /> : null}
                   </Link>
                 ))}
               </div>
@@ -2105,6 +2107,7 @@ export function ConsultantWorkspaceDirectoryPage() {
                     <h2 className="mt-2 text-xl font-semibold text-white">{company.name}</h2>
                   </div>
                   <div className="flex gap-2">
+                    {access.isConsultant && company.isActive !== false ? <ConsultantWorkspaceTodoPill companyId={company._id} /> : null}
                     {company.isActive === false ? <StatusPill label="ARCHIVED" className="border-amber-500/50 bg-amber-500/10 text-amber-200" /> : null}
                     {company.isTestData ? <StatusPill label="TEST" className="border-rose-500/50 bg-rose-500/10 text-rose-200" /> : null}
                   </div>
@@ -2469,6 +2472,7 @@ export function ConsultantWorkspaceOverviewPage({ companyId }: { companyId: stri
       serverLookupId={access.subject ?? access.tokenIdentifier ?? "unknown"}
       showConsultantLinks={!isVendorView && Boolean(access.isConsultant)}
     >
+      <WorkspaceTodoPanel companyId={workspace.id} />
       {isVendorView ? (
         <section className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
           <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">

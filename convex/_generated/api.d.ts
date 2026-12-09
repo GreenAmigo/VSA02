@@ -25,6 +25,7 @@ import type * as scorerHistory from "../scorerHistory.js";
 import type * as scorerNames from "../scorerNames.js";
 import type * as scores from "../scores.js";
 import type * as security from "../security.js";
+import type * as todo from "../todo.js";
 import type * as vendorAnswerBackfill from "../vendorAnswerBackfill.js";
 import type * as vendorAnswers from "../vendorAnswers.js";
 import type * as vendorDeadlines from "../vendorDeadlines.js";
@@ -55,6 +56,7 @@ declare const fullApi: ApiFromModules<{
   scorerNames: typeof scorerNames;
   scores: typeof scores;
   security: typeof security;
+  todo: typeof todo;
   vendorAnswerBackfill: typeof vendorAnswerBackfill;
   vendorAnswers: typeof vendorAnswers;
   vendorDeadlines: typeof vendorDeadlines;

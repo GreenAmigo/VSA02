@@ -658,6 +658,40 @@ export const submitVendorAnswers = mutation({
   },
 });
 
+/** A vendor's answering progress on a project. Shared by the vendor status screen and the to-do list. */
+export async function buildVendorProgress(ctx: any, project: any, vendorId: Id<"vendorOrganizations">) {
+  const activeRequirements = await ctx.db
+    .query("requirements")
+    .withIndex("by_company_project", (q: any) => q.eq("companyId", project.companyId).eq("projectId", project._id))
+    .collect();
+
+  const eligibleRequirements = activeRequirements.filter((row: any) => row.status === "active" && row.priority !== 0);
+  const answerState = await getProjectVendorAnswerState(ctx, project);
+  const answeredIds = new Set(getUnconflictedVendorAnswers(answerState, vendorId).keys());
+  const answeredCount = eligibleRequirements.filter((row: any) => answeredIds.has(row.requirementId)).length;
+  const deadlineState = await getVendorDeadline(ctx, project._id, vendorId);
+  const deadline = deadlineState.deadline;
+  const deadlineAt = getEffectiveVendorDueAt(project, deadline);
+  const hasSubmitted = deadline?.status === "submitted";
+
+  let status: "not-started" | "in-progress" | "submitted" = "not-started";
+  if (hasSubmitted) {
+    status = "submitted";
+  } else if (answeredCount > 0) {
+    status = "in-progress";
+  }
+
+  return {
+    status,
+    answeredCount,
+    totalRequirements: eligibleRequirements.length as number,
+    submittedAt: deadline?.submittedAt ?? null,
+    deadlineAt,
+    migrationRequired: answerState.migrationRequired,
+    deadlineConflict: deadlineState.hasConflict,
+  };
+}
+
 export const getVendorScoringStatus = query({
   args: {
     projectId: v.id("projects"),
@@ -674,42 +708,23 @@ export const getVendorScoringStatus = query({
       throw new Error("Vendor can only view their own scoring status");
     }
 
-    const activeRequirements = await ctx.db
-      .query("requirements")
-      .withIndex("by_company_project", (q) => q.eq("companyId", project.companyId).eq("projectId", args.projectId))
-      .collect();
-
-    const eligibleRequirements = activeRequirements.filter((row) => row.status === "active" && row.priority !== 0);
     const vendor = member.role === "vendor"
       ? { vendorId: member.vendorId }
       : findProjectVendorByUserId(await getProjectVendors(ctx, project), args.vendorUserId);
     if (!vendor) throw new Error("Vendor not assigned to this project");
-    const answerState = await getProjectVendorAnswerState(ctx, project);
-    const answeredIds = new Set(getUnconflictedVendorAnswers(answerState, vendor.vendorId).keys());
-    const answeredCount = eligibleRequirements.filter((row) => answeredIds.has(row.requirementId)).length;
-    const deadlineState = await getVendorDeadline(ctx, args.projectId, vendor.vendorId);
-    const deadline = deadlineState.deadline;
-    const deadlineAt = getEffectiveVendorDueAt(project, deadline);
-    const hasSubmitted = deadline?.status === "submitted";
-
-    let status: "not-started" | "in-progress" | "submitted" = "not-started";
-    if (hasSubmitted) {
-      status = "submitted";
-    } else if (answeredCount > 0) {
-      status = "in-progress";
-    }
+    const progress = await buildVendorProgress(ctx, project, vendor.vendorId);
 
     return {
       projectId: args.projectId,
       vendorUserId: args.vendorUserId,
-      migrationRequired: answerState.migrationRequired,
+      migrationRequired: progress.migrationRequired,
       deadlineMigrationRequired: await vendorDeadlinesNeedMigration(ctx, args.projectId),
-      deadlineConflict: deadlineState.hasConflict,
-      status,
-      answeredCount,
-      totalRequirements: eligibleRequirements.length,
-      submittedAt: deadline?.submittedAt ?? null,
-      deadlineAt,
+      deadlineConflict: progress.deadlineConflict,
+      status: progress.status,
+      answeredCount: progress.answeredCount,
+      totalRequirements: progress.totalRequirements,
+      submittedAt: progress.submittedAt,
+      deadlineAt: progress.deadlineAt,
     };
   },
 });
@@ -1314,16 +1329,14 @@ export const getProjectRequirementComparison = query({
   },
 });
 
-export const getScorerWorkboard = query({
-  args: scorerWorkboardValidator,
-  handler: async (ctx, args) => {
-    const { project, identity, userIds } = await assertScorerAccess(ctx, args.projectId);
-    const scopes = await resolveScorerScopes(ctx, project, userIds);
-    const activeScope = resolveActiveScope(scopes, args.scopeKey);
-    const requirements = await listScoringRequirements(ctx, project);
-    const vendorRows = await getProjectVendors(ctx, project);
+/** Per-vendor scoring progress for one scorer scope. Shared by the scorer workboard and the to-do list. */
+export async function buildScorerWorkboardRows(ctx: any, project: any, scopeKey: string) {
+  const args = { projectId: project._id };
+  const activeScope = { scopeKey };
+  const requirements = await listScoringRequirements(ctx, project);
+  const vendorRows = await getProjectVendors(ctx, project);
 
-    const rows = await Promise.all(vendorRows.map(async (vendor) => {
+  return await Promise.all(vendorRows.map(async (vendor) => {
       const scorerHistory = await getVendorScorerHistory(ctx, args.projectId, vendor.vendorId);
       const scorerScores = scorerHistory.scores.filter((row) => row.scorerScopeKey === activeScope.scopeKey);
       const answeredCount = new Set(scorerScores.map((row) => row.requirementId)).size;
@@ -1351,7 +1364,25 @@ export const getScorerWorkboard = query({
         completedAt: completion?.completedAt ?? null,
         lastScoredAt: completion?.lastScoredAt ?? null,
       };
-    }));
+  }));
+}
+
+/** The caller's scorer scopes on a project, or none. Shared with the to-do list. */
+export async function findScorerScopes(ctx: any, project: any, userIds: string[]) {
+  try {
+    return await resolveScorerScopes(ctx, project, userIds);
+  } catch {
+    return [];
+  }
+}
+
+export const getScorerWorkboard = query({
+  args: scorerWorkboardValidator,
+  handler: async (ctx, args) => {
+    const { project, identity, userIds } = await assertScorerAccess(ctx, args.projectId);
+    const scopes = await resolveScorerScopes(ctx, project, userIds);
+    const activeScope = resolveActiveScope(scopes, args.scopeKey);
+    const rows = await buildScorerWorkboardRows(ctx, project, activeScope.scopeKey);
 
     return {
       projectId: args.projectId,
