@@ -14,6 +14,7 @@ import { InvitationShareButtons, invitationSenderName } from "./invitation-share
 import { ConsultantWorkspaceTodoPill, TodoCountBadge, WorkspaceTodoPanel } from "./workspace-todo";
 import { moveForKey, nextUnscoredIndex, scoreForKey, scoreWord } from "../lib/scorerKeyboard";
 import { reviewVendorAnswers } from "../lib/vendorSubmitReview";
+import { useConfirmDialog } from "./confirm-dialog";
 import { SignedInPanel } from "./signed-in-panel";
 import { WorkspaceBrandingPanel } from "./workspace-branding-panel";
 
@@ -226,6 +227,7 @@ type ProjectDetailProject = {
 };
 
 function ProjectEditPanel({ companyId, projectId, project }: { companyId: string; projectId: string; project: ProjectDetailProject }) {
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const updateProject = useMutation((api as any).admin.updateProject);
   const archiveProject = useMutation((api as any).admin.archiveProject);
   const restoreProject = useMutation((api as any).admin.restoreProject);
@@ -287,7 +289,12 @@ function ProjectEditPanel({ companyId, projectId, project }: { companyId: string
   };
 
   const handleArchiveProject = async () => {
-    if (!window.confirm("Archive this project? You can restore it later.")) {
+    if (!(await confirm({
+      title: "Archive this project?",
+      body: ["It is hidden from the project list for everyone in this workspace.", "Nothing is deleted, and you can restore it later."],
+      confirmLabel: "Archive project",
+      tone: "danger",
+    }))) {
       return;
     }
 
@@ -440,6 +447,7 @@ function ProjectEditPanel({ companyId, projectId, project }: { companyId: string
           </div>
         </div>
       ) : null}
+      {confirmDialog}
     </section>
   );
 }
@@ -2717,6 +2725,7 @@ export function ConsultantWorkspaceOverviewPage({ companyId }: { companyId: stri
 }
 
 export function ConsultantWorkspaceDepartmentsPage({ companyId }: { companyId: string }) {
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const { user, loading: workosLoading } = useAuth();
   const { isLoading: convexLoading, isAuthenticated: convexAuthenticated } = useConvexAuth();
   const isProtectedLoading = workosLoading || convexLoading || !user || !convexAuthenticated;
@@ -2800,7 +2809,12 @@ export function ConsultantWorkspaceDepartmentsPage({ companyId }: { companyId: s
   };
 
   const handleDeactivateDepartment = async (department: { departmentId: string; name: string }) => {
-    const confirmed = window.confirm(`Deactivate ${department.name}?`);
+    const confirmed = await confirm({
+      title: `Deactivate ${department.name}?`,
+      body: ["It will no longer be offered when you invite or move people."],
+      confirmLabel: "Deactivate department",
+      tone: "danger",
+    });
     if (!confirmed) {
       return;
     }
@@ -2901,6 +2915,7 @@ export function ConsultantWorkspaceDepartmentsPage({ companyId }: { companyId: s
           </div>
         )}
       </section>
+    {confirmDialog}
     </WorkspaceShell>
   );
 }
@@ -3091,6 +3106,7 @@ export function ConsultantWorkspaceProjectsPage({ companyId }: { companyId: stri
 }
 
 export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: { companyId: string; projectId: string }) {
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const { user, loading: workosLoading } = useAuth();
   const { isLoading: convexLoading, isAuthenticated: convexAuthenticated } = useConvexAuth();
   const isProtectedLoading = workosLoading || convexLoading || !user || !convexAuthenticated;
@@ -3371,7 +3387,14 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
       return;
     }
 
-    const confirmed = window.confirm("Apply this requirement import now? Existing rows are updated by Requirement ID and missing rows are marked withdrawn.");
+    const confirmed = await confirm({
+      title: "Apply this import?",
+      body: [
+        "Requirements already in the project are updated to match the file, by Requirement ID.",
+        "Requirements missing from the file are marked withdrawn. Nothing is deleted.",
+      ],
+      confirmLabel: "Apply import",
+    });
     if (!confirmed) {
       return;
     }
@@ -4122,6 +4145,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
         </div>
       </CollapsibleSection>
       ) : null}
+    {confirmDialog}
     </WorkspaceShell>
   );
 }
@@ -4556,6 +4580,7 @@ function PersonNameEditor({ companyId, person }: {
 }
 
 export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string }) {
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const { user, loading: workosLoading } = useAuth();
   const { isLoading: convexLoading, isAuthenticated: convexAuthenticated } = useConvexAuth();
   const isProtectedLoading = workosLoading || convexLoading || !user || !convexAuthenticated;
@@ -4650,7 +4675,13 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
   };
 
   const handleCancelInvite = async (person: { email: string; name: string }) => {
-    const confirmed = window.confirm(`Cancel the pending invitation for ${person.email}?`);
+    const confirmed = await confirm({
+      title: `Cancel the invitation for ${person.name || person.email}?`,
+      body: [`If they sign up with ${person.email}, they won't be linked to this workspace.`, "You can invite them again later."],
+      confirmLabel: "Cancel invitation",
+      cancelLabel: "Keep invitation",
+      tone: "danger",
+    });
     if (!confirmed) {
       return;
     }
@@ -4669,8 +4700,17 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
     }
   };
 
-  const handleDeactivate = async (person: { email: string; userId?: string | null }) => {
-    const confirmed = window.confirm(`Deactivate ${person.email} and remove their workspace access?`);
+  const handleDeactivate = async (person: { email: string; name?: string; userId?: string | null }) => {
+    const confirmed = await confirm({
+      title: `Deactivate ${person.name || person.email}?`,
+      body: [
+        "They lose access to this workspace straight away.",
+        "Their scores and answers stay in projects and reports.",
+        "You can reactivate them later from the People page.",
+      ],
+      confirmLabel: "Deactivate",
+      tone: "danger",
+    });
     if (!confirmed) {
       return;
     }
@@ -4690,8 +4730,12 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
     }
   };
 
-  const handleReactivate = async (person: { email: string; userId?: string | null }) => {
-    const confirmed = window.confirm(`Reactivate ${person.email} and restore their previous access?`);
+  const handleReactivate = async (person: { email: string; name?: string; userId?: string | null }) => {
+    const confirmed = await confirm({
+      title: `Reactivate ${person.name || person.email}?`,
+      body: ["Their previous access to this workspace is restored."],
+      confirmLabel: "Reactivate",
+    });
     if (!confirmed) {
       return;
     }
@@ -4943,11 +4987,13 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
           </section>
         ) : null}
       </div>
+    {confirmDialog}
     </WorkspaceShell>
   );
 }
 
 export function ConsultantWorkspaceVendorContactsPage({ companyId, vendorId }: { companyId: string; vendorId: string }) {
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const { user, loading: workosLoading } = useAuth();
   const { isLoading: convexLoading, isAuthenticated: convexAuthenticated } = useConvexAuth();
   const isProtectedLoading = workosLoading || convexLoading || !user || !convexAuthenticated;
@@ -5018,7 +5064,16 @@ export function ConsultantWorkspaceVendorContactsPage({ companyId, vendorId }: {
       return;
     }
 
-    const confirmed = window.confirm(`Deactivate ${entry.name}?`);
+    const confirmed = await confirm({
+      title: `Deactivate ${entry.name}?`,
+      body: [
+        "They lose access to this vendor's projects straight away.",
+        "Answers already given stay in projects and reports.",
+        "You can reactivate them later.",
+      ],
+      confirmLabel: "Deactivate",
+      tone: "danger",
+    });
     if (!confirmed) {
       return;
     }
@@ -5039,7 +5094,11 @@ export function ConsultantWorkspaceVendorContactsPage({ companyId, vendorId }: {
       return;
     }
 
-    const confirmed = window.confirm(`Reactivate ${entry.name}?`);
+    const confirmed = await confirm({
+      title: `Reactivate ${entry.name}?`,
+      body: ["Their previous access to this vendor's projects is restored."],
+      confirmLabel: "Reactivate",
+    });
     if (!confirmed) {
       return;
     }
@@ -5156,6 +5215,7 @@ export function ConsultantWorkspaceVendorContactsPage({ companyId, vendorId }: {
           </section>
         </div>
       </div>
+    {confirmDialog}
     </WorkspaceShell>
   );
 }
