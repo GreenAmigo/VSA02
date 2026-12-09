@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "./empty-state";
 import { friendlyErrorMessage } from "../lib/errorMessage";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,7 +13,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { parseRequirementFileWithIssues, toRequirementImportRows, type RequirementImportRow } from "../lib/projectRequirements";
 import { SignOutButton } from "./sign-out-button";
 import { InvitationShareButtons, invitationSenderName } from "./invitation-share-buttons";
-import { ConsultantWorkspaceTodoPill, TodoCountBadge, WorkspaceTodoPanel } from "./workspace-todo";
+import { ConsultantWorkspaceTodoPill, TodoCountBadge, WorkspaceSetupPanel, WorkspaceTodoPanel } from "./workspace-todo";
 import { moveForKey, nextUnscoredIndex, scoreForKey, scoreWord } from "../lib/scorerKeyboard";
 import { reviewVendorAnswers } from "../lib/vendorSubmitReview";
 import { useConfirmDialog } from "./confirm-dialog";
@@ -2565,6 +2566,7 @@ export function ConsultantWorkspaceOverviewPage({ companyId }: { companyId: stri
       serverLookupId={access.subject ?? access.tokenIdentifier ?? "unknown"}
       showConsultantLinks={!isVendorView && Boolean(access.isConsultant)}
     >
+      {!isVendorView ? <WorkspaceSetupPanel companyId={workspace.id} /> : null}
       <WorkspaceTodoPanel companyId={workspace.id} />
       {isVendorView ? (
         <section className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
@@ -2578,9 +2580,9 @@ export function ConsultantWorkspaceOverviewPage({ companyId }: { companyId: stri
 
             <div className="space-y-3">
               {visibleProjects.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">
-                  No projects assigned yet.
-                </div>
+                <EmptyState title="No projects yet">
+                  <p>When {workspace.name} asks you to answer a project's requirements, it will appear here.</p>
+                </EmptyState>
               ) : (
                 visibleProjects.map((project) => (
                   <div key={project._id} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
@@ -2608,9 +2610,9 @@ export function ConsultantWorkspaceOverviewPage({ companyId }: { companyId: stri
             <h2 className="text-lg font-semibold text-slate-900">What needs action</h2>
             <div className="mt-4 space-y-3 text-sm text-slate-600">
               {upcomingDeadlines.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">
-                  No project deadlines are set yet.
-                </div>
+                <EmptyState title="Nothing due yet">
+                  <p>Deadlines appear here once they're set on a project.</p>
+                </EmptyState>
               ) : (
                 upcomingDeadlines.map((project) => (
                   <div key={project._id} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
@@ -2652,9 +2654,13 @@ export function ConsultantWorkspaceOverviewPage({ companyId }: { companyId: stri
 
               <div className="space-y-3">
                 {visibleProjects.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">
-                    No projects assigned yet.
-                  </div>
+                  <EmptyState title="No projects yet">
+                    <p>
+                      {canManageWorkspace
+                        ? "Create one on the Projects page. The Getting started list above shows each step."
+                        : "When an admin adds you to a project as a scorer, it will appear here."}
+                    </p>
+                  </EmptyState>
                 ) : (
                   visibleProjects.map((project) => {
                     const nextDeadline = project.vendorDeadline && project.scorerDeadline
@@ -2690,9 +2696,9 @@ export function ConsultantWorkspaceOverviewPage({ companyId }: { companyId: stri
               <h2 className="text-lg font-semibold text-slate-900">What needs action</h2>
               <div className="mt-4 space-y-3 text-sm text-slate-600">
                 {upcomingDeadlines.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">
-                    No project deadlines are set yet.
-                  </div>
+                  <EmptyState title="Nothing due yet">
+                    <p>Deadlines appear here once they're set on a project.</p>
+                  </EmptyState>
                 ) : (
                   upcomingDeadlines.map((project) => (
                     <div key={project._id} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
@@ -2895,9 +2901,9 @@ export function ConsultantWorkspaceDepartmentsPage({ companyId }: { companyId: s
         ) : null}
 
         {activeDepartments.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
-            No active departments are configured yet for this workspace.
-          </div>
+          <EmptyState title="No departments yet">
+            <p>Add one above, for example IT, Finance or HR. Scorers are grouped by department when you follow scoring progress.</p>
+          </EmptyState>
         ) : (
           <div className="space-y-4">
             {activeDepartments.map((department) => (
@@ -3092,9 +3098,9 @@ export function ConsultantWorkspaceProjectsPage({ companyId }: { companyId: stri
         </div>
 
         {projects.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">
-            No projects are configured for this workspace yet.
-          </div>
+          <EmptyState title="No projects yet">
+            <p>Create one above. A project holds one vendor selection: its requirements, vendors, scorers and deadlines.</p>
+          </EmptyState>
         ) : (
           <div className="space-y-3">
             {projects.map((project) => (
@@ -4150,7 +4156,9 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
       <CollapsibleSection title="Assigned members" subtitle={`${projectMembersList.length} assigned`}>
         <div className="mt-4 space-y-3">
           {projectMembersList.length === 0 ? (
-            <p className="text-sm text-slate-600">No people or vendors are assigned yet.</p>
+            <EmptyState title="No one is assigned yet">
+              <p>Use Assign scorers and Assign vendors above to add the people who will take part.</p>
+            </EmptyState>
           ) : (
             projectMembersList.map((member) => (
               <div key={member._id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
@@ -4864,7 +4872,9 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
           </div>
 
           {members.length === 0 ? (
-            <p className="text-sm text-slate-600">No workspace members yet.</p>
+            <EmptyState title="No people yet">
+              <p>Invite admins and scorers with the form above. They appear here once they accept their invitation.</p>
+            </EmptyState>
           ) : (
             <div className="space-y-3">
               {members.map((person) => (
@@ -5190,7 +5200,7 @@ export function ConsultantWorkspaceVendorContactsPage({ companyId, vendorId }: {
           <section className="rounded-2xl border border-slate-200 bg-white p-5">
             <h2 className="text-lg font-semibold text-slate-900">Active contacts</h2>
             <div className="mt-4 space-y-3">
-              {activeContacts.length === 0 ? <p className="text-sm text-slate-600">No active contacts yet.</p> : null}
+              {activeContacts.length === 0 ? <p className="text-sm text-slate-600">No active contacts yet. Invite one above: they appear here once they accept.</p> : null}
               {activeContacts.map((entry) => (
                 <div key={entry.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                   <div className="flex items-center justify-between gap-3">
@@ -5437,7 +5447,9 @@ export function ConsultantWorkspaceVendorsPage({ companyId }: { companyId: strin
 
         <div className="space-y-4">
           {vendors && vendors.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">No vendor organisations are configured yet for this workspace.</div>
+            <EmptyState title="No vendor organisations yet">
+              <p>Add the companies you're choosing between above, then invite their contacts to answer your requirements.</p>
+            </EmptyState>
           ) : null}
 
           {vendors && vendors.map((vendor) => (
@@ -5522,7 +5534,9 @@ export function ConsultantWorkspaceRequirementsPage({ companyId }: { companyId: 
         {summaries === undefined ? (
           <p className="text-sm text-slate-600">Loading requirement summaries...</p>
         ) : summaries.length === 0 ? (
-          <p className="text-sm text-slate-600">No visible projects yet for this workspace.</p>
+          <EmptyState title="No projects yet">
+            <p>Projects appear here once they're created and you're part of them.</p>
+          </EmptyState>
         ) : (
           <div className="space-y-3">
             {summaries.map((summary) => (
@@ -5614,7 +5628,9 @@ export function ConsultantWorkspaceScoringPage({ companyId }: { companyId: strin
         {summaries === undefined ? (
           <p className="text-sm text-slate-600">Loading scoring summaries...</p>
         ) : summaries.length === 0 ? (
-          <p className="text-sm text-slate-600">No visible projects yet for this workspace.</p>
+          <EmptyState title="No projects yet">
+            <p>Projects appear here once they're created and you're part of them.</p>
+          </EmptyState>
         ) : (
           <div className="space-y-3">
             {summaries.map((summary) => (

@@ -210,3 +210,86 @@ export const listConsultantTodoCounts = query({
     return results;
   },
 });
+
+export type WorkspaceSetupStep = {
+  key: "departments" | "people" | "vendors" | "project" | "projectReady";
+  title: string;
+  detail: string;
+  href: string;
+  done: boolean;
+};
+
+/**
+ * Getting started: the first things a new workspace needs, ticked off live from existing data.
+ * Only Consultants and company admins get the steps; everyone else gets null.
+ */
+export const getWorkspaceSetup = query({
+  args: { companyId: v.id("companies") },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return null;
+    const company = await ctx.db.get(args.companyId);
+    if (!company || company.isActive === false) return null;
+    const manager = await loadCompanyManager(ctx, args.companyId, identity);
+    if (!manager.canManage) return null;
+    const base = `/workspaces/${args.companyId}`;
+
+    let hasDepartment = false;
+    for await (const department of ctx.db.query("workspaceDepartments").withIndex("by_company_name", (q) => q.eq("companyId", args.companyId))) {
+      if (department.isActive) { hasDepartment = true; break; }
+    }
+
+    // People: a scorer or admin who is not a Consultant, or an invitation waiting to be accepted.
+    let hasPeople = false;
+    for (const role of ["company-scorer", "company-admin"] as const) {
+      if (hasPeople) break;
+      for await (const member of ctx.db.query("companyMembers").withIndex("by_company_role", (q) => q.eq("companyId", args.companyId).eq("role", role))) {
+        if (!member.isActive) continue;
+        const isConsultant = await ctx.db.query("consultants").withIndex("by_user", (q) => q.eq("userId", member.userId)).first();
+        if (isConsultant && isConsultant.isActive !== false) continue;
+        hasPeople = true;
+        break;
+      }
+    }
+    if (!hasPeople) {
+      for await (const invite of ctx.db.query("workspaceInvites").withIndex("by_company_status", (q) => q.eq("companyId", args.companyId).eq("status", "invited"))) {
+        if (invite.role !== "vendor") { hasPeople = true; break; }
+      }
+    }
+
+    const hasVendor = Boolean(await ctx.db.query("vendorOrganizations")
+      .withIndex("by_company_status", (q) => q.eq("companyId", args.companyId).eq("status", "active"))
+      .first());
+
+    let firstProject: Doc<"projects"> | null = null;
+    let hasReadyProject = false;
+    for await (const project of ctx.db.query("projects").withIndex("by_company", (q) => q.eq("companyId", args.companyId))) {
+      if (project.isArchived) continue;
+      firstProject ??= project;
+      const hasRequirement = await ctx.db.query("requirements")
+        .withIndex("by_company_project", (q) => q.eq("companyId", args.companyId).eq("projectId", project._id))
+        .first();
+      const hasProjectVendor = await ctx.db.query("projectVendors")
+        .withIndex("by_company_project", (q) => q.eq("companyId", args.companyId).eq("projectId", project._id))
+        .first();
+      if (!hasRequirement || !hasProjectVendor) continue;
+      const dashboard = await buildProjectDashboard(ctx, project, project._id);
+      if (dashboard.assignedScorerCount > 0) { hasReadyProject = true; break; }
+    }
+
+    const steps: WorkspaceSetupStep[] = [
+      { key: "departments", title: "Add departments", detail: "Group your scorers, for example IT, Finance and HR.", href: `${base}/departments`, done: hasDepartment },
+      { key: "people", title: "Invite admins and scorers", detail: "The people who will score the vendors' answers.", href: `${base}/people`, done: hasPeople },
+      { key: "vendors", title: "Add vendor organisations", detail: "The companies you are choosing between, and their contacts.", href: `${base}/vendors`, done: hasVendor },
+      { key: "project", title: "Create a project", detail: "One project holds one selection: its requirements, vendors, scorers and deadlines.", href: `${base}/projects`, done: Boolean(firstProject) },
+      {
+        key: "projectReady",
+        title: "Set up the project",
+        detail: "Import the requirements, then assign scorers and vendors.",
+        href: firstProject ? `${base}/projects/${firstProject._id}` : `${base}/projects`,
+        done: hasReadyProject,
+      },
+    ];
+    return { steps, doneCount: steps.filter((step) => step.done).length, allDone: steps.every((step) => step.done) };
+  },
+});

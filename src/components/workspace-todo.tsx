@@ -113,3 +113,75 @@ export function ConsultantWorkspaceTodoPill({ companyId }: { companyId: string }
     </span>
   );
 }
+
+export type WorkspaceSetupStep = {
+  key: string;
+  title: string;
+  detail: string;
+  href: string;
+  done: boolean;
+};
+
+/** The getting-started list itself, kept separate so it can be tested without the server. */
+export function WorkspaceSetupChecklist({ steps }: { steps: WorkspaceSetupStep[] }) {
+  const nextKey = steps.find((step) => !step.done)?.key;
+  return (
+    <ol className="space-y-2">
+      {steps.map((step, index) => {
+        const isNext = step.key === nextKey;
+        return (
+          <li
+            key={step.key}
+            className={`flex items-start gap-3 rounded-xl border p-3 ${isNext ? "border-sky-300 bg-sky-50" : "border-slate-200 bg-slate-50"}`}
+          >
+            <span
+              aria-hidden="true"
+              className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold ${step.done ? "bg-emerald-600 text-white" : isNext ? "bg-sky-700 text-white" : "border border-slate-300 bg-white text-slate-600"}`}
+            >
+              {step.done ? "✓" : index + 1}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className={`text-sm font-medium ${step.done ? "text-slate-500 line-through" : "text-slate-900"}`}>
+                {step.title}
+                <span className="sr-only">{step.done ? " (done)" : " (to do)"}</span>
+              </p>
+              {!step.done ? <p className="mt-0.5 text-[13px] text-slate-600">{step.detail}</p> : null}
+            </div>
+            {!step.done ? (
+              <Link
+                href={step.href}
+                className={`shrink-0 rounded-xl px-3 py-1.5 text-sm ${isNext ? "bg-sky-700 font-medium text-white hover:bg-sky-800" : "border border-slate-300 bg-white text-slate-700 hover:border-slate-400"}`}
+              >
+                {isNext ? "Start" : "Open"}
+              </Link>
+            ) : null}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Getting started: shown to Consultants and company admins until the first project is fully set up. */
+export function WorkspaceSetupPanel({ companyId }: { companyId: string }) {
+  const isAuthenticated = useConvexAuth()?.isAuthenticated ?? false;
+  const setup = useQuery((api as any).todo.getWorkspaceSetup, !isAuthenticated || !companyId ? "skip" : { companyId }) as
+    | { steps: WorkspaceSetupStep[]; doneCount: number; allDone: boolean }
+    | null
+    | undefined;
+  if (!setup || setup.allDone) return null;
+  return (
+    <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-5" aria-labelledby="getting-started-heading">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 id="getting-started-heading" className="text-lg font-semibold text-slate-900">Getting started</h2>
+          <p className="mt-1 text-sm text-slate-600">Five steps to get this workspace ready for scoring. Each one ticks itself off when it's done.</p>
+        </div>
+        <span className="rounded-full border border-sky-300 bg-sky-50 px-2 py-1 text-[13px] text-sky-800">
+          {setup.doneCount} of {setup.steps.length} done
+        </span>
+      </div>
+      <WorkspaceSetupChecklist steps={setup.steps} />
+    </section>
+  );
+}

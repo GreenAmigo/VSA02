@@ -277,6 +277,15 @@ The preview/development seed command must:
 - be disabled in Production with an automated test proving it cannot run there
 - be clearly isolated from production records and excluded from any production metrics or exports until explicitly promoted
 
+## Ease of use (step 6)
+- New look: light theme (page bg slate-100, white cards, sky-700 accent, Geist font, 16px base).
+- Confirmation boxes: in-app `useConfirmDialog()` (src/components/confirm-dialog.tsx), never window.confirm. Escape or clicking outside cancels.
+- Error messages: always `friendlyErrorMessage(error, "fallback")` (src/lib/errorMessage.ts), never the raw server text.
+- Departments can't be deactivated while people are in them; the page says so before asking the server.
+- Getting started: a five-step list on the workspace Overview for Consultants and company admins (`todo.getWorkspaceSetup`), ticked off live; it disappears when all five are done.
+- Empty screens use `EmptyState` (src/components/empty-state.tsx): what the space is for, and what to do next.
+- Later option: a light/dark mode switch.
+
 ## How to work with me
 - I am not a coder. Explain things in plain English and give me exact commands one at a time.
 - Build in small phases. After each phase, tell me how to test it and wait for my go-ahead.

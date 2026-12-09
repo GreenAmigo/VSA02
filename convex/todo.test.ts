@@ -97,3 +97,42 @@ describe("My to-do", () => {
     expect(adminCounts).toEqual([]);
   });
 });
+
+describe("Getting started", () => {
+  const setupSteps = async (withSetup: boolean) => {
+    const context = await setup({ withSetup });
+    const steps = (tokenIdentifier: string) =>
+      context.t.withIdentity({ tokenIdentifier }).query(api.todo.getWorkspaceSetup, { companyId: context.company });
+    return { ...context, steps };
+  };
+
+  test("an admin sees which first steps are done, ticked off from existing data", async () => {
+    const { steps } = await setupSteps(false);
+    const result = await steps("user_admin");
+    expect(result?.steps.map((step) => [step.key, step.done])).toEqual([
+      ["departments", false],
+      ["people", true],
+      ["vendors", true],
+      ["project", true],
+      ["projectReady", false],
+    ]);
+    expect(result?.doneCount).toBe(3);
+    expect(result?.allDone).toBe(false);
+    expect(result?.steps.find((step) => step.key === "projectReady")?.href).toContain("/projects/");
+  });
+
+  test("the list is complete once a department exists and a project has requirements, vendors and scorers", async () => {
+    const { t, company, steps } = await setupSteps(true);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("workspaceDepartments", { companyId: company, name: "IT", createdByUserId: "seed", createdAt: Date.now(), isActive: true });
+    });
+    expect((await steps("user_consultant"))?.allDone).toBe(true);
+  });
+
+  test("scorers, vendors and admins of other workspaces get nothing", async () => {
+    const { steps } = await setupSteps(true);
+    expect(await steps("user_scorer")).toBeNull();
+    expect(await steps("user_vendor")).toBeNull();
+    expect(await steps("user_other_admin")).toBeNull();
+  });
+});
