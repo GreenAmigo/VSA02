@@ -1765,7 +1765,7 @@ export function WorkspaceShell({
     : breadcrumbs;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-slate-100 text-slate-900">
       {menuOpen ? (
         <button
           type="button"
@@ -1939,17 +1939,17 @@ export function ConsultantWorkspaceDirectoryPage() {
   ) as Array<{ _id: CompanyId; name: string; isTestData?: boolean; isActive?: boolean }> | undefined;
 
   if (isProtectedLoading || access === undefined || companies === undefined) {
-    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">Checking access…</div>;
   }
 
   if (singleCompany) {
-    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Opening your workspace…</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">Opening your workspace…</div>;
   }
 
   const canViewAnything = Boolean(access.isConsultant || access.role || companies.length);
   if (!canViewAnything) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-white px-6 text-slate-700">
+      <div className="flex min-h-screen items-center justify-center bg-slate-100 px-6 text-slate-700">
         <div className="max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center">
           <p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-600">Access required</p>
           <h1 className="mt-3 text-2xl font-semibold text-slate-900">No workspace access</h1>
@@ -2048,7 +2048,7 @@ export function ConsultantWorkspaceDirectoryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-slate-100 text-slate-900">
       {menuOpen ? (
         <button
           type="button"
@@ -2349,12 +2349,12 @@ export function ConsultantActivityLogPage() {
     | undefined;
 
   if (isProtectedLoading || access === undefined) {
-    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">Checking access…</div>;
   }
 
   if (!access.isConsultant) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-white px-6 text-slate-700">
+      <div className="flex min-h-screen items-center justify-center bg-slate-100 px-6 text-slate-700">
         <div className="max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center">
           <p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-600">Access required</p>
           <h1 className="mt-3 text-2xl font-semibold text-slate-900">No access to activity log</h1>
@@ -2366,7 +2366,7 @@ export function ConsultantActivityLogPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-slate-100 text-slate-900">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 px-6 py-5 backdrop-blur">
         <div className="flex items-center justify-between gap-4">
           <div>
@@ -2492,13 +2492,13 @@ export function ConsultantWorkspaceOverviewPage({ companyId }: { companyId: stri
   const vendorContact = useQuery(api.access.getWorkspaceVendorContact, isProtectedLoading || !companyId ? "skip" : { companyId: companyId as any });
 
   if (isProtectedLoading || access === undefined || companies === undefined || projects === undefined || vendorContact === undefined) {
-    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">Checking access…</div>;
   }
 
   const matchesCompany = companies.some((company) => company._id === companyId) || access.isConsultant;
   if (!matchesCompany) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-white px-6 text-slate-700">
+      <div className="flex min-h-screen items-center justify-center bg-slate-100 px-6 text-slate-700">
         <div className="max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center">
           <p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-600">Access denied</p>
           <h1 className="mt-3 text-2xl font-semibold text-slate-900">Company access denied</h1>
@@ -2735,13 +2735,13 @@ export function ConsultantWorkspaceDepartmentsPage({ companyId }: { companyId: s
   const [busy, setBusy] = useState(false);
 
   if (isProtectedLoading || access === undefined || companies === undefined || departments === undefined) {
-    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">Checking access…</div>;
   }
 
   const company = companies.find((item) => item._id === companyId) ?? companies[0];
   const canManagePeople = access.isConsultant || access.role === "company-admin";
   if (!company || !canManagePeople) {
-    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Access denied.</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">Access denied.</div>;
   }
 
   const workspace = {
@@ -2922,13 +2922,13 @@ export function ConsultantWorkspaceProjectsPage({ companyId }: { companyId: stri
   const [busy, setBusy] = useState(false);
 
   if (isProtectedLoading || access === undefined || companies === undefined || projects === undefined) {
-    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">Checking access…</div>;
   }
 
   const company = companies.find((item) => item._id === companyId) ?? companies[0];
   const canManageProjects = Boolean(access.isConsultant || access.role === "company-admin");
   if (!company || !canManageProjects) {
-    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Access denied.</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">Access denied.</div>;
   }
 
   const handleCreate = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -3234,7 +3234,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
   const [selectedComparisonCell, setSelectedComparisonCell] = useState<{ requirementId: string; vendorId: string } | null>(null);
 
   if (isProtectedLoading || access === undefined || vendorContact === undefined || companies === undefined || project === undefined || requirements === undefined || (!isVendorView && projectMembers === undefined) || (isVendorView && vendorScoringPanel === undefined)) {
-    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">Checking access…</div>;
   }
 
   const company = companies.find((item) => item._id === companyId) ?? companies[0];
@@ -3260,7 +3260,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
     : 0;
 
   if (!company || !project) {
-    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Access denied.</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">Access denied.</div>;
   }
 
   const handleAddScorer = async () => {
@@ -4196,16 +4196,16 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
   }, []);
 
   if (isProtectedLoading || access === undefined || companies === undefined || panel === undefined) {
-    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">Checking access…</div>;
   }
 
   if (!access.isVendor) {
-    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">No access.</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">No access.</div>;
   }
 
   const company = companies.find((item) => item._id === companyId);
   if (!company) {
-    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">No access.</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">No access.</div>;
   }
 
   const saveRow = (requirementId: string, nextDraft: { score: 0 | 1 | null; comment: string }) => {
@@ -4581,13 +4581,13 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
   const [busy, setBusy] = useState(false);
 
   if (isProtectedLoading || access === undefined || companies === undefined || people === undefined || departments === undefined) {
-    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">Checking access…</div>;
   }
 
   const company = companies.find((item) => item._id === companyId) ?? companies[0];
   const canManagePeople = access.isConsultant || access.role === "company-admin";
   if (!company || !canManagePeople) {
-    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Access denied.</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">Access denied.</div>;
   }
 
   const members = people.filter((person) => person.source === "member" || person.source === "consultant");
@@ -4970,13 +4970,13 @@ export function ConsultantWorkspaceVendorContactsPage({ companyId, vendorId }: {
   const [busy, setBusy] = useState(false);
 
   if (isProtectedLoading || access === undefined || companies === undefined || contacts === undefined) {
-    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">Checking access…</div>;
   }
 
   const company = companies.find((item) => item._id === companyId) ?? companies[0];
   const canManage = access.isConsultant || access.role === "company-admin";
   if (!company || !canManage) {
-    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Access denied.</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">Access denied.</div>;
   }
 
   const handleInvite = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -5186,12 +5186,12 @@ export function ConsultantWorkspaceVendorsPage({ companyId }: { companyId: strin
   const [busy, setBusy] = useState(false);
 
   if (isProtectedLoading || access === undefined || companies === undefined || vendorContact === undefined || (showVendorHome && vendorProjects === undefined)) {
-    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">Checking access…</div>;
   }
 
   const company = companies.find((item) => item._id === companyId) ?? companies[0];
   if (!company && !access.isConsultant) {
-    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Access denied.</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">Access denied.</div>;
   }
 
   if (showVendorHome) {
@@ -5381,12 +5381,12 @@ export function ConsultantWorkspaceRequirementsPage({ companyId }: { companyId: 
     | undefined;
 
   if (isProtectedLoading || access === undefined || companies === undefined) {
-    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">Checking access…</div>;
   }
 
   const company = companies.find((item) => item._id === companyId) ?? companies[0];
   if (!company && !access.isConsultant) {
-    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Access denied.</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">Access denied.</div>;
   }
 
   return (
@@ -5473,12 +5473,12 @@ export function ConsultantWorkspaceScoringPage({ companyId }: { companyId: strin
     | undefined;
 
   if (isProtectedLoading || access === undefined || companies === undefined) {
-    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">Checking access…</div>;
   }
 
   const company = companies.find((item) => item._id === companyId) ?? companies[0];
   if (!company && !access.isConsultant) {
-    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Access denied.</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">Access denied.</div>;
   }
 
   return (

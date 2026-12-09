@@ -71,7 +71,7 @@ export function WorkspaceImportForm() {
   const isJsonMode = mode === "json";
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-slate-100 text-slate-900">
       {menuOpen ? (
         <button
           type="button"

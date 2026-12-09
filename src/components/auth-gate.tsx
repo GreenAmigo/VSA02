@@ -35,7 +35,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   if (loading || !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-white px-6 text-slate-700">
+      <div className="flex min-h-screen items-center justify-center bg-slate-100 px-6 text-slate-700">
         {redirecting ? "Signing you in…" : "Checking sign-in…"}
       </div>
     );

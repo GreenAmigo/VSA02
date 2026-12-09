@@ -50,12 +50,12 @@ export function ProjectDashboardPage({ companyId, projectId }: { companyId: stri
   const [basis, setBasis] = useState<Basis>("scorers");
 
   if (isProtectedLoading || access === undefined || vendorContact === undefined || companies === undefined) {
-    return <div className="min-h-screen bg-slate-50 p-6 text-slate-700">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">Checking access…</div>;
   }
 
   if (!canView || !company) {
     return (
-      <div className="min-h-screen bg-slate-50 p-6 text-slate-700">
+      <div className="min-h-screen bg-slate-100 p-6 text-slate-700">
         <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-6 text-center">
           <h1 className="text-xl font-semibold text-slate-900">No access to this dashboard</h1>
           <p className="mt-2 text-sm text-slate-600">Only consultants and company admins can view project dashboards.</p>

@@ -60,11 +60,11 @@ export function ProjectReportPage({ companyId, projectId }: { companyId: string;
   const report = useQuery(api.report.getProjectReport, canView ? { projectId: projectId as Id<"projects"> } : "skip") as ProjectReport | undefined;
 
   if (isProtectedLoading || access === undefined || vendorContact === undefined || companies === undefined) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">Checking access…</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">Checking access…</div>;
   }
   if (!canView) {
     return (
-      <div className="min-h-screen bg-slate-950 p-6 text-slate-200">
+      <div className="min-h-screen bg-slate-100 p-6 text-slate-700">
         <div className="mx-auto max-w-xl rounded-2xl border border-slate-800 bg-slate-900 p-6 text-center">
           <h1 className="text-xl font-semibold text-white">No access to this report</h1>
           <p className="mt-2 text-sm text-slate-400">Only consultants and company admins can view sign-off reports.</p>
@@ -74,7 +74,7 @@ export function ProjectReportPage({ companyId, projectId }: { companyId: string;
     );
   }
   if (report === undefined) {
-    return <div className="min-h-screen bg-slate-950 p-6 text-slate-200">Preparing report…</div>;
+    return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">Preparing report…</div>;
   }
 
   const max = report.summary.maximum;
