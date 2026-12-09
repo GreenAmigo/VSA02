@@ -149,3 +149,41 @@ describe("Split requirements and agreed verdicts", () => {
     expect(after.coverage.agreed).toBe(1);
   });
 });
+
+describe("Must warnings", () => {
+  test("Met / Not met: a Must with a Not met result fails; unscored Musts are ignored", () => {
+    const totals = computeVendorTotals({
+      requirements,
+      assignedScorerCount: 2,
+      scorerScores: [s("R1", "A", 0), s("R1", "B", 0), s("R3", "A", 1)],
+      vendorAnswers: [],
+    });
+    expect(totals.mustCheck).toEqual({ failed: ["R1"], partly: [] });
+  });
+
+  test("three-point: below 0.34 fails, 0.34 to 0.66 is only partly met, an agreed verdict decides", () => {
+    const p = (requirementId: string, scorerKey: string, score: 0 | 0.5 | 1) => ({ requirementId, scorerKey, score });
+    const totals = computeVendorTotals({
+      requirements,
+      assignedScorerCount: 3,
+      scale: "three-point",
+      scorerScores: [
+        p("R1", "A", 0.5), p("R1", "B", 0), p("R1", "C", 0),   // 0.17 -> fails
+        p("R3", "A", 1), p("R3", "B", 0.5), p("R3", "C", 0),   // 0.5 -> partly
+        p("R2", "A", 0), p("R2", "B", 0), p("R2", "C", 0),     // a Should: never a Must warning
+      ],
+      vendorAnswers: [],
+    });
+    expect(totals.mustCheck).toEqual({ failed: ["R1"], partly: ["R3"] });
+
+    const agreed = computeVendorTotals({
+      requirements,
+      assignedScorerCount: 3,
+      scale: "three-point",
+      scorerScores: [p("R3", "A", 1), p("R3", "B", 0.5), p("R3", "C", 0)],
+      vendorAnswers: [],
+      agreedVerdicts: new Map([["R3", 0 as const]]),
+    });
+    expect(agreed.mustCheck).toEqual({ failed: ["R3"], partly: [] });
+  });
+});

@@ -17,6 +17,7 @@ import {
   requirementTypeLabel,
   requirementTypePillClassName,
 } from "./consultant-workspace-pages";
+import { mustWarning } from "../lib/mustWarning";
 
 // Chart colours: validated for contrast and colour-blind separation; both stay above 3:1 on the light theme too.
 const REQUIREMENTS_COLOUR = "#0284c7"; // sky-600
@@ -195,7 +196,12 @@ export function ProjectDashboardPage({ companyId, projectId }: { companyId: stri
                   const closed = typeof vendor.submission.deadlineAt === "number" && vendor.submission.deadlineAt <= now;
                   return (
                     <tr key={vendor.vendorId} className={`border-t border-slate-200 ${isLeader ? "bg-sky-50" : ""}`}>
-                      <td className="py-3 pr-3 font-medium text-slate-900">{vendor.vendorName}{isLeader ? <span className="ml-2 text-[13px] text-sky-700">Leader</span> : null}</td>
+                      <td className="py-3 pr-3 font-medium text-slate-900">
+                        {vendor.vendorName}{isLeader ? <span className="ml-2 text-[13px] text-sky-700">Leader</span> : null}
+                        {basis === "scorers" && mustWarning(vendor.totals.mustCheck) ? (
+                          <span className="mt-1 block text-[13px] font-semibold text-rose-800">⚠ {mustWarning(vendor.totals.mustCheck)}</span>
+                        ) : null}
+                      </td>
                       <td className="py-3 pr-3 text-right text-slate-700">{formatTotal(totals.requirements)}</td>
                       <td className="py-3 pr-3 text-right text-slate-700">{formatTotal(totals.nfr)}</td>
                       <td className="py-3 pr-3 text-right font-semibold text-slate-900">{formatTotal(totals.combined)}</td>

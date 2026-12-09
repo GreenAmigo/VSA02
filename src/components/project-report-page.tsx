@@ -14,6 +14,7 @@ import {
   priorityName,
   reportTitle,
   scoringRuleText,
+  mustWarning,
   type ProjectReport,
 } from "../lib/projectReportExport";
 
@@ -116,6 +117,17 @@ export function ProjectReportPage({ companyId, projectId }: { companyId: string;
         <Heading>Result</Heading>
         <p className="mt-2 text-base"><span className="font-semibold">Leading vendor:</span> {leaderText(report)}</p>
         <p className="mt-1 text-xs text-slate-500">{scoringRuleText(report.scoringScale)}</p>
+        {report.summary.vendors.some((vendor) => mustWarning(vendor.totals.mustCheck)) ? (
+          <div className="mt-2 rounded border border-rose-300 bg-rose-50 p-2 text-sm text-rose-900 print:break-inside-avoid">
+            <p className="font-semibold">Must warnings</p>
+            <ul className="mt-1 list-disc pl-5">
+              {report.summary.vendors.filter((vendor) => mustWarning(vendor.totals.mustCheck)).map((vendor) => (
+                <li key={vendor.vendorId}>{vendor.vendorName}: {mustWarning(vendor.totals.mustCheck)}</li>
+              ))}
+            </ul>
+            <p className="mt-1 text-xs text-rose-800">A warning only: these vendors are still scored and ranked as normal.</p>
+          </div>
+        ) : null}
         <p className="mt-1 text-xs text-slate-500">Key: <MetBadge value={1} /> <MetBadge value={0} /> <MetBadge value={null} /></p>
 
         <Heading>Vendor totals</Heading>
@@ -134,7 +146,10 @@ export function ProjectReportPage({ companyId, projectId }: { companyId: string;
             </tr>
             {report.summary.vendors.map((vendor) => (
               <tr key={vendor.vendorId} className={report.summary.leader.scorers.vendorIds.includes(vendor.vendorId) ? "bg-emerald-50 font-semibold" : ""}>
-                <td className={td}>{vendor.vendorName}</td>
+                <td className={td}>
+                  {vendor.vendorName}
+                  {mustWarning(vendor.totals.mustCheck) ? <span className="mt-0.5 block font-semibold not-italic text-rose-800">⚠ {mustWarning(vendor.totals.mustCheck)}</span> : null}
+                </td>
                 <td className={td}>{n(vendor.totals.scorers.requirements)}</td>
                 <td className={td}>{n(vendor.totals.scorers.nfr)}</td>
                 <td className={td}>{n(vendor.totals.scorers.combined)}</td>

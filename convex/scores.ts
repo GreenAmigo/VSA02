@@ -1302,6 +1302,7 @@ export const getProjectRequirementComparison = query({
       return {
         vendorId: vendor.vendorId,
         vendorUserId: vendor.vendorUserId,
+        mustCheck: totals.mustCheck,
         scorer: {
           requirements: totals.scorers.requirements,
           nfr: totals.scorers.nfr,

@@ -38,6 +38,7 @@ This is a multi-company app for IT vendor selection. Each company has its own us
   - Consultants and company admins record an agreed verdict with a reason (table `agreedVerdicts`, convex/agreedVerdicts.ts), from the comparison grid's detail view
   - the agreed verdict REPLACES the scorers' result in every total (dashboard, comparison grid, report) and is listed in the sign-off report and export
   - unresolved splits show on the grid ("Split: needs a verdict"), the dashboard coverage column and My to-do
+- Must warnings: "Fails N Musts" (final result below 0.34) and "N Musts only partly met" (0.34 to 0.66), using the agreed verdict where there is one; unscored Musts are ignored. A warning only, never a disqualification. Shown on the dashboard, comparison grid totals, sign-off report and export (`mustCheck` in convex/scoreTotals.ts, wording in src/lib/mustWarning.ts).
 - Vendors:
   - see only the requirement ID and text, never priorities, company scores, other vendors or scorer views
   - enter a 0 or 1 and a comment, if applicable, for each requirement

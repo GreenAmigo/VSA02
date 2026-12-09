@@ -1,6 +1,7 @@
 "use client";
 
 import { EmptyState } from "./empty-state";
+import { mustWarning } from "../lib/mustWarning";
 import { describeScorerValue } from "../../convex/scoringScale";
 import { friendlyErrorMessage } from "../lib/errorMessage";
 import Link from "next/link";
@@ -3488,6 +3489,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
       totalsByVendor: Array<{
         vendorId: string;
         vendorUserId: string | null;
+        mustCheck?: { failed: string[]; partly: string[] };
         scorer: { requirements: number; nfr: number; combined: number };
         vendor: { requirements: number; nfr: number; combined: number };
       }>;
@@ -3696,6 +3698,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
       requirementsTotal: totals.requirements,
       nfrTotal: totals.nfr,
       combinedTotal: totals.combined,
+      mustWarning: comparisonMode === "scorer" ? mustWarning(row.mustCheck) : "",
     };
   });
   const bestComparisonCombined = comparisonTotalsByVendor.reduce((max, row) => Math.max(max, row.combinedTotal), Number.NEGATIVE_INFINITY);
@@ -4188,6 +4191,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
                             <p className="text-slate-900">Requirements: {formatScoreValue(totals?.requirementsTotal ?? 0)}</p>
                             <p className="text-slate-600">NFRs: {formatScoreValue(totals?.nfrTotal ?? 0)}</p>
                             <p className={`font-semibold ${isBest ? "text-emerald-800" : "text-slate-900"}`}>Combined: {formatScoreValue(totals?.combinedTotal ?? 0)}</p>
+                            {totals?.mustWarning ? <p className="mt-1 text-[13px] font-semibold text-rose-800">⚠ {totals.mustWarning}</p> : null}
                           </td>
                         );
                       })}

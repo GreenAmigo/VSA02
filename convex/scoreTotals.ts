@@ -33,7 +33,20 @@ export type TotalsBreakdown = {
   could: number;
 };
 
+/**
+ * Musts the vendor failed or only partly met, by the final result (agreed verdict first,
+ * otherwise the scorers' result). A warning only: the vendor is never disqualified.
+ * - failed: result below 0.34 (Not met)
+ * - partly: result from 0.34 to 0.66 (for example Partly met)
+ * Unscored Musts are not counted.
+ */
+export type MustCheck = {
+  failed: string[];
+  partly: string[];
+};
+
 export type VendorTotals = {
+  mustCheck: MustCheck;
   scorers: TotalsBreakdown;
   vendorSelf: TotalsBreakdown;
   coverage: {
@@ -158,6 +171,7 @@ export function computeVendorTotals(input: {
 
   const scorers = emptyBreakdown();
   const vendorSelf = emptyBreakdown();
+  const mustCheck: MustCheck = { failed: [], partly: [] };
   const coverage = { scorableRequirements: 0, fullyScored: 0, partlyScored: 0, unscored: 0, vendorAnswered: 0, splitUnresolved: 0, agreed: 0 };
 
   for (const requirement of input.requirements) {
@@ -167,12 +181,21 @@ export function computeVendorTotals(input: {
     const requirementScores = scorerByRequirement.get(requirement.requirementId) ?? [];
     const { average, count } = averageScorerScore(requirementScores);
     const agreed = input.agreedVerdicts?.get(requirement.requirementId);
+    let finalValue: number | null = null;
     if (agreed !== undefined) {
+      finalValue = agreed;
       addWeighted(scorers, requirement, agreed);
       coverage.agreed += 1;
     } else {
-      if (average !== null) addWeighted(scorers, requirement, requirementValue(average, input.scale));
+      if (average !== null) {
+        finalValue = requirementValue(average, input.scale);
+        addWeighted(scorers, requirement, finalValue);
+      }
       if (isSplit(requirementScores)) coverage.splitUnresolved += 1;
+    }
+    if (requirement.priority === 9 && finalValue !== null) {
+      if (finalValue < SPLIT_LOW) mustCheck.failed.push(requirement.requirementId);
+      else if (finalValue <= SPLIT_HIGH) mustCheck.partly.push(requirement.requirementId);
     }
     if (count === 0) coverage.unscored += 1;
     else if (input.assignedScorerCount > 0 && count >= input.assignedScorerCount) coverage.fullyScored += 1;
@@ -185,7 +208,7 @@ export function computeVendorTotals(input: {
     }
   }
 
-  return { scorers: finish(scorers), vendorSelf: finish(vendorSelf), coverage };
+  return { mustCheck, scorers: finish(scorers), vendorSelf: finish(vendorSelf), coverage };
 }
 
 /**

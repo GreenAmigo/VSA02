@@ -1,4 +1,7 @@
 import * as XLSX from "xlsx";
+import { mustWarning } from "./mustWarning";
+
+export { mustWarning };
 
 // Shape of api.report.getProjectReport (kept local so this file has no server imports).
 export type ProjectReport = {
@@ -17,6 +20,7 @@ export type ProjectReport = {
       vendorId: string;
       vendorName: string;
       totals: {
+        mustCheck?: { failed: string[]; partly: string[] };
         scorers: { requirements: number; nfr: number; combined: number; must: number; should: number; could: number };
         vendorSelf: { requirements: number; nfr: number; combined: number };
         coverage: { scorableRequirements: number; fullyScored: number; partlyScored: number; unscored: number; vendorAnswered: number };
@@ -82,7 +86,7 @@ export function buildReportWorkbook(report: ProjectReport, generatedAt: Date) {
     ["Leading vendor", leaderText(report)],
     ["Scoring rule", scoringRuleText(report.scoringScale)],
     [],
-    ["Vendor", "Requirements", "NFRs", "Combined", "Must", "Should", "Could", "Vendor self-score total", "Requirements fully scored", "Vendor status", "Submitted"],
+    ["Vendor", "Requirements", "NFRs", "Combined", "Must", "Should", "Could", "Vendor self-score total", "Requirements fully scored", "Vendor status", "Submitted", "Must warnings"],
     ["Range (all Met)", max.requirements, max.nfr, max.combined, max.must, max.should, max.could, "", "", "", ""],
     ...report.summary.vendors.map((vendor) => [
       vendor.vendorName,
@@ -96,6 +100,7 @@ export function buildReportWorkbook(report: ProjectReport, generatedAt: Date) {
       `${vendor.totals.coverage.fullyScored} of ${vendor.totals.coverage.scorableRequirements}`,
       STATUS_NAMES[vendor.submission.status],
       formatReportDate(vendor.submission.submittedAt),
+      mustWarning(vendor.totals.mustCheck),
     ]),
   ];
   XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(summary), "Summary");
