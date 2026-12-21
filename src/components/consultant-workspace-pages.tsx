@@ -3,6 +3,8 @@
 import { EmptyState } from "./empty-state";
 import { mustWarning } from "../lib/mustWarning";
 import { describeScorerValue } from "../../convex/scoringScale";
+import { EvidenceLinkEditor, EvidenceLinkList } from "./evidence-links";
+import type { EvidenceLink } from "../../convex/evidenceLinks";
 import { friendlyErrorMessage } from "../lib/errorMessage";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -960,6 +962,7 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
                         <div className="text-right text-[13px] text-slate-600">
                           <p>Vendor score: {row.score === null ? "-" : scoreWord(row.score)}</p>
                           <p className="mt-1 max-w-xs truncate" title={row.comment || ""}>Comment: {row.comment || "(none)"}</p>
+                          <EvidenceLinkList links={(row as { evidenceLinks?: EvidenceLink[] }).evidenceLinks} className="mt-1" />
                           {row.amendedByDisplayName && row.amendedAt ? (
                             <p className="mt-1 text-slate-600">Amended by {safeDisplayName(row.amendedByDisplayName)} on {new Date(row.amendedAt).toLocaleString()}</p>
                           ) : null}
@@ -1206,6 +1209,7 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
         ownEnteredAt: number | null;
         vendorScore: 0 | 0.5 | 1 | null;
         vendorComment: string | null;
+        vendorEvidenceLinks?: EvidenceLink[];
         peerScores: Array<{ scopeKey: string; scopeLabel: string; score: 0 | 0.5 | 1; comment: string; enteredByDisplayName: string; enteredAt: number }>;
       }>;
     }
@@ -1639,6 +1643,7 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
                       <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
                         <p>Vendor answer: {row.vendorScore === null ? "-" : scoreWord(row.vendorScore)}</p>
                         <p className="mt-1 truncate" title={row.vendorComment ?? ""}>Vendor comment: {row.vendorComment || "(none)"}</p>
+                        <EvidenceLinkList links={row.vendorEvidenceLinks} className="mt-2" />
                       </div>
                     ) : null}
 
@@ -4271,6 +4276,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
                   <div className="mt-2 space-y-1 text-[13px] text-slate-600">
                     <p className="text-slate-900">Score: {selectedComparisonCellData.vendorScore === null ? "-" : scoreWord(selectedComparisonCellData.vendorScore)}{selectedComparisonCellData.vendorIsAmended ? " (amended)" : ""}</p>
                     <p>Comment: {selectedComparisonCellData.vendorComment || "(no comment)"}</p>
+                    <EvidenceLinkList links={(selectedComparisonCellData as { vendorEvidenceLinks?: EvidenceLink[] }).vendorEvidenceLinks} className="mt-1" />
                     {selectedComparisonCellData.vendorEnteredAt ? <p>Date: {new Date(selectedComparisonCellData.vendorEnteredAt).toLocaleDateString()}</p> : null}
                     {selectedComparisonCellData.vendorAmendedAt ? (
                       <p>
@@ -4462,6 +4468,7 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
         text: string;
         score: 0 | 0.5 | 1 | null;
         comment: string;
+        evidenceLinks?: EvidenceLink[];
         amendedByDisplayName?: string | null;
         amendedAt?: number | null;
       }>;
@@ -4471,7 +4478,7 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
   const saveVendorAnswer = useMutation((api as any).scores.saveVendorAnswer);
   const submitVendorAnswers = useMutation((api as any).scores.submitVendorAnswers);
 
-  const [drafts, setDrafts] = useState<Record<string, { score: 0 | 0.5 | 1 | null; comment: string }>>({});
+  const [drafts, setDrafts] = useState<Record<string, { score: 0 | 0.5 | 1 | null; comment: string; evidenceLinks: EvidenceLink[] }>>({});
   const [collapsedRequirementIds, setCollapsedRequirementIds] = useState<Record<string, boolean>>({});
   const [saveState, setSaveState] = useState<Record<string, "idle" | "saving" | "saved" | "error">>({});
   const [notice, setNotice] = useState<{ kind: "success" | "error"; message: string } | null>(null);
@@ -4485,11 +4492,12 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
       return;
     }
 
-    const nextDrafts: Record<string, { score: 0 | 0.5 | 1 | null; comment: string }> = {};
+    const nextDrafts: Record<string, { score: 0 | 0.5 | 1 | null; comment: string; evidenceLinks: EvidenceLink[] }> = {};
     for (const row of panel.rows) {
       nextDrafts[row.requirementId] = {
         score: row.score,
         comment: row.comment ?? "",
+        evidenceLinks: row.evidenceLinks ?? [],
       };
     }
     setDrafts(nextDrafts);
@@ -4516,7 +4524,7 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
     return <div className="min-h-screen bg-slate-100 p-6 text-slate-700">No access.</div>;
   }
 
-  const saveRow = (requirementId: string, nextDraft: { score: 0 | 0.5 | 1 | null; comment: string }) => {
+  const saveRow = (requirementId: string, nextDraft: { score: 0 | 0.5 | 1 | null; comment: string; evidenceLinks: EvidenceLink[] }) => {
     setDrafts((current) => ({ ...current, [requirementId]: nextDraft }));
     setNotice(null);
 
@@ -4542,6 +4550,7 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
         requirementId,
         score: nextDraft.score as 0 | 0.5 | 1,
         comment: nextDraft.comment.trim() || undefined,
+        evidenceLinks: nextDraft.evidenceLinks,
       })
         .then(() => {
           setSaveState((current) => ({ ...current, [requirementId]: "saved" }));
@@ -4673,7 +4682,7 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
         </div>
         {panel.rows.map((row) => {
           const isCollapsed = Boolean(collapsedRequirementIds[row.requirementId]);
-          const draft = drafts[row.requirementId] ?? { score: row.score, comment: row.comment ?? "" };
+          const draft = drafts[row.requirementId] ?? { score: row.score, comment: row.comment ?? "", evidenceLinks: row.evidenceLinks ?? [] };
           const unanswered = draft.score === null;
           const needsPartlyComment = draft.score === 0.5 && !draft.comment.trim();
           const state = saveState[row.requirementId] ?? "idle";
@@ -4749,6 +4758,16 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
                     aria-invalid={needsPartlyComment || undefined}
                     className={`mt-3 w-full rounded-xl border ${needsPartlyComment ? "border-amber-500" : "border-slate-300"} bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-600 disabled:opacity-70`}
                   />
+
+                  {answerLocked ? (
+                    <EvidenceLinkList links={draft.evidenceLinks} className="mt-3" />
+                  ) : (
+                    <EvidenceLinkEditor
+                      links={draft.evidenceLinks}
+                      disabled={answerLocked}
+                      onChange={(evidenceLinks) => saveRow(row.requirementId, { ...draft, evidenceLinks })}
+                    />
+                  )}
 
                   {panel.deadlineLocked && row.amendedByDisplayName ? (
                     <p className="mt-2 text-[13px] text-slate-600">Amended by {safeDisplayName(row.amendedByDisplayName)}</p>

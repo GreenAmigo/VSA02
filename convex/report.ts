@@ -1,4 +1,5 @@
 import { query, type QueryCtx } from "./_generated/server";
+import { safeEvidenceLinks, type EvidenceLink } from "./evidenceLinks";
 import type { Doc } from "./_generated/dataModel";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
@@ -63,7 +64,7 @@ export const getProjectReport = query({
     }> = [];
     const perVendor = new Map<string, {
       scorer: Map<string, Array<{ requirementId: string; scorerKey: string; score: ScoreValue }>>;
-      answers: Map<string, { score: ScoreValue; comment: string; amended: boolean }>;
+      answers: Map<string, { score: ScoreValue; comment: string; amended: boolean; evidenceLinks: EvidenceLink[] }>;
       agreed: Map<string, Doc<"agreedVerdicts">>;
     }>();
     const agreedVerdicts: Array<{
@@ -87,9 +88,9 @@ export const getProjectReport = query({
           enteredAt: row.enteredAt,
         });
       }
-      const answers = new Map<string, { score: ScoreValue; comment: string; amended: boolean }>();
+      const answers = new Map<string, { score: ScoreValue; comment: string; amended: boolean; evidenceLinks: EvidenceLink[] }>();
       for (const [requirementId, answer] of getUnconflictedVendorAnswers(answerState, vendor.vendorId)) {
-        answers.set(requirementId, { score: answer.score, comment: answer.comment ?? "", amended: Boolean(answer.amendedAt) });
+        answers.set(requirementId, { score: answer.score, comment: answer.comment ?? "", amended: Boolean(answer.amendedAt), evidenceLinks: safeEvidenceLinks(answer.evidenceLinks) });
       }
       const agreed = await loadAgreedVerdicts(ctx, args.projectId, vendor.vendorId);
       for (const row of agreed.values()) {
@@ -158,6 +159,7 @@ export const getProjectReport = query({
           scorersScored: count,
           vendorScore: answer?.score ?? null,
           vendorComment: answer?.comment ?? "",
+          vendorEvidenceLinks: answer?.evidenceLinks ?? [],
           vendorAmended: answer?.amended ?? false,
         };
       }),

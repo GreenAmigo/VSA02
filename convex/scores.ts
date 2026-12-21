@@ -1,4 +1,5 @@
 import { internalMutation, mutation, query } from "./_generated/server";
+import { cleanEvidenceLinks, evidenceLinkValidator, safeEvidenceLinks } from "./evidenceLinks";
 import { computeVendorTotals, isSplit, requirementValue } from "./scoreTotals";
 import { loadAgreedVerdicts, verdictValues } from "./agreedVerdictData";
 import { assertScoreAllowed, projectScoringScale, scoreValueValidator, type ScoreValue } from "./scoringScale";
@@ -9,7 +10,7 @@ import { findProjectVendorByUserId, getProjectVendors } from "./projectVendors";
 import { getScorerDisplayNames, getWorkspacePersonName, personDisplayName, recordedPersonName, resolveScorerDisplayName } from "./scorerNames";
 import { getProjectVendorAnswerState, getUnconflictedVendorAnswers, requireWritableVendorAnswer } from "./vendorAnswers";
 import { assertWritableScorerHistory, getVendorScorerCompletion, getVendorScorerHistory, scorerHistoryNeedsMigration } from "./scorerHistory";
-import { getVendorDeadline, requireWritableVendorDeadline, vendorDeadlinesNeedMigration } from "./vendorDeadlines";
+import { effectiveVendorDueAt, getVendorDeadline, requireWritableVendorDeadline, vendorDeadlinesNeedMigration } from "./vendorDeadlines";
 import { loadProjectAccess } from "./projectAccess";
 
 const scoreRowValidator = v.object({
@@ -50,6 +51,7 @@ const vendorAnswerValidator = v.object({
   requirementId: v.string(),
   score: scoreValueValidator,
   comment: v.optional(v.string()),
+  evidenceLinks: v.optional(v.array(evidenceLinkValidator)),
 });
 
 const vendorSubmitValidator = v.object({
@@ -110,12 +112,8 @@ function isDeadlineLocked(deadline: { status?: string; dueAt?: number } | null, 
   return typeof deadline.dueAt === "number" && deadline.dueAt <= now;
 }
 
-function getEffectiveVendorDueAt(project: { vendorDeadline?: number | null }, deadline: { dueAt?: number } | null) {
-  if (typeof deadline?.dueAt === "number") {
-    return deadline.dueAt;
-  }
-
-  return typeof project.vendorDeadline === "number" ? project.vendorDeadline : null;
+function getEffectiveVendorDueAt(project: { vendorDeadline?: number | null }, deadline: { dueAt?: number; createdAt?: number } | null) {
+  return effectiveVendorDueAt(project, deadline);
 }
 
 async function recordActivity(
@@ -469,6 +467,7 @@ export const listVendorAnswerRequirements = query({
           text: requirement.text,
           score: answer?.score ?? null,
           comment: answer?.comment ?? "",
+          evidenceLinks: safeEvidenceLinks(answer?.evidenceLinks),
           enteredAt: answer?.enteredAt ?? null,
           amendedByDisplayName: answer?.amendedByUserId
             ? recordedPersonName(amendmentNames.get(answer.amendedByUserId), answer.amendedByDisplayName, answer.amendedByUserId)
@@ -508,6 +507,7 @@ export const saveVendorAnswer = mutation({
       throw new Error("This requirement is not active for scoring");
     }
     assertScoreAllowed(project, args.score, args.comment);
+    const evidenceLinks = cleanEvidenceLinks(args.evidenceLinks);
 
     const answerState = await getProjectVendorAnswerState(ctx, project);
     const existing = requireWritableVendorAnswer(answerState, member.vendorId, args.requirementId);
@@ -521,6 +521,8 @@ export const saveVendorAnswer = mutation({
       requirementId: args.requirementId,
       score: args.score,
       comment: args.comment?.trim() || undefined,
+      // Links are only replaced when the screen sends them.
+      evidenceLinks: args.evidenceLinks === undefined ? existing?.evidenceLinks : evidenceLinks,
       enteredBy: member.userId,
       enteredAt: now,
       amendedByUserId: existing?.amendedByUserId,
@@ -1090,6 +1092,7 @@ export const getVendorResponseReview = query({
         priority: requirement.priority,
         score: score?.score ?? null,
         comment: score?.comment ?? "",
+        evidenceLinks: safeEvidenceLinks(score?.evidenceLinks),
         amendedByDisplayName: score?.amendedByUserId
           ? recordedPersonName(amendmentNames.get(score.amendedByUserId), score.amendedByDisplayName, score.amendedByUserId)
           : score?.amendedByDisplayName ? personDisplayName(score.amendedByDisplayName) : null,
@@ -1262,6 +1265,7 @@ export const getProjectRequirementComparison = query({
           scorerDetails,
           vendorScore: vendorAnswer?.score ?? null,
           vendorComment: vendorAnswer?.comment ?? "",
+          vendorEvidenceLinks: safeEvidenceLinks(vendorAnswer?.evidenceLinks),
           vendorEnteredAt: vendorAnswer?.enteredAt ?? null,
           vendorIsAmended: Boolean(vendorAnswer?.amendedAt || vendorAnswer?.amendedByDisplayName || vendorAnswer?.amendmentReason),
           vendorAmendedByDisplayName: vendorAnswer?.amendedByUserId
@@ -1506,6 +1510,7 @@ export const getScorerVendorGrid = query({
         ownEnteredAt: own?.enteredAt ?? null,
         vendorScore: isCompleted ? (vendorSelf?.score ?? null) : null,
         vendorComment: isCompleted ? (vendorSelf?.comment ?? "") : null,
+        vendorEvidenceLinks: isCompleted ? safeEvidenceLinks(vendorSelf?.evidenceLinks) : [],
         peerScores: project.scorerCanSeePeerScores && isCompleted ? (peerScoresByRequirementId.get(requirement.requirementId) ?? []) : [],
       };
     });

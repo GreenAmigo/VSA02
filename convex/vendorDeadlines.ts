@@ -41,3 +41,20 @@ export async function requireWritableVendorDeadline(
   }
   return state.deadline;
 }
+
+/**
+ * The date a vendor's answers lock, or null for no deadline.
+ * A vendor's own deadline row wins (for example after "Reopen until ..."), except for the
+ * placeholder row created when a vendor first answers a project with no vendor deadline:
+ * that row is stamped with the moment it was created (dueAt === createdAt) and must not
+ * lock anything, so the project's deadline (if any) applies instead.
+ */
+export function effectiveVendorDueAt(
+  project: { vendorDeadline?: number | null },
+  deadline: { dueAt?: number; createdAt?: number } | null,
+): number | null {
+  const isPlaceholder = typeof deadline?.dueAt === "number" && deadline.dueAt === deadline.createdAt
+    && typeof project.vendorDeadline !== "number";
+  if (typeof deadline?.dueAt === "number" && !isPlaceholder) return deadline.dueAt;
+  return typeof project.vendorDeadline === "number" ? project.vendorDeadline : null;
+}

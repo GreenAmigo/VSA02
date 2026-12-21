@@ -44,7 +44,7 @@ export type ProjectReport = {
     priority: 9 | 3 | 1 | 0;
     status: "active" | "withdrawn";
     counted: boolean;
-    cells: Array<{ vendorId: string; scorerVerdict: number | null; isSplit?: boolean; hasAgreedVerdict?: boolean; scorersScored: number; vendorScore: 0 | 0.5 | 1 | null; vendorComment: string; vendorAmended: boolean }>;
+    cells: Array<{ vendorId: string; scorerVerdict: number | null; isSplit?: boolean; hasAgreedVerdict?: boolean; scorersScored: number; vendorScore: 0 | 0.5 | 1 | null; vendorComment: string; vendorEvidenceLinks?: Array<{ url: string; label?: string }>; vendorAmended: boolean }>;
   }>;
   scorerScores: Array<{ requirementId: string; vendorName: string; scorerName: string; departmentName: string; score: 0 | 0.5 | 1; comment: string; enteredAt: number }>;
   views: Array<{ vendorName: string; scorerName: string; departmentName: string; viewText: string; updatedAt: number }>;
@@ -126,7 +126,7 @@ export function buildReportWorkbook(report: ProjectReport, generatedAt: Date) {
       ...row.cells.flatMap((cell) => [
         `${metLabel(cell.scorerVerdict)}${cell.hasAgreedVerdict ? " (agreed verdict)" : cell.isSplit ? " (split)" : ""}`,
         `${metLabel(cell.vendorScore)}${cell.vendorAmended ? " (amended)" : ""}`,
-        cell.vendorComment,
+        [cell.vendorComment, ...(cell.vendorEvidenceLinks ?? []).map((link) => `Evidence: ${link.label ? `${link.label} ` : ""}${link.url}`)].filter(Boolean).join("\n"),
       ]),
     ]),
   ];

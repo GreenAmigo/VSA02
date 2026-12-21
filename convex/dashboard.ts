@@ -8,7 +8,7 @@ import { getProjectVendors } from "./projectVendors";
 import { getProjectVendorAnswerState, getUnconflictedVendorAnswers } from "./vendorAnswers";
 import { getVendorScorerCompletion, getVendorScorerHistory, scorerHistoryNeedsMigration } from "./scorerHistory";
 import { assertVendorReviewAccess } from "./scores";
-import { getVendorDeadline } from "./vendorDeadlines";
+import { effectiveVendorDueAt, getVendorDeadline } from "./vendorDeadlines";
 import { computeMaximumTotals, computeVendorTotals, isScorable, pickLeaders, type TotalsRequirement } from "./scoreTotals";
 import { projectScoringScale } from "./scoringScale";
 
@@ -116,9 +116,7 @@ export async function buildProjectDashboard(ctx: QueryCtx, project: Doc<"project
       // Vendor submission status. The page compares deadlineAt with the current time to show CLOSED.
       const deadlineState = await getVendorDeadline(ctx, args.projectId, vendor.vendorId);
       const deadline = deadlineState.deadline;
-      const deadlineAt = typeof deadline?.dueAt === "number"
-        ? deadline.dueAt
-        : typeof project.vendorDeadline === "number" ? project.vendorDeadline as number : null;
+      const deadlineAt = effectiveVendorDueAt(project, deadline);
       const submissionStatus: "not-started" | "in-progress" | "submitted" = deadline?.status === "submitted"
         ? "submitted"
         : totals.coverage.vendorAnswered > 0 ? "in-progress" : "not-started";

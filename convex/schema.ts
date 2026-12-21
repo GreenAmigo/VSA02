@@ -171,6 +171,8 @@ export default defineSchema({
     requirementId: v.string(),
     score: v.union(v.literal(0), v.literal(0.5), v.literal(1)),
     comment: v.optional(v.string()),
+    // Vendor evidence: https:// links only (see convex/evidenceLinks.ts).
+    evidenceLinks: v.optional(v.array(v.object({ url: v.string(), label: v.optional(v.string()) }))),
     enteredBy: v.string(),
     enteredAt: v.number(),
     amendedByUserId: v.optional(v.string()),

@@ -217,6 +217,12 @@ export function ProjectReportPage({ companyId, projectId }: { companyId: string;
                   <td key={cell.vendorId} className={td}>
                     <div>Scorers: <MetBadge value={cell.scorerVerdict} suffix={cell.hasAgreedVerdict ? " (agreed)" : ""} />{!cell.hasAgreedVerdict && cell.isSplit ? <span className="ml-1 font-medium text-amber-800">Split</span> : null}</div>
                     <div className="mt-0.5 text-slate-500">Vendor: <MetBadge value={cell.vendorScore} suffix={cell.vendorAmended ? " (amended)" : ""} /></div>
+                    {(cell.vendorEvidenceLinks ?? []).filter((link) => link.url.startsWith("https://")).map((link) => (
+                      <div key={link.url} className="mt-0.5 break-all text-[10px] text-slate-500">
+                        Evidence: <a href={link.url} target="_blank" rel="noopener noreferrer nofollow" className="text-sky-700 underline">{link.label || link.url}</a>
+                        {link.label ? <span className="hidden print:inline"> ({link.url})</span> : null}
+                      </div>
+                    ))}
                     {cell.vendorComment ? <div className="text-[10px] italic text-slate-500">“{cell.vendorComment}”</div> : null}
                   </td>
                 ))}

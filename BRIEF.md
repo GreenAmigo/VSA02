@@ -50,6 +50,12 @@ This is a multi-company app for IT vendor selection. Each company has its own us
   - each scorer score stores the scorer department snapshot at entry time for reporting accuracy
 - Record who entered every score and when.
 
+## Vendor evidence links
+- Vendors can add up to 5 https:// links per requirement (with an optional name) to documents kept elsewhere, e.g. SharePoint. Links only: the app is not a document store.
+- Rules in convex/evidenceLinks.ts, checked on the server and on screen: https only, a real web address, no username/password in the link. Unsafe links are never sent to the screen.
+- Scorers see the links with the vendor's answer (after marking the vendor complete, like comments); admins see them in vendor review, the comparison grid, the report and the export.
+- The vendor screen warns that links needing the vendor's own sign-in won't open for scorers.
+
 ## Commercial comparison
 - Consultants and company admins enter each vendor's one-off and annual cost (plus optional notes) on the project dashboard (table `vendorCosts`, convex/commercial.ts).
 - One currency per project (GBP default, or EUR; no conversion) and one comparison period per project (1 to 10 years, default 5).
@@ -67,6 +73,7 @@ This is a multi-company app for IT vendor selection. Each company has its own us
 ## Deadlines, status and notifications
 - The PM/BA sets a scoring deadline for vendors (and for scorers).
 - Show each vendor's and scorer's status (not started / in progress / submitted) and when they submitted.
+- A project with no vendor deadline never locks vendor answers. The deadline row created at a vendor's first answer is only a placeholder (dueAt === createdAt); `effectiveVendorDueAt` in convex/vendorDeadlines.ts is the one rule for when answers lock.
 - Show which scorers have scored, and when.
 - Notify scorers when they need to act (e.g. a vendor has submitted, new requirements imported, a deadline is approaching). In-app notifications first; email can come later.
 

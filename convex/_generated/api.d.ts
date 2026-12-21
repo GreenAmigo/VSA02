@@ -17,6 +17,7 @@ import type * as commercial from "../commercial.js";
 import type * as commercialMaths from "../commercialMaths.js";
 import type * as dashboard from "../dashboard.js";
 import type * as deadlines from "../deadlines.js";
+import type * as evidenceLinks from "../evidenceLinks.js";
 import type * as identityEmail from "../identityEmail.js";
 import type * as importLimits from "../importLimits.js";
 import type * as projectAccess from "../projectAccess.js";
@@ -53,6 +54,7 @@ declare const fullApi: ApiFromModules<{
   commercialMaths: typeof commercialMaths;
   dashboard: typeof dashboard;
   deadlines: typeof deadlines;
+  evidenceLinks: typeof evidenceLinks;
   identityEmail: typeof identityEmail;
   importLimits: typeof importLimits;
   projectAccess: typeof projectAccess;
