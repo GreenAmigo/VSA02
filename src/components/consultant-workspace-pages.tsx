@@ -5035,7 +5035,7 @@ function PersonEmailEditor({ companyId, person }: {
           ? "That's already their email address."
           : result.reissued
             ? "Email updated and the invitation re-issued. Use Copy invitation or Open in email to send it to the new address."
-            : `Email updated. ${person.name} will be recognised when they sign in with the new address.`,
+            : `Email updated in the app. Now ask your Consultant to change ${person.name}'s sign-in address too; until then they sign in with the old one.`,
       });
     } catch (error) {
       setMessage({ kind: "error", text: friendlyErrorMessage(error, "Unable to update this email address.") });
@@ -5060,7 +5060,7 @@ function PersonEmailEditor({ companyId, person }: {
         <p className="mt-1 text-[13px] text-slate-500">
           {isInvite
             ? "The invitation will be re-issued to the new address."
-            : "They keep their access, scores and answers. They'll need to sign in with the new address from now on."}
+            : "This updates the address the app holds. Their sign-in account still uses the old address until it's changed there too: ask your Consultant to update it in the sign-in service (WorkOS). Until then, they keep signing in with the old address and nothing breaks. With company single sign-on, your IT team changes it instead."}
         </p>
       ) : null}
       {message ? <p role={message.kind === "error" ? "alert" : "status"} className={`mt-2 text-sm ${message.kind === "error" ? "text-rose-700" : "text-emerald-700"}`}>{message.text}</p> : null}

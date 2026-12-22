@@ -56,6 +56,7 @@ This is a multi-company app for IT vendor selection. Each company has its own us
   - a removed scorer's scores are kept but stop counting (scorerHistory `activeScorerScopeKeys`); re-adding them makes them count again
   - a removed vendor's contacts lose access; answers, costs and questions are kept and come back if the vendor is re-added
 - "Change email" (People and vendor contacts; admin.updateWorkspacePersonEmail): a pending invitation is re-issued to the new address with a fresh 14-day expiry; an accepted person's record is updated so they're recognised by the new verified address. Refuses an address already used in the workspace. Logged.
+  - The app does NOT change a person's sign-in address at WorkOS (deliberately: that power could take over accounts). Routine for an accepted person: Company Admin changes it in the app, then asks the Consultant to change it in the WorkOS dashboard; until then the person signs in with the old address and nothing breaks. With SSO, the client's IT changes it in their identity provider and WorkOS picks it up at the next SSO sign-in (same account, so the app still recognises them).
 
 ## Vendor evidence links
 - Vendors can add up to 5 https:// links per requirement (with an optional name) to documents kept elsewhere, e.g. SharePoint. Links only: the app is not a document store.
