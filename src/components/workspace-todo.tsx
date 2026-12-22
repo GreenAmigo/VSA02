@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useConvexAuth, useQuery } from "convex/react";
 
 import { api } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
 import { describeDeadline } from "../lib/todoDeadline";
 
 type TodoItem = {
@@ -28,7 +29,7 @@ const deadlineClass = {
 
 function useWorkspaceTodos(companyId: string) {
   const isAuthenticated = useConvexAuth()?.isAuthenticated ?? false;
-  return useQuery((api as any).todo.getMyWorkspaceTodos, !isAuthenticated || !companyId ? "skip" : { companyId }) as
+  return useQuery(api.todo.getMyWorkspaceTodos, !isAuthenticated || !companyId ? "skip" : { companyId: companyId as Id<"companies"> }) as
     | { items: TodoItem[]; actionCount: number }
     | undefined;
 }
@@ -102,7 +103,7 @@ export function WorkspaceTodoPanel({ companyId }: { companyId: string }) {
 /** On a Consultant's workspaces list: how many things need attention in this workspace. */
 export function ConsultantWorkspaceTodoPill({ companyId }: { companyId: string }) {
   const isAuthenticated = useConvexAuth()?.isAuthenticated ?? false;
-  const counts = useQuery((api as any).todo.listConsultantTodoCounts, !isAuthenticated ? "skip" : {}) as
+  const counts = useQuery(api.todo.listConsultantTodoCounts, !isAuthenticated ? "skip" : {}) as
     | Array<{ companyId: string; actionCount: number }>
     | undefined;
   const count = counts?.find((row) => row.companyId === companyId)?.actionCount ?? 0;
@@ -165,7 +166,7 @@ export function WorkspaceSetupChecklist({ steps }: { steps: WorkspaceSetupStep[]
 /** Getting started: shown to Consultants and company admins until the first project is fully set up. */
 export function WorkspaceSetupPanel({ companyId }: { companyId: string }) {
   const isAuthenticated = useConvexAuth()?.isAuthenticated ?? false;
-  const setup = useQuery((api as any).todo.getWorkspaceSetup, !isAuthenticated || !companyId ? "skip" : { companyId }) as
+  const setup = useQuery(api.todo.getWorkspaceSetup, !isAuthenticated || !companyId ? "skip" : { companyId: companyId as Id<"companies"> }) as
     | { steps: WorkspaceSetupStep[]; doneCount: number; allDone: boolean }
     | null
     | undefined;

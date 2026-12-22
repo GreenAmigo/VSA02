@@ -10,13 +10,13 @@ import type { Id } from "../../convex/_generated/dataModel";
 import {
   CollapsibleSection,
   StatusPill,
-  WorkspaceShell,
   getVendorLifecycleLabel,
   priorityLabel,
   priorityPillClassName,
   requirementTypeLabel,
   requirementTypePillClassName,
-} from "./consultant-workspace-pages";
+} from "./workspace-ui";
+import { WorkspaceShell } from "./workspace-shell";
 import { mustWarning } from "../lib/mustWarning";
 import { formatMoney, parseMoneyInput, type CostCurrency } from "../lib/money";
 import { friendlyErrorMessage } from "../lib/errorMessage";
@@ -65,8 +65,8 @@ export type CommercialData = {
 };
 
 function CommercialCostEditor({ projectId, row, currency, onDone }: { projectId: string; row: CommercialRow; currency: CostCurrency; onDone: () => void }) {
-  const setVendorCosts = useMutation((api as any).commercial.setVendorCosts);
-  const clearVendorCosts = useMutation((api as any).commercial.clearVendorCosts);
+  const setVendorCosts = useMutation(api.commercial.setVendorCosts);
+  const clearVendorCosts = useMutation(api.commercial.clearVendorCosts);
   const [oneOff, setOneOff] = useState(row.oneOffCost === null ? "" : String(row.oneOffCost));
   const [annual, setAnnual] = useState(row.annualCost === null ? "" : String(row.annualCost));
   const [notes, setNotes] = useState(row.notes);
@@ -135,7 +135,7 @@ function CommercialCostEditor({ projectId, row, currency, onDone }: { projectId:
 
 /** Each vendor's costs over the project's comparison period, beside (never added into) the fit score. */
 export function CommercialPanel({ projectId, commercial, fitCombinedByVendor }: { projectId: string; commercial: CommercialData; fitCombinedByVendor: Map<string, number> }) {
-  const updateSettings = useMutation((api as any).commercial.updateCommercialSettings);
+  const updateSettings = useMutation(api.commercial.updateCommercialSettings);
   const [editingVendorId, setEditingVendorId] = useState<string | null>(null);
   const [currency, setCurrency] = useState<CostCurrency>(commercial.currency);
   const [years, setYears] = useState(String(commercial.periodYears));

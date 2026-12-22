@@ -25,7 +25,7 @@ export function VendorClarificationThread({ projectId, requirementId, items, can
   items: VendorClarification[];
   canAsk: boolean;
 }) {
-  const askClarification = useMutation((api as any).clarifications.askClarification);
+  const askClarification = useMutation(api.clarifications.askClarification);
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
@@ -129,7 +129,7 @@ type StaffClarification = {
 };
 
 function AnswerForm({ item, onDone }: { item: StaffClarification; onDone: () => void }) {
-  const answerClarification = useMutation((api as any).clarifications.answerClarification);
+  const answerClarification = useMutation(api.clarifications.answerClarification);
   const [answer, setAnswer] = useState(item.answer);
   const [answerPrivately, setAnswerPrivately] = useState(item.visibility === "asker-only");
   const [busy, setBusy] = useState(false);
@@ -223,7 +223,7 @@ export function ClarificationList({ items, canAnswer }: { items: StaffClarificat
 
 /** On the project page: the whole clarification log. */
 export function ProjectClarificationsPanel({ projectId }: { projectId: string }) {
-  const data = useQuery((api as any).clarifications.listProjectClarifications, { projectId: projectId as any }) as
+  const data = useQuery(api.clarifications.listProjectClarifications, { projectId: projectId as any }) as
     | { canAnswer: boolean; items: StaffClarification[] }
     | undefined;
   // Be forgiving about the shape while loading.

@@ -221,6 +221,20 @@ Note (Nov 2026): the old `/projects/...` routes, `middleware.ts` (duplicate of `
 - At launch, set the WorkOS Production Sign-out Redirect to the live app home URL.
 - The custom domain vspreview.maxwellknight.co.uk is temporarily pointed at the consultant-admin branch. When consultant-admin is merged into preview, point the domain back at the preview branch in Vercel (Settings > Domains).
 
+## Code layout (step 9 tidy-up)
+- Screens no longer call the server with type checks switched off: use `api.module.fn`, never `(api as any)`; pass IDs as `Id<"table">`.
+- src/components/workspace-ui.tsx: shared building blocks (CollapsibleSection, StatusPill, labels, formatting).
+- src/components/workspace-shell.tsx: the page frame (side menu, fixed top bar with tabs, breadcrumbs).
+- src/components/project-panels.tsx: project-page panels (edit, scoring settings, vendor responses, scorer scoring, agreed verdicts).
+- src/components/person-editors.tsx: Edit name / Change email.
+- consultant-workspace-pages.tsx keeps the pages themselves and re-exports the moved pieces, so existing imports still work. Split further a little at a time, never as one big rewrite.
+
+## Later options (agreed, not yet scheduled)
+- Automatic emails through MailerSend (EU-hosted), sending from the subdomain mail.maxwellknight.co.uk: invitations, "added to a project", deadline reminders, "answers ready to score". Today: in-app My to-do plus Copy invitation / Open in email.
+- Sign-in file update: rename middleware.ts to proxy.ts (Next.js 16), as its own tested step. Never as part of other work.
+- WorkOS custom domain for sign-in emails and pages (about $99 a month).
+- Go-to-market list: Vercel Pro, GDPR / ICO registration, an EU representative.
+
 ## Technology
 - Next.js, Convex, GitHub and Vercel (I have used these before).
 
