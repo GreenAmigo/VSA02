@@ -671,6 +671,7 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
     if (linked) setShouldScrollSelectedReview(true);
   }, [vendorResponses, selectedVendorId]);
 
+  // Only ask the server about a vendor that is still on the project (one may have just been removed).
   const selectedVendor = vendorResponses?.find((row) => row.vendorId === selectedVendorId);
   const selectedVendorUserId = selectedVendor?.vendorUserId ?? "";
 
@@ -685,7 +686,7 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
 
   const selectedReview = useQuery(
     (api as any).scores.getVendorResponseReview,
-    selectedVendorId ? { projectId: projectId as any, vendorId: selectedVendorId } : "skip",
+    selectedVendor ? { projectId: projectId as any, vendorId: selectedVendorId } : "skip",
   ) as
     | {
       projectId: string;
@@ -733,7 +734,7 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
 
   const scorerViews = useQuery(
     (api as any).projectViews.listProjectViews,
-    selectedVendorId ? { projectId: projectId as any, vendorId: selectedVendorId } : "skip",
+    selectedVendor ? { projectId: projectId as any, vendorId: selectedVendorId } : "skip",
   ) as
     | {
       projectId: string;
@@ -907,9 +908,9 @@ function VendorResponsesPanel({ projectId }: { projectId: string }) {
         </div>
       ) : null}
 
-      {selectedVendorId ? (
+      {selectedVendor ? (
         <div ref={selectedReviewRef} className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
-          {selectedReview === undefined ? (
+          {!selectedReview ? (
             <p className="text-sm text-slate-600">Loading selected vendor answers...</p>
           ) : (
             <>
@@ -1200,7 +1201,7 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
 
   const grid = useQuery(
     (api as any).scores.getScorerVendorGrid,
-    workboard && selectedVendorId
+    workboard && selectedVendor
       ? { projectId: projectId as any, vendorId: selectedVendorId, scopeKey: selectedScopeKey || undefined }
       : "skip",
   ) as
@@ -1253,7 +1254,7 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
   const saveProjectView = useMutation((api as any).projectViews.saveProjectView);
   const scorerViews = useQuery(
     (api as any).projectViews.listProjectViews,
-    selectedVendorId ? { projectId: projectId as any, vendorId: selectedVendorId } : "skip",
+    selectedVendor ? { projectId: projectId as any, vendorId: selectedVendorId } : "skip",
   ) as
     | {
       projectId: string;
