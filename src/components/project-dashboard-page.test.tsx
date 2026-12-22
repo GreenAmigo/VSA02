@@ -83,6 +83,7 @@ describe("ProjectDashboardPage", () => {
     expect(html).toContain("Acme Software Test");
     expect(html).toContain("Provisional");
     expect(html).toContain("16.5");
+    expect(html).toContain("16.5 / 30 (55%)");
     expect(html).toContain("Range (all Met)");
     expect(html).toContain("Requirements 21 · NFRs 9 · Total 30");
     expect(html).toContain("Scorers&#x27; scores");

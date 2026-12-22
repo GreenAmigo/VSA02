@@ -77,6 +77,19 @@ describe("ConsultantHomeHeader", () => {
       expect(html).toContain("mailto:green1%40example.com?subject=Invitation%3A%20Workspace%20-%20Vendor%20Selection");
     });
 
+    test("People folds cancelled and expired invitations into Past invitations", () => {
+      useQueryMock.mockImplementationOnce(() => [
+        { id: "invite-1", name: "Pending Person", email: "pending@example.com", role: "company-scorer", status: "invited", source: "invite", departmentName: "General" },
+        { id: "invite-2", name: "Cancelled Person", email: "cancelled@example.com", role: "company-scorer", status: "cancelled", source: "invite", departmentName: "General" },
+        { id: "invite-3", name: "Expired Person", email: "expired@example.com", role: "company-scorer", status: "expired", source: "invite", departmentName: "General" },
+      ]);
+      useQueryMock.mockImplementationOnce(() => []);
+      const html = renderToStaticMarkup(<ConsultantWorkspacePeoplePage companyId="company-1" />);
+      expect(html).toContain("1 pending");
+      expect(html).toContain("Past invitations (2)");
+      expect(html).toMatch(/<details(?![^>]*open)[^>]*>(?:(?!<\/details>)[\s\S])*Cancelled Person/);
+    });
+
     test("People shows the Consultant as a read-only Consultant in Consultancy", () => {
       useQueryMock.mockImplementationOnce(() => [
         { id: "consultant:user_1", userId: "user_1", name: "Frazer Maxwell", email: "frazer@example.com", role: "vs-consultant", departmentId: null, departmentName: "Consultancy", status: "active", source: "consultant" },

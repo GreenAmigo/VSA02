@@ -315,6 +315,11 @@ The preview/development seed command must:
 - Departments can't be deactivated while people are in them; the page says so before asking the server.
 - Getting started: a five-step list on the workspace Overview for Consultants and company admins (`todo.getWorkspaceSetup`), ticked off live; it disappears when all five are done.
 - Empty screens use `EmptyState` (src/components/empty-state.tsx): what the space is for, and what to do next.
+- Foldable sections (`CollapsibleSection`) show a ▸ arrow that turns to ▾ when open; every dashboard section folds (summary and Leading vendor start open).
+- The workspace tabs (Overview, Projects, People...) sit inside the sticky top bar so they never scroll away.
+- Leading vendor shows "score / range (percent)", e.g. 184 / 230 (80%).
+- Cancelled and expired invitations fold into "Past invitations" on the People page.
+- Vendors' "Review and submit" sits at the top of their requirements, like the scorers' Mark complete.
 - Later option: a light/dark mode switch.
 
 ## How to work with me

@@ -43,18 +43,24 @@ type CompanyId = Id<"companies">;
 type WorkspaceBreadcrumb = { label: string; href?: string };
 
 /** A section that folds down to its title. Closed by default; click the title to open. */
-export function CollapsibleSection({ title, subtitle, defaultOpen = false, children }: {
+export function CollapsibleSection({ title, subtitle, defaultOpen = false, highlight = false, children }: {
   title: string;
-  subtitle?: string;
+  subtitle?: React.ReactNode;
   defaultOpen?: boolean;
+  /** A tinted box for headline sections (for example the leading vendor). */
+  highlight?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <details open={defaultOpen} className="group rounded-2xl border border-slate-200 bg-white p-5">
+    <details open={defaultOpen} className={`group rounded-2xl border p-5 ${highlight ? "border-sky-300 bg-sky-50" : "border-slate-200 bg-white"}`}>
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-        <div className="min-w-0">
-          <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
-          {subtitle ? <p className="mt-1 text-[13px] text-slate-600">{subtitle}</p> : null}
+        <div className="flex min-w-0 items-start gap-2">
+          {/* The arrow points right when folded and down when open. */}
+          <span aria-hidden="true" className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-slate-50 text-sm text-slate-700 transition-transform duration-150 group-open:rotate-90">▸</span>
+          <div className="min-w-0">
+            <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
+            {subtitle ? <div className="mt-1 text-[13px] text-slate-600">{subtitle}</div> : null}
+          </div>
         </div>
         <span aria-hidden="true" className="shrink-0 rounded-lg border border-slate-300 px-2 py-1 text-[13px] text-slate-600">
           <span className="group-open:hidden">Show</span>
@@ -333,15 +339,8 @@ function ProjectEditPanel({ companyId, projectId, project }: { companyId: string
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4">
         <h3 className="text-lg font-semibold text-slate-900">Edit project</h3>
-        <button
-          type="button"
-          onClick={() => setIsEditingProject((current) => !current)}
-          className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:border-slate-400"
-        >
-          {isEditingProject ? "Close editor" : "Edit project"}
-        </button>
       </div>
 
       <p className="mb-4 text-sm text-slate-600">
@@ -455,6 +454,26 @@ function ProjectEditPanel({ companyId, projectId, project }: { companyId: string
           </div>
         </div>
       ) : null}
+      {/* Bottom-left, in the same style as Open dashboard and Save scoring settings. */}
+      <div className="mt-4 flex items-center gap-2">
+        {isEditingProject ? (
+          <button
+            type="button"
+            onClick={() => setIsEditingProject(false)}
+            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 hover:border-slate-400"
+          >
+            Close editor
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setIsEditingProject(true)}
+            className="rounded-xl bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800"
+          >
+            Edit project
+          </button>
+        )}
+      </div>
       {confirmDialog}
     </section>
   );
@@ -2098,26 +2117,27 @@ export function WorkspaceShell({
               <SignOutButton />
             </div>
           </div>
-        </header>
-
-        <div className="space-y-6 p-6">
+          {/* The section tabs live inside the fixed top bar so they stay visible while scrolling. */}
           {tabs.length > 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
-              <div className="flex flex-wrap gap-2">
+            <nav aria-label="Workspace sections" className="-mx-1 mt-4 overflow-x-auto px-1">
+              <div className="flex gap-2 md:flex-wrap">
                 {tabs.map((tab) => (
                   <Link
                     key={tab.key}
                     href={tab.href}
-                    className={`rounded-xl border px-3 py-2 text-sm capitalize ${activeTab === tab.key ? "border-sky-600 bg-sky-50 text-sky-800" : "border-slate-300 bg-white text-slate-600"}`}
+                    aria-current={activeTab === tab.key ? "page" : undefined}
+                    className={`shrink-0 whitespace-nowrap rounded-xl border px-3 py-2 text-sm capitalize ${activeTab === tab.key ? "border-sky-600 bg-sky-50 text-sky-800" : "border-slate-300 bg-white text-slate-600 hover:border-slate-400"}`}
                   >
                     {tab.label}
                     {tab.key === "overview" ? <TodoCountBadge companyId={workspace.id} /> : null}
                   </Link>
                 ))}
               </div>
-            </div>
+            </nav>
           ) : null}
+        </header>
 
+        <div className="space-y-6 p-6">
           {children}
         </div>
       </main>
@@ -4670,7 +4690,19 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
       </section>
 
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Submit sits at the top of the requirements, as Mark complete does for scorers. */}
+          {panel.status !== "submitted" ? (
+            <button
+              type="button"
+              onClick={() => setReviewOpen(true)}
+              disabled={submitLocked}
+              className="rounded-xl bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500"
+            >
+              Review and submit
+            </button>
+          ) : <span />}
+          <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setCollapsedRequirementIds(() => Object.fromEntries(panel.rows.map((row) => [row.requirementId, true])))}
@@ -4685,6 +4717,7 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
           >
             Expand all
           </button>
+          </div>
         </div>
         {panel.rows.map((row) => {
           const isCollapsed = Boolean(collapsedRequirementIds[row.requirementId]);
@@ -4861,16 +4894,6 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
             {review.unanswered.length > 0 ? (
               <button type="button" onClick={() => jumpToRequirement(review.unanswered[0])} className="rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-800 hover:border-sky-500">
                 Next unanswered
-              </button>
-            ) : null}
-            {panel.status !== "submitted" ? (
-              <button
-                type="button"
-                onClick={() => setReviewOpen(true)}
-                disabled={submitLocked}
-                className="rounded-xl bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500"
-              >
-                Review and submit
               </button>
             ) : null}
           </div>
@@ -5277,15 +5300,11 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
           )}
         </section>
 
-        {invitations.length > 0 ? (
-          <section className="rounded-2xl border border-slate-200 bg-white p-5">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-slate-900">Invitations</h2>
-              <StatusPill label={`${invitations.length} pending`} className="border-sky-300 bg-sky-50 text-sky-800" />
-            </div>
-
-            <div className="space-y-3">
-              {invitations.map((person) => (
+        {(() => {
+          // Pending invitations stay in view; cancelled and expired ones fold away (kept for the record).
+          const pending = invitations.filter((person) => person.status === "invited");
+          const past = invitations.filter((person) => person.status !== "invited");
+          const card = (person: (typeof invitations)[number]) => (
                 <div key={person.id} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0">
@@ -5333,10 +5352,26 @@ export function ConsultantWorkspacePeoplePage({ companyId }: { companyId: string
                     </div>
                   ) : null}
                 </div>
-              ))}
-            </div>
-          </section>
-        ) : null}
+);
+          return (
+            <>
+              {pending.length > 0 ? (
+                <section className="rounded-2xl border border-slate-200 bg-white p-5">
+                  <div className="mb-4 flex items-center justify-between">
+                    <h2 className="text-lg font-semibold text-slate-900">Invitations</h2>
+                    <StatusPill label={`${pending.length} pending`} className="border-sky-300 bg-sky-50 text-sky-800" />
+                  </div>
+                  <div className="space-y-3">{pending.map(card)}</div>
+                </section>
+              ) : null}
+              {past.length > 0 ? (
+                <CollapsibleSection title={`Past invitations (${past.length})`} subtitle="Cancelled and expired invitations, kept for the record.">
+                  <div className="space-y-3">{past.map(card)}</div>
+                </CollapsibleSection>
+              ) : null}
+            </>
+          );
+        })()}
       </div>
     {confirmDialog}
     </WorkspaceShell>

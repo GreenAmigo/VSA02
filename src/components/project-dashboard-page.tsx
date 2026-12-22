@@ -36,8 +36,14 @@ function formatDate(timestamp: number | null | undefined) {
 }
 
 /** Dashboard sections fold down to their title (closed by default), like the project page. */
-function Panel({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
-  return <CollapsibleSection title={title} subtitle={subtitle}>{children}</CollapsibleSection>;
+function Panel({ title, subtitle, defaultOpen = false, highlight = false, children }: { title: string; subtitle?: React.ReactNode; defaultOpen?: boolean; highlight?: boolean; children: React.ReactNode }) {
+  return <CollapsibleSection title={title} subtitle={subtitle} defaultOpen={defaultOpen} highlight={highlight}>{children}</CollapsibleSection>;
+}
+
+/** "184 / 230 (80%)": the leading total against the range (the total if every requirement were Met). */
+export function leaderScoreText(total: number, maximum: number) {
+  const percent = maximum > 0 ? Math.round((total / maximum) * 100) : 0;
+  return `${formatTotal(total)} / ${formatTotal(maximum)} (${percent}%)`;
 }
 
 type CommercialRow = {
@@ -282,6 +288,8 @@ export function ProjectDashboardPage({ companyId, projectId }: { companyId: stri
   const vendors = dashboard.vendors;
   const leader = dashboard.leader[basis];
   const leaderNames = leader.vendorIds.map((id) => vendors.find((row) => row.vendorId === id)?.vendorName ?? "Unknown vendor");
+  const leaderVendor = vendors.find((row) => leader.vendorIds.includes(row.vendorId));
+  const leaderTotal = leaderVendor ? (basis === "scorers" ? leaderVendor.totals.scorers.combined : leaderVendor.totals.vendorSelf.combined) : 0;
   const totalsFor = (row: (typeof vendors)[number]) => (basis === "scorers" ? row.totals.scorers : row.totals.vendorSelf);
   const range = dashboard.maximum;
   // Bars are drawn against the range, so a full-width bar means every requirement Met.
@@ -307,15 +315,13 @@ export function ProjectDashboardPage({ companyId, projectId }: { companyId: stri
 
   return shell(
     <>
-      <section className="rounded-2xl border border-slate-200 bg-white p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-[0.18em] text-sky-700">Project dashboard</p>
-            <h2 className="mt-2 text-2xl font-semibold text-slate-900">{dashboard.projectName}</h2>
-            <p className="mt-1 text-sm text-slate-600">
-              {vendors.length} vendor{vendors.length === 1 ? "" : "s"} · {dashboard.assignedScorerCount} scorer{dashboard.assignedScorerCount === 1 ? "" : "s"} · scorer deadline {formatDate(dashboard.scorerDeadlineAt)}
-            </p>
-          </div>
+      <Panel
+        title={dashboard.projectName}
+        subtitle={`Project dashboard · ${vendors.length} vendor${vendors.length === 1 ? "" : "s"} · ${dashboard.assignedScorerCount} scorer${dashboard.assignedScorerCount === 1 ? "" : "s"} · scorer deadline ${formatDate(dashboard.scorerDeadlineAt)}`}
+        defaultOpen
+      >
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <p className="text-sm text-slate-600">Show totals from:</p>
           <div role="group" aria-label="Score basis" className="flex rounded-xl border border-slate-300 bg-white p-1 text-sm">
             {([["scorers", "Scorers' scores"], ["vendorSelf", "Vendor self-scores"]] as const).map(([value, label]) => (
               <button
@@ -334,25 +340,35 @@ export function ProjectDashboardPage({ companyId, projectId }: { companyId: stri
           <p className="mt-3 text-[13px] text-amber-800">Vendor self-scores are what each vendor claimed. They're for comparison only; the official totals use your scorers' scores.</p>
         ) : null}
         {dataNotice ? <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{dataNotice}</p> : null}
-      </section>
+      </Panel>
 
-      <section className="rounded-2xl border border-sky-300 bg-sky-50 p-5">
-        <p className="text-xs font-medium uppercase tracking-[0.18em] text-sky-700">Leading vendor</p>
+      <Panel
+        title="Leading vendor"
+        highlight
+        defaultOpen
+        subtitle={leaderNames.length === 0
+          ? "No leading vendor yet"
+          : `${leaderNames.join(" and ")} · ${leaderScoreText(leaderTotal, dashboard.maximum.combined)}${leader.isProvisional ? " · provisional" : ""}`}
+      >
         {leaderNames.length === 0 ? (
-          <p className="mt-2 text-lg text-slate-600">No leading vendor yet. {vendors.length === 0 ? "No vendors are assigned." : "Nothing has been scored yet."}</p>
+          <p className="text-lg text-slate-600">No leading vendor yet. {vendors.length === 0 ? "No vendors are assigned." : "Nothing has been scored yet."}</p>
         ) : (
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            <h3 className="text-2xl font-semibold text-slate-900">{leaderNames.join(" and ")}</h3>
-            {leader.isTie ? <StatusPill label="Tie" className="border-amber-300 bg-amber-50 text-amber-800" /> : null}
-            {leader.isProvisional
-              ? <StatusPill label="Provisional" className="border-amber-300 bg-amber-50 text-amber-800" />
-              : <StatusPill label="All scoring complete" className="border-emerald-300 bg-emerald-50 text-emerald-800" />}
-          </div>
+          <>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-2xl font-semibold text-slate-900">{leaderNames.join(" and ")}</p>
+              {leader.isTie ? <StatusPill label="Tie" className="border-amber-300 bg-amber-50 text-amber-800" /> : null}
+              {leader.isProvisional
+                ? <StatusPill label="Provisional" className="border-amber-300 bg-amber-50 text-amber-800" />
+                : <StatusPill label="All scoring complete" className="border-emerald-300 bg-emerald-50 text-emerald-800" />}
+            </div>
+            <p className="mt-2 text-lg text-slate-900">
+              <span className="font-semibold">{leaderScoreText(leaderTotal, dashboard.maximum.combined)}</span>
+              <span className="ml-2 text-sm text-slate-600">combined score out of the range (every requirement Met)</span>
+            </p>
+            {leader.isProvisional ? <p className="mt-2 text-sm text-slate-600">Provisional until every scorer has completed every vendor.</p> : null}
+          </>
         )}
-        {leaderNames.length > 0 && leader.isProvisional ? (
-          <p className="mt-2 text-sm text-slate-600">Provisional until every scorer has completed every vendor.</p>
-        ) : null}
-      </section>
+      </Panel>
 
       <Panel title="Vendor totals" subtitle={dashboard.scoringScale === "three-point"
         ? "Weighted total = priority (Must 9, Should 3, Could 1) × the average of the scorers' values (Met 1, Partly met 0.5, Not met 0), or the agreed verdict on a split. Out of scope and withdrawn requirements are excluded."
