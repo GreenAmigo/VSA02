@@ -3194,7 +3194,8 @@ export const listProjectMembers = query({
 
     const displayNameByUserId = await getScorerDisplayNames(ctx, project);
     const visibleMembers = members
-      .filter((member) => member.role !== "vendor" && !isLegacyGeneratedUserId(member.userId) && !consultantMemberIds.has(member.userId))
+      // Scorers taken off the project (isActive false) are hidden; re-adding them makes a new active row.
+      .filter((member) => member.isActive && member.role !== "vendor" && !isLegacyGeneratedUserId(member.userId) && !consultantMemberIds.has(member.userId))
       .map((member) => member.role === "company-scorer" ? {
         ...member,
         displayName: resolveScorerDisplayName({ enteredByUserId: member.userId, enteredByDisplayName: member.displayName, displayNameByUserId }),
@@ -3416,5 +3417,138 @@ export const addProjectScorer = mutation({
       scorerRole: "individual",
       departmentName: null,
     };
+  },
+});
+
+/**
+ * Takes a scorer off a project. Their scores are kept but stop counting while they're off
+ * (see activeScorerScopeKeys in convex/scorerHistory.ts); re-adding them brings the scores back.
+ */
+export const removeProjectScorer = mutation({
+  args: {
+    companyId: v.id("companies"),
+    projectId: v.id("projects"),
+    userId: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const identity = await assertCompanyAdmin(ctx, args.companyId);
+    await assertProjectAccess(ctx, args.projectId, args.companyId);
+    const rows = await ctx.db
+      .query("projectMembers")
+      .withIndex("by_project_user", (q) => q.eq("projectId", args.projectId).eq("userId", args.userId))
+      .take(20);
+    const scorerRows = rows.filter((row) => row.companyId === args.companyId && row.role === "company-scorer" && row.isActive);
+    if (scorerRows.length === 0) throw new Error("This person isn't a scorer on this project.");
+    for (const row of scorerRows) await ctx.db.patch(row._id, { isActive: false });
+    await recordActivity(ctx, {
+      actorUserId: identity.subject ?? identity.tokenIdentifier ?? "system",
+      actorEmail: identity.email ?? undefined,
+      action: "remove_project_scorer",
+      details: `Removed ${scorerRows[0].displayName} as a scorer. Their scores are kept and will count again if they're re-added.`,
+      workspaceName: "workspace",
+      companyId: args.companyId,
+      projectId: args.projectId,
+    });
+    return { removed: true };
+  },
+});
+
+/**
+ * Takes a vendor organisation off a project. Their answers, costs and questions are kept;
+ * re-adding the vendor brings them back. Their contacts lose access to the project meanwhile.
+ */
+export const removeProjectVendor = mutation({
+  args: {
+    companyId: v.id("companies"),
+    projectId: v.id("projects"),
+    vendorId: v.id("vendorOrganizations"),
+  },
+  handler: async (ctx, args) => {
+    const identity = await assertCompanyAdmin(ctx, args.companyId);
+    await assertProjectAccess(ctx, args.projectId, args.companyId);
+    const rows = await ctx.db
+      .query("projectVendors")
+      .withIndex("by_project_vendor", (q) => q.eq("projectId", args.projectId).eq("vendorId", args.vendorId))
+      .take(10);
+    const assignments = rows.filter((row) => row.companyId === args.companyId);
+    if (assignments.length === 0) throw new Error("This vendor isn't on this project.");
+    for (const row of assignments) await ctx.db.delete(row._id);
+    const vendor = await ctx.db.get(args.vendorId);
+    await recordActivity(ctx, {
+      actorUserId: identity.subject ?? identity.tokenIdentifier ?? "system",
+      actorEmail: identity.email ?? undefined,
+      action: "remove_project_vendor",
+      details: `Removed ${vendor?.name ?? "a vendor"} from the project. Their answers are kept and come back if the vendor is re-added.`,
+      workspaceName: "workspace",
+      companyId: args.companyId,
+      projectId: args.projectId,
+    });
+    return { removed: true };
+  },
+});
+
+const INVITE_LIFETIME_MS = 14 * 24 * 60 * 60 * 1000;
+
+/**
+ * Changes a person's or vendor contact's email address.
+ * - Pending invitation: re-issued to the new address with a fresh 14-day expiry
+ *   (share it again with Copy invitation or Open in email).
+ * - Accepted person: the record is updated, so the app recognises them when they sign in
+ *   with the new (verified) address. Their access, scores and answers are unchanged.
+ */
+export const updateWorkspacePersonEmail = mutation({
+  args: {
+    companyId: v.id("companies"),
+    memberId: v.optional(v.id("companyMembers")),
+    inviteId: v.optional(v.id("workspaceInvites")),
+    email: v.string(),
+  },
+  returns: v.object({ email: v.string(), updated: v.boolean(), reissued: v.boolean() }),
+  handler: async (ctx, args) => {
+    const identity = await assertCompanyAdmin(ctx, args.companyId);
+    if (Boolean(args.memberId) === Boolean(args.inviteId)) throw new Error("Select one person or invitation.");
+    const email = args.email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw new Error("Enter a valid email address.");
+
+    const target = args.memberId ? await ctx.db.get(args.memberId) : args.inviteId ? await ctx.db.get(args.inviteId) : null;
+    if (!target || target.companyId !== args.companyId) throw new Error("Person not found in this workspace.");
+    const isMember = "userId" in target;
+    if (isMember && !target.isActive) throw new Error("Reactivate this person before changing their email address.");
+    if (!isMember && target.status !== "invited") throw new Error("Only pending invitations can be changed. Invite the person again instead.");
+    const previousEmail = (target.email ?? "").trim().toLowerCase();
+    if (previousEmail === email) return { email, updated: false, reissued: false };
+
+    // The new address mustn't already belong to someone else in this workspace.
+    for await (const member of ctx.db.query("companyMembers").withIndex("by_email", (q) => q.eq("email", email))) {
+      if (member.companyId === args.companyId && member.isActive && member._id !== target._id) {
+        throw new Error("That email address already belongs to someone in this workspace.");
+      }
+    }
+    for await (const invite of ctx.db.query("workspaceInvites").withIndex("by_company_email", (q) => q.eq("companyId", args.companyId).eq("email", email))) {
+      if (invite.status === "invited" && invite._id !== target._id) {
+        throw new Error("There is already a pending invitation for that email address.");
+      }
+    }
+
+    const now = Date.now();
+    if (isMember) {
+      await ctx.db.patch(target._id, { email });
+      // Keep the accepted invitation record in step, so the old address can't be used to re-link.
+      for await (const invite of ctx.db.query("workspaceInvites").withIndex("by_company_email", (q) => q.eq("companyId", args.companyId).eq("email", previousEmail))) {
+        if (invite.status === "active") await ctx.db.patch(invite._id, { email });
+      }
+    } else {
+      await ctx.db.patch(target._id, { email, invitedAt: now, expiresAt: now + INVITE_LIFETIME_MS });
+    }
+
+    await recordActivity(ctx, {
+      actorUserId: identity.subject ?? identity.tokenIdentifier ?? "system",
+      actorEmail: identity.email ?? undefined,
+      action: "update_workspace_person_email",
+      details: `Changed ${target.displayName}'s email address: ${previousEmail || "none"} -> ${email}${isMember ? "" : " (invitation re-issued)"}.`,
+      workspaceName: "workspace",
+      companyId: args.companyId,
+    });
+    return { email, updated: true, reissued: !isMember };
   },
 });

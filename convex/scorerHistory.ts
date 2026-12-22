@@ -11,6 +11,16 @@ export async function scorerHistoryNeedsMigration(ctx: Pick<QueryCtx, "db">, pro
   return Boolean(score || completion);
 }
 
+/** Scope keys ("individual:<userId>") of everyone currently assigned as a scorer on the project. */
+export async function activeScorerScopeKeys(ctx: Pick<QueryCtx, "db">, projectId: Id<"projects">): Promise<Set<string>> {
+  const keys = new Set<string>();
+  const rows = ctx.db.query("projectMembers").withIndex("by_project_user", (q) => q.eq("projectId", projectId));
+  for await (const row of rows) {
+    if (row.role === "company-scorer" && row.isActive) keys.add(`individual:${row.userId}`);
+  }
+  return keys;
+}
+
 export async function getVendorScorerHistory(
   ctx: Pick<QueryCtx, "db">,
   projectId: Id<"projects">,
@@ -20,9 +30,12 @@ export async function getVendorScorerHistory(
   if (await scorerHistoryNeedsMigration(ctx, projectId)) {
     return { scores: [] as Doc<"scorerScores">[], hasConflicts: false, grouped };
   }
+  const activeScopes = await activeScorerScopeKeys(ctx, projectId);
   const rows = ctx.db.query("scorerScores")
     .withIndex("by_project_vendor_id_scope_requirement", (q) => q.eq("projectId", projectId).eq("vendorId", vendorId));
   for await (const row of rows) {
+    // A scorer taken off the project: their scores are kept but don't count until they're re-added.
+    if (row.scorerScopeKey.startsWith("individual:") && !activeScopes.has(row.scorerScopeKey)) continue;
     const requirements = grouped.get(row.scorerScopeKey) ?? new Map<string, Doc<"scorerScores">[]>();
     const scores = requirements.get(row.requirementId) ?? [];
     scores.push(row);

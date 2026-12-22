@@ -50,6 +50,13 @@ This is a multi-company app for IT vendor selection. Each company has its own us
   - each scorer score stores the scorer department snapshot at entry time for reporting accuracy
 - Record who entered every score and when.
 
+## People on projects
+- A Company Admin can optionally also be a project scorer: add them in Assign scorers (labelled "(Admin)"). The project page then shows them the scoring panel too.
+- "Remove from project" (Assigned members) takes a scorer or vendor off a project (admin.removeProjectScorer / removeProjectVendor). Nothing is deleted:
+  - a removed scorer's scores are kept but stop counting (scorerHistory `activeScorerScopeKeys`); re-adding them makes them count again
+  - a removed vendor's contacts lose access; answers, costs and questions are kept and come back if the vendor is re-added
+- "Change email" (People and vendor contacts; admin.updateWorkspacePersonEmail): a pending invitation is re-issued to the new address with a fresh 14-day expiry; an accepted person's record is updated so they're recognised by the new verified address. Refuses an address already used in the workspace. Logged.
+
 ## Vendor evidence links
 - Vendors can add up to 5 https:// links per requirement (with an optional name) to documents kept elsewhere, e.g. SharePoint. Links only: the app is not a document store.
 - Rules in convex/evidenceLinks.ts, checked on the server and on screen: https only, a real web address, no username/password in the link. Unsafe links are never sent to the screen.

@@ -500,6 +500,24 @@ describe("ConsultantWorkspaceProjectsPage", () => {
     expect(html).toContain("Assign scorers");
   });
 
+  test("a Company Admin assigned as a scorer also gets the scoring panel", () => {
+    const render = (assignedAsScorer: boolean) => {
+      useQueryMock.mockReset();
+      useQueryMock.mockImplementationOnce(() => ({ email: "admin@beta.example", tokenIdentifier: "beta-admin", subject: "beta-admin", role: "company-admin", isConsultant: false }));
+      useQueryMock.mockImplementationOnce(() => null);
+      useQueryMock.mockImplementationOnce(() => [{ _id: "company-1", name: "Beta Logistics" }]);
+      useQueryMock.mockImplementationOnce(() => ({ _id: "project-1", companyId: "company-1", name: "Supply Chain", status: "active" }));
+      useQueryMock.mockImplementationOnce(() => [
+        { _id: "member-1", projectId: "project-1", userId: "beta-admin", role: "company-admin", displayName: "Beta Admin", isActive: true },
+        ...(assignedAsScorer ? [{ _id: "member-2", projectId: "project-1", userId: "beta-admin", role: "company-scorer", displayName: "Beta Admin", isActive: true }] : []),
+      ]);
+      useQueryMock.mockImplementationOnce(() => [{ _id: "req-1", requirementId: "REQ-1", text: "Requirement", status: "active" }]);
+      return renderToStaticMarkup(<ConsultantWorkspaceProjectDetailPage companyId="company-1" projectId="project-1" />);
+    };
+    expect(render(false)).not.toContain("Scorer scoring");
+    expect(render(true)).toContain("Scorer scoring");
+  });
+
   test("comparison renders distinct totals for organisations without active contacts", () => {
     useQueryMock.mockReset();
     queueProjectDetailQueries({ email: "admin@example.com", role: "company-admin", isConsultant: false });
