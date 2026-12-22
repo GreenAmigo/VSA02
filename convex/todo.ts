@@ -3,6 +3,7 @@
 // Queries never read the clock: deadlines are returned as dates and the page
 // shows "in 3 days" or "overdue" itself.
 import { query, type QueryCtx } from "./_generated/server";
+import { loadProjectClarifications } from "./clarificationData";
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { findActiveConsultant, loadCompanyManager, loadProjectAccess, type AccessIdentity } from "./projectAccess";
@@ -128,6 +129,18 @@ async function projectTodos(ctx: QueryCtx, project: Doc<"projects">, identity: A
         detail: [...unfinished.values()].join(", "),
         href: `${projectHref}/dashboard`,
         deadlineAt: dashboard.scorerDeadlineAt,
+      }));
+    }
+
+    const openQuestions = (await loadProjectClarifications(ctx, project._id)).filter((row) => !row.answer);
+    if (openQuestions.length > 0) {
+      items.push(item({
+        key: `admin:${project._id}:clarifications`,
+        role: "admin",
+        tone: "action",
+        title: `${plural(openQuestions.length, "vendor question needs", "vendor questions need")} an answer`,
+        detail: [...new Set(openQuestions.map((row) => row.requirementId))].join(", "),
+        href: `${projectHref}#clarifications`,
       }));
     }
 

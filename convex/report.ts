@@ -1,4 +1,5 @@
 import { query, type QueryCtx } from "./_generated/server";
+import { loadProjectClarifications } from "./clarificationData";
 import { safeEvidenceLinks, type EvidenceLink } from "./evidenceLinks";
 import type { Doc } from "./_generated/dataModel";
 import { v } from "convex/values";
@@ -186,6 +187,16 @@ export const getProjectReport = query({
       views: sortRows(views, (row) => row.scorerName),
       amendments: sortRows(amendments, (row) => `${row.requirementId} ${row.amendedAt}`),
       agreedVerdicts: sortRows(agreedVerdicts, (row) => row.requirementId),
+      clarifications: await Promise.all((await loadProjectClarifications(ctx, args.projectId)).map(async (row) => ({
+        requirementId: row.requirementId,
+        vendorName: vendors.find((vendor) => vendor.vendorId === row.vendorId)?.vendorName ?? "Vendor no longer on this project",
+        question: row.question,
+        askedAt: row.askedAt,
+        answer: row.answer ?? "",
+        answeredAt: row.answeredAt ?? null,
+        answeredBy: row.answeredByUserId ? await nameOf(row.answeredByUserId, row.answeredByDisplayName) : "",
+        sharedWith: !row.answer ? "Not answered yet" : row.visibility === "asker-only" ? "The asking vendor only" : "All vendors",
+      }))),
     };
   },
 });

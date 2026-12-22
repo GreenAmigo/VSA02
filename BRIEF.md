@@ -56,6 +56,13 @@ This is a multi-company app for IT vendor selection. Each company has its own us
 - Scorers see the links with the vendor's answer (after marking the vendor complete, like comments); admins see them in vendor review, the comparison grid, the report and the export.
 - The vendor screen warns that links needing the vendor's own sign-in won't open for scorers.
 
+## Clarification log
+- Vendors ask a question on any requirement ("Ask a question" on their answer page) until their deadline (table `clarifications`, convex/clarifications.ts).
+- Consultants and company admins answer in the project page's Clarifications section; open questions also appear in My to-do.
+- Fairness: an answer is shared with every vendor on the project, and with scorers, WITHOUT saying who asked. "Answer privately" shows it only to the asking vendor (for questions about their own submission).
+- Before an answer, only the asking vendor sees their question. Vendor names are only ever shown to Consultants and company admins.
+- The sign-off report and export include every question, answer and who it was shared with.
+
 ## Commercial comparison
 - Consultants and company admins enter each vendor's one-off and annual cost (plus optional notes) on the project dashboard (table `vendorCosts`, convex/commercial.ts).
 - One currency per project (GBP default, or EUR; no conversion) and one comparison period per project (1 to 10 years, default 5).

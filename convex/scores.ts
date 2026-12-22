@@ -1,4 +1,5 @@
 import { internalMutation, mutation, query } from "./_generated/server";
+import { clarificationsForScorers, clarificationsForVendor, loadProjectClarifications } from "./clarificationData";
 import { cleanEvidenceLinks, evidenceLinkValidator, safeEvidenceLinks } from "./evidenceLinks";
 import { computeVendorTotals, isSplit, requirementValue } from "./scoreTotals";
 import { loadAgreedVerdicts, verdictValues } from "./agreedVerdictData";
@@ -427,6 +428,7 @@ export const listVendorAnswerRequirements = query({
         .map(async (id) => [id, await getWorkspacePersonName(ctx, project.companyId, id)] as const),
     ));
     const answeredCount = visibleRequirements.filter((row) => scoreByRequirementId.has(row.requirementId)).length;
+    const vendorClarifications = clarificationsForVendor(await loadProjectClarifications(ctx, args.projectId), member.vendorId);
     const deadlineState = await getVendorDeadline(ctx, args.projectId, member.vendorId);
     const deadline = deadlineState.deadline;
     const deadlineMigrationRequired = await vendorDeadlinesNeedMigration(ctx, args.projectId);
@@ -468,6 +470,7 @@ export const listVendorAnswerRequirements = query({
           score: answer?.score ?? null,
           comment: answer?.comment ?? "",
           evidenceLinks: safeEvidenceLinks(answer?.evidenceLinks),
+          clarifications: vendorClarifications.filter((item) => item.requirementId === requirement.requirementId),
           enteredAt: answer?.enteredAt ?? null,
           amendedByDisplayName: answer?.amendedByUserId
             ? recordedPersonName(amendmentNames.get(answer.amendedByUserId), answer.amendedByDisplayName, answer.amendedByUserId)
@@ -1490,6 +1493,7 @@ export const getScorerVendorGrid = query({
       }
     }
 
+    const publishedClarifications = clarificationsForScorers(await loadProjectClarifications(ctx, args.projectId));
     const rows = requirements.map((requirement: any) => {
       const own = ownScoreByRequirementId.get(requirement.requirementId);
       const vendorSelf = vendorSelfByRequirementId.get(requirement.requirementId);
@@ -1511,6 +1515,7 @@ export const getScorerVendorGrid = query({
         vendorScore: isCompleted ? (vendorSelf?.score ?? null) : null,
         vendorComment: isCompleted ? (vendorSelf?.comment ?? "") : null,
         vendorEvidenceLinks: isCompleted ? safeEvidenceLinks(vendorSelf?.evidenceLinks) : [],
+        clarifications: publishedClarifications.filter((item) => item.requirementId === requirement.requirementId),
         peerScores: project.scorerCanSeePeerScores && isCompleted ? (peerScoresByRequirementId.get(requirement.requirementId) ?? []) : [],
       };
     });

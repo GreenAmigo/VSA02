@@ -280,6 +280,24 @@ export default defineSchema({
     .index("by_project_user", ["projectId", "targetUserId"])
     .index("by_project_vendor_id", ["projectId", "vendorId"]),
 
+  // Clarification log: vendors ask about a requirement; Consultants or company admins answer.
+  // Answers go to every vendor on the project (without saying who asked) unless answered privately.
+  clarifications: defineTable({
+    companyId: v.id("companies"),
+    projectId: v.id("projects"),
+    requirementId: v.string(),
+    vendorId: v.id("vendorOrganizations"),
+    askedByUserId: v.string(),
+    askedByDisplayName: v.string(),
+    question: v.string(),
+    askedAt: v.number(),
+    answer: v.optional(v.string()),
+    visibility: v.optional(v.union(v.literal("all-vendors"), v.literal("asker-only"))),
+    answeredByUserId: v.optional(v.string()),
+    answeredByDisplayName: v.optional(v.string()),
+    answeredAt: v.optional(v.number()),
+  }).index("by_project", ["projectId"]),
+
   // Commercial comparison: each vendor's quoted costs, entered by Consultants or company admins.
   // Shown beside the fit score, never added into it.
   vendorCosts: defineTable({

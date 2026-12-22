@@ -5,6 +5,7 @@ import { mustWarning } from "../lib/mustWarning";
 import { describeScorerValue } from "../../convex/scoringScale";
 import { EvidenceLinkEditor, EvidenceLinkList } from "./evidence-links";
 import type { EvidenceLink } from "../../convex/evidenceLinks";
+import { ProjectClarificationsPanel, PublishedClarifications, VendorClarificationThread, type VendorClarification } from "./clarifications";
 import { friendlyErrorMessage } from "../lib/errorMessage";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -1210,6 +1211,7 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
         vendorScore: 0 | 0.5 | 1 | null;
         vendorComment: string | null;
         vendorEvidenceLinks?: EvidenceLink[];
+        clarifications?: Array<{ clarificationId: string; question: string; answer: string }>;
         peerScores: Array<{ scopeKey: string; scopeLabel: string; score: 0 | 0.5 | 1; comment: string; enteredByDisplayName: string; enteredAt: number }>;
       }>;
     }
@@ -1646,6 +1648,8 @@ function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId: string
                         <EvidenceLinkList links={row.vendorEvidenceLinks} className="mt-2" />
                       </div>
                     ) : null}
+
+                    <PublishedClarifications items={row.clarifications} />
 
                     {grid.canSeePeerScores && row.peerScores.length > 0 ? (
                       <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-[13px] text-slate-600">
@@ -4434,6 +4438,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
         </div>
       </CollapsibleSection>
       ) : null}
+      {!isVendorView ? <ProjectClarificationsPanel projectId={projectId} /> : null}
     {confirmDialog}
     </WorkspaceShell>
   );
@@ -4469,6 +4474,7 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
         score: 0 | 0.5 | 1 | null;
         comment: string;
         evidenceLinks?: EvidenceLink[];
+        clarifications?: VendorClarification[];
         amendedByDisplayName?: string | null;
         amendedAt?: number | null;
       }>;
@@ -4768,6 +4774,13 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
                       onChange={(evidenceLinks) => saveRow(row.requirementId, { ...draft, evidenceLinks })}
                     />
                   )}
+
+                  <VendorClarificationThread
+                    projectId={projectId}
+                    requirementId={row.requirementId}
+                    items={row.clarifications ?? []}
+                    canAsk={!panel.deadlineLocked && !answerLocked}
+                  />
 
                   {panel.deadlineLocked && row.amendedByDisplayName ? (
                     <p className="mt-2 text-[13px] text-slate-600">Amended by {safeDisplayName(row.amendedByDisplayName)}</p>

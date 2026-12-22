@@ -243,6 +243,24 @@ export function ProjectReportPage({ companyId, projectId }: { companyId: string;
           </div>
         )}
 
+        <Heading>Clarifications</Heading>
+        {(report.clarifications ?? []).length === 0 ? <p className="mt-2 text-slate-500">No vendor questions were asked.</p> : (
+          <table className="mt-2 w-full border-collapse text-xs">
+            <thead>
+              <tr><th className={th}>ID</th><th className={th}>Asked by</th><th className={th}>Question</th><th className={th}>Answer</th><th className={th}>Shared with</th><th className={th}>Answered</th></tr>
+            </thead>
+            <tbody>
+              {(report.clarifications ?? []).map((row, index) => (
+                <tr key={index} className="print:break-inside-avoid">
+                  <td className={td}>{row.requirementId}</td><td className={td}>{row.vendorName}</td>
+                  <td className={td}>{row.question}</td><td className={td}>{row.answer || "Not answered yet"}</td>
+                  <td className={td}>{row.sharedWith}</td><td className={td}>{formatReportDate(row.answeredAt)}{row.answeredBy ? ` (${row.answeredBy})` : ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+
         <Heading>Agreed verdicts on split requirements</Heading>
         {(report.agreedVerdicts ?? []).length === 0 ? <p className="mt-2 text-slate-500">No agreed verdicts were needed.</p> : (
           <table className="mt-2 w-full border-collapse text-xs">
