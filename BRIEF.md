@@ -357,7 +357,7 @@ The preview/development seed command must:
 - Leading vendor shows "score / range (percent)", e.g. 184 / 230 (80%).
 - Cancelled and expired invitations fold into "Past invitations" on the People page.
 - Vendors' "Review and submit" sits at the top of their requirements, like the scorers' Mark complete.
-- Later option: a light/dark mode switch.
+- Light / Dark / Auto switch in the top bar (src/components/theme-toggle.tsx), remembered per browser (localStorage "vs-theme"); Auto follows the device. Dark mode swaps the colour palette in src/app/globals.css (html.dark), so screens keep using the normal light classes: no "dark:" classes needed. The sign-off report (.force-light) and printing always stay light. A tiny script in src/app/layout.tsx sets the mode before the page is drawn.
 
 ## How to work with me
 - I am not a coder. Explain things in plain English and give me exact commands one at a time.

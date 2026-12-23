@@ -83,7 +83,8 @@ export function ProjectReportPage({ companyId, projectId }: { companyId: string;
   const vendorById = new Map(report.vendorNames.map((vendor) => [vendor.vendorId, vendor.vendorName]));
 
   return (
-    <div className="min-h-screen bg-slate-200 print:bg-white">
+    // The report is a document to print or save as PDF, so it always uses the light colours.
+    <div className="force-light min-h-screen bg-slate-200 print:bg-white">
       <div className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-slate-950 px-6 py-3 print:hidden">
         <Link href={`/workspaces/${companyId}/projects/${projectId}/dashboard`} className="text-sm text-sky-300 hover:text-sky-200">← Back to dashboard</Link>
         <div className="flex gap-2">

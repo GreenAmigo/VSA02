@@ -8,6 +8,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { parseWorkspaceCsv } from "@/lib/workspaceImport";
 import { SignOutButton } from "./sign-out-button";
+import { ThemeToggle } from "./theme-toggle";
 import { SignedInPanel } from "./signed-in-panel";
 
 const emptyJsonTemplate = "[]";
@@ -132,7 +133,7 @@ export function WorkspaceImportForm() {
             <h1 className="mt-2 text-2xl font-semibold text-slate-900">Bulk data import</h1>
           </div>
           <div className="flex w-full justify-start xl:w-auto xl:justify-end xl:ml-auto">
-            <SignOutButton />
+            <div className="flex flex-wrap items-center gap-2"><ThemeToggle /><SignOutButton /></div>
           </div>
         </div>
       </header>

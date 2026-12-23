@@ -19,6 +19,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { parseRequirementFileWithIssues, toRequirementImportRows, type RequirementImportRow } from "../lib/projectRequirements";
 import { SignOutButton } from "./sign-out-button";
+import { ThemeToggle } from "./theme-toggle";
 import { InvitationShareButtons, invitationSenderName } from "./invitation-share-buttons";
 import { ConsultantWorkspaceTodoPill, TodoCountBadge, WorkspaceSetupPanel, WorkspaceTodoPanel } from "./workspace-todo";
 import { moveForKey, nextUnscoredIndex, scoreForKey, scoreWord } from "../lib/scorerKeyboard";
@@ -276,7 +277,7 @@ export function WorkspaceShell({
               </div>
             </div>
             <div className="flex w-full justify-start xl:w-auto xl:justify-end xl:ml-auto">
-              <SignOutButton />
+              <div className="flex flex-wrap items-center gap-2"><ThemeToggle /><SignOutButton /></div>
             </div>
           </div>
           {/* The section tabs live inside the fixed top bar so they stay visible while scrolling. */}

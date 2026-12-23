@@ -17,6 +17,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { parseRequirementFileWithIssues, toRequirementImportRows, type RequirementImportRow } from "../lib/projectRequirements";
 import { SignOutButton } from "./sign-out-button";
+import { ThemeToggle } from "./theme-toggle";
 import { InvitationShareButtons, invitationSenderName } from "./invitation-share-buttons";
 import { ConsultantWorkspaceTodoPill, TodoCountBadge, WorkspaceSetupPanel, WorkspaceTodoPanel } from "./workspace-todo";
 import { moveForKey, nextUnscoredIndex, scoreForKey, scoreWord } from "../lib/scorerKeyboard";
@@ -298,7 +299,7 @@ export function ConsultantWorkspaceDirectoryPage() {
             <h1 className="mt-2 text-2xl font-semibold text-slate-900">{access.isConsultant ? "Consultant home" : "Workspace directory"}</h1>
           </div>
           <div className="flex w-full justify-start xl:w-auto xl:justify-end xl:ml-auto">
-            <SignOutButton />
+            <div className="flex flex-wrap items-center gap-2"><ThemeToggle /><SignOutButton /></div>
           </div>
         </div>
       </header>
@@ -556,7 +557,7 @@ export function ConsultantActivityLogPage() {
             <Link href="/workspaces" className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:border-slate-400">
               Back to consultant home
             </Link>
-            <SignOutButton />
+            <div className="flex flex-wrap items-center gap-2"><ThemeToggle /><SignOutButton /></div>
           </div>
         </div>
       </header>
