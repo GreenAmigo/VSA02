@@ -19,6 +19,7 @@ export type ProjectReport = {
     vendors: Array<{
       vendorId: string;
       vendorName: string;
+      shortlisted?: boolean;
       totals: {
         mustCheck?: { failed: string[]; partly: string[] };
         scorers: { requirements: number; nfr: number; combined: number; must: number; should: number; could: number };

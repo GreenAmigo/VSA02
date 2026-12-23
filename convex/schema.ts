@@ -106,6 +106,8 @@ export default defineSchema({
     // Commercial comparison: one currency and one comparison period per project.
     costCurrency: v.optional(v.union(v.literal("GBP"), v.literal("EUR"))),
     costPeriodYears: v.optional(v.number()),
+    // Selection stage: "rfp" (vendors answer) then "demos" (shortlisted vendors are scored). Missing = "demos".
+    selectionStage: v.optional(v.union(v.literal("rfp"), v.literal("demos"))),
     createdBy: v.string(),
     createdAt: v.number(),
     status: v.union(v.literal("draft"), v.literal("active")),
@@ -133,6 +135,8 @@ export default defineSchema({
     projectId: v.id("projects"),
     vendorId: v.id("vendorOrganizations"),
     createdAt: v.number(),
+    // Shortlisted for the demos. Missing = shortlisted (older projects).
+    shortlisted: v.optional(v.boolean()),
     isTestData: v.optional(v.boolean()),
   }).index("by_project_vendor", ["projectId", "vendorId"])
     .index("by_company_project", ["companyId", "projectId"]),

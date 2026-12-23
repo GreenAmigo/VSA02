@@ -42,6 +42,7 @@ import {
 import {
   ProjectEditPanel,
   ScoringSettingsPanel,
+  SelectionStagePanel,
   VendorAnswerNotice,
   ScorerViewNotice,
   ScoringHistoryNotice,
@@ -1769,6 +1770,15 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
 
       {!isVendorView && canManageProjects ? <ProjectEditPanel companyId={companyId} projectId={projectId} project={project} /> : null}
 
+      {!isVendorView && canManageProjects ? (
+        <SelectionStagePanel
+          projectId={projectId}
+          project={project}
+          vendors={projectMembersList
+            .filter((member) => member.role === "vendor")
+            .map((member) => ({ vendorId: member.userId, vendorName: member.displayName, shortlisted: (member as { shortlisted?: boolean }).shortlisted !== false }))}
+        />
+      ) : null}
       {!isVendorView && canManageProjects ? <ScoringSettingsPanel companyId={companyId} projectId={projectId} project={project} /> : null}
 
       {canManageProjects ? (

@@ -1,4 +1,5 @@
 import { query, type QueryCtx } from "./_generated/server";
+import { isScoringOpen, projectSelectionStage } from "./selectionStage";
 import { loadVendorCosts } from "./commercial";
 import { periodTotal, pickCheapest, projectCostCurrency, projectCostPeriodYears } from "./commercialMaths";
 import { loadAgreedVerdicts, verdictValues } from "./agreedVerdictData";
@@ -127,6 +128,7 @@ export async function buildProjectDashboard(ctx: QueryCtx, project: Doc<"project
       return {
         vendorId: vendor.vendorId,
         vendorName: vendor.vendorName,
+        shortlisted: vendor.shortlisted,
         totals,
         scorersCompleted,
         scorerProgress,
@@ -145,7 +147,9 @@ export async function buildProjectDashboard(ctx: QueryCtx, project: Doc<"project
     const blockedByData = answerState.migrationRequired || scorerHistoryMigrationRequired
       || vendorRows.some((row) => row.hasScorerConflicts || row.hasAnswerConflicts);
 
-    const scorerLeader = blockedByData ? { vendorIds: [], isTie: false } : pickLeaders(vendorRows.map((row) => ({
+    // Only shortlisted vendors are scored, so only they can lead or hold up "scoring complete".
+    const scoredRows = vendorRows.filter((row) => row.shortlisted);
+    const scorerLeader = blockedByData || !isScoringOpen(project) ? { vendorIds: [], isTie: false } : pickLeaders(scoredRows.map((row) => ({
       vendorId: row.vendorId,
       combined: row.totals.scorers.combined,
       hasAnyScore: row.totals.coverage.fullyScored + row.totals.coverage.partlyScored > 0,
@@ -178,13 +182,14 @@ export async function buildProjectDashboard(ctx: QueryCtx, project: Doc<"project
       cheapestVendorIds: pickCheapest(costRows.map((row) => ({ vendorId: row.vendorId, total: row.periodTotal }))),
     };
 
-    const allScoringComplete = assignedScorerUserIds.length > 0 && vendorRows.length > 0
-      && vendorRows.every((row) => row.scorersCompleted === assignedScorerUserIds.length);
+    const allScoringComplete = isScoringOpen(project) && assignedScorerUserIds.length > 0 && scoredRows.length > 0
+      && scoredRows.every((row) => row.scorersCompleted === assignedScorerUserIds.length);
 
     return {
       projectId: args.projectId,
       projectName: project.name as string,
       scoringScale: projectScoringScale(project),
+      selectionStage: projectSelectionStage(project),
       scorerDeadlineAt: typeof project.scorerDeadline === "number" ? project.scorerDeadline as number : null,
       assignedScorerCount: assignedScorerUserIds.length,
       // The range: totals if every requirement were Met.

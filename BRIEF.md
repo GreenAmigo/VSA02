@@ -50,6 +50,14 @@ This is a multi-company app for IT vendor selection. Each company has its own us
   - each scorer score stores the scorer department snapshot at entry time for reporting accuracy
 - Record who entered every score and when.
 
+## Selection stages and the demo shortlist (step 10)
+- New projects start at the RFP stage (`projects.selectionStage = "rfp"`): vendors answer; scorers can't score and see no vendors.
+- An admin moves the project to Demos (project page, "Selection stage") and ticks the shortlist (`projectVendors.shortlisted`). Scorers then score shortlisted vendors only, after the demos.
+- Not-shortlisted vendors: not scored, can't lead, don't hold up "scoring complete"; answers kept; vendors are not told. Labelled "Not shortlisted" on the dashboard and report.
+- The shortlist can change during Demos (never to nobody). Moving back to RFP is only possible before any scoring.
+- Older projects (no stage stored) count as Demos with every vendor shortlisted (convex/selectionStage.ts).
+- My to-do nudges admins when every vendor has submitted at the RFP stage.
+
 ## People on projects
 - A Company Admin can optionally also be a project scorer: add them in Assign scorers (labelled "(Admin)"). The project page then shows them the scoring panel too.
 - "Remove from project" (Assigned members) takes a scorer or vendor off a project (admin.removeProjectScorer / removeProjectVendor). Nothing is deleted:

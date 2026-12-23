@@ -9,6 +9,8 @@ export type ProjectVendor = {
   vendorName: string;
   contacts: Doc<"companyMembers">[];
   primaryContact: Doc<"companyMembers"> | null;
+  /** Shortlisted for the demos (always true for older projects). */
+  shortlisted: boolean;
 };
 
 export async function assertNoOtherActiveVendorContact(
@@ -57,6 +59,7 @@ export async function getProjectVendors(
       vendorName: organization.name,
       contacts,
       primaryContact: contacts.length === 1 ? contacts[0] : null,
+      shortlisted: assignment.shortlisted !== false,
     });
   }
   return vendors;

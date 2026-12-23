@@ -2629,6 +2629,8 @@ export const createProject = mutation({
       vendorDeadline: args.vendorDeadline ?? undefined,
       scorerDeadline: args.scorerDeadline ?? undefined,
       scorerCanSeePeerScores: args.scorerCanSeePeerScores ?? false,
+      // New projects start at the RFP stage: vendors answer first; scoring opens at the Demos stage.
+      selectionStage: "rfp",
       createdBy: canonicalUserId,
       createdAt: Date.now(),
       status: "active",
@@ -3209,6 +3211,7 @@ export const listProjectMembers = query({
       displayName: vendor.vendorName,
       isActive: true,
       createdAt: vendor.assignedAt,
+      shortlisted: vendor.shortlisted,
     }));
 
     return [...visibleMembers, ...vendorRows];

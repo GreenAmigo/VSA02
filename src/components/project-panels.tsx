@@ -54,6 +54,7 @@ export type ProjectDetailProject = {
   scorerDeadline?: number | null;
   scorerCanSeePeerScores?: boolean;
   scoringScale?: "met-not-met" | "three-point";
+  selectionStage?: "rfp" | "demos";
   status: "draft" | "active";
   isArchived?: boolean;
   createdAt?: number;
@@ -982,6 +983,7 @@ export function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId:
     | {
       projectId: string;
       scorerCanSeePeerScores: boolean;
+      selectionStage?: "rfp" | "demos";
       scorerHistoryMigrationRequired?: boolean;
       scorerScopes: Array<{ scopeKey: string; scopeType: "individual" | "department"; label: string }>;
       activeScopeKey: string;
@@ -1264,6 +1266,11 @@ export function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId:
 
       {workboard === undefined ? (
         <p className="text-sm text-slate-600">Loading scorer workboard...</p>
+      ) : workboard.selectionStage === "rfp" ? (
+        <div className="rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-slate-700">
+          <p className="font-medium text-slate-900">Scoring hasn't opened yet</p>
+          <p className="mt-1">Vendors are still answering the requirements (the RFP stage). Scoring opens after the demos, when your admin moves the project to the Demos stage and shortlists the vendors you'll score.</p>
+        </div>
       ) : (
         <>
           <p className="mb-4 text-[13px] text-slate-600">You always score as yourself. Peer scorer values remain read-only and only appear after you complete your own scoring when peer visibility is enabled.</p>
@@ -1729,6 +1736,134 @@ export function AgreedVerdictPanel({ projectId, vendorId, vendorName, requiremen
       )}
       {notice ? (
         <p role={notice.kind === "error" ? "alert" : "status"} className={`mt-2 text-sm ${notice.kind === "success" ? "text-emerald-800" : "text-rose-700"}`}>{notice.message}</p>
+      ) : null}
+      {confirmDialog}
+    </section>
+  );
+}
+
+/**
+ * Selection stage: RFP (vendors answer, no scoring) then Demos (shortlisted vendors are scored).
+ * Consultants and company admins only.
+ */
+export function SelectionStagePanel({ projectId, project, vendors }: {
+  projectId: string;
+  project: ProjectDetailProject;
+  vendors: Array<{ vendorId: string; vendorName: string; shortlisted: boolean }>;
+}) {
+  const moveToDemos = useMutation(api.selection.moveToDemos);
+  const setVendorShortlisted = useMutation(api.selection.setVendorShortlisted);
+  const moveBackToRfp = useMutation(api.selection.moveBackToRfp);
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
+  const stage = project.selectionStage === "rfp" ? "rfp" : "demos";
+  const [chosen, setChosen] = useState<Record<string, boolean>>({});
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ kind: "success" | "error"; message: string } | null>(null);
+  const isChosen = (vendorId: string) => chosen[vendorId] ?? true;
+
+  const run = async (action: () => Promise<unknown>, success: string, fallback: string) => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      await action();
+      setNotice({ kind: "success", message: success });
+    } catch (error) {
+      setNotice({ kind: "error", message: friendlyErrorMessage(error, fallback) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleMoveToDemos = async () => {
+    const shortlist = vendors.filter((vendor) => isChosen(vendor.vendorId));
+    if (shortlist.length === 0) {
+      setNotice({ kind: "error", message: "Shortlist at least one vendor for the demos." });
+      return;
+    }
+    const left = vendors.filter((vendor) => !isChosen(vendor.vendorId));
+    const confirmed = await confirm({
+      title: "Move to the Demos stage?",
+      body: [
+        `Shortlisted: ${shortlist.map((vendor) => vendor.vendorName).join(", ")}.`,
+        ...(left.length > 0 ? [`Not shortlisted: ${left.map((vendor) => vendor.vendorName).join(", ")}. Their answers are kept; vendors aren't told.`] : []),
+        "Scoring opens for your scorers straight away.",
+      ],
+      confirmLabel: "Move to Demos",
+    });
+    if (!confirmed) return;
+    await run(
+      () => moveToDemos({ projectId: projectId as Id<"projects">, shortlistedVendorIds: shortlist.map((vendor) => vendor.vendorId as Id<"vendorOrganizations">) }),
+      "The project is at the Demos stage. Scorers can now score the shortlisted vendors.",
+      "Unable to move the project to the Demos stage.",
+    );
+  };
+
+  return (
+    <section id="selection-stage" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5" aria-labelledby="selection-stage-heading">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h3 id="selection-stage-heading" className="text-lg font-semibold text-slate-900">Selection stage</h3>
+        <StatusPill
+          label={stage === "rfp" ? "1. RFP: vendors answering" : "2. Demos: scoring open"}
+          className={stage === "rfp" ? "border-amber-300 bg-amber-50 text-amber-800" : "border-emerald-300 bg-emerald-50 text-emerald-800"}
+        />
+      </div>
+
+      {vendors.length === 0 ? (
+        <p className="text-sm text-slate-600">Add vendors to the project first.</p>
+      ) : stage === "rfp" ? (
+        <>
+          <p className="text-sm text-slate-600">Vendors are answering the requirements; scorers can't score yet. When the demos are arranged, tick the vendors on the shortlist and move the project to the Demos stage.</p>
+          <fieldset className="mt-3 space-y-2">
+            <legend className="text-sm font-medium text-slate-900">Shortlist for the demos</legend>
+            {vendors.map((vendor) => (
+              <label key={vendor.vendorId} className="flex items-center gap-2 text-sm text-slate-700">
+                <input type="checkbox" checked={isChosen(vendor.vendorId)} onChange={(event) => setChosen((current) => ({ ...current, [vendor.vendorId]: event.target.checked }))} disabled={busy} />
+                {vendor.vendorName}
+              </label>
+            ))}
+          </fieldset>
+          <button type="button" onClick={() => void handleMoveToDemos()} disabled={busy} className="mt-4 rounded-xl bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-60">
+            Move to Demos
+          </button>
+        </>
+      ) : (
+        <>
+          <p className="text-sm text-slate-600">Scorers score the shortlisted vendors. Vendors not on the shortlist aren't scored and can't lead; their answers are kept.</p>
+          <ul className="mt-3 space-y-2">
+            {vendors.map((vendor) => (
+              <li key={vendor.vendorId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm">
+                <span className="font-medium text-slate-900">{vendor.vendorName}</span>
+                <span className="flex items-center gap-2">
+                  <StatusPill label={vendor.shortlisted ? "Shortlisted" : "Not shortlisted"} className={vendor.shortlisted ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-slate-300 bg-white text-slate-600"} />
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void run(
+                      () => setVendorShortlisted({ projectId: projectId as Id<"projects">, vendorId: vendor.vendorId as Id<"vendorOrganizations">, shortlisted: !vendor.shortlisted }),
+                      vendor.shortlisted ? `${vendor.vendorName} removed from the shortlist.` : `${vendor.vendorName} added to the shortlist.`,
+                      "Unable to change the shortlist.",
+                    )}
+                    className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-[13px] text-slate-700 hover:border-slate-400 disabled:opacity-60"
+                  >
+                    {vendor.shortlisted ? "Remove from shortlist" : "Add to shortlist"}
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void run(() => moveBackToRfp({ projectId: projectId as Id<"projects"> }), "Back at the RFP stage. Scoring is closed.", "Unable to move back to the RFP stage.")}
+            className="mt-4 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:border-slate-400 disabled:opacity-60"
+          >
+            Move back to RFP
+          </button>
+          <p className="mt-1 text-[13px] text-slate-500">Only possible before any scoring has started.</p>
+        </>
+      )}
+      {notice ? (
+        <p role={notice.kind === "error" ? "alert" : "status"} className={`mt-3 text-sm ${notice.kind === "error" ? "text-rose-700" : "text-emerald-800"}`}>{notice.message}</p>
       ) : null}
       {confirmDialog}
     </section>

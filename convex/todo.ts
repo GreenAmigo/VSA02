@@ -115,6 +115,7 @@ async function projectTodos(ctx: QueryCtx, project: Doc<"projects">, identity: A
 
     const unfinished = new Map<string, string>();
     for (const vendor of dashboard.vendors) {
+      if (dashboard.selectionStage === "rfp" || !vendor.shortlisted) continue;
       if (vendor.submission.status !== "submitted") continue;
       for (const scorer of vendor.scorerProgress) {
         if (!scorer.completed) unfinished.set(scorer.userId, scorer.name);
@@ -129,6 +130,17 @@ async function projectTodos(ctx: QueryCtx, project: Doc<"projects">, identity: A
         detail: [...unfinished.values()].join(", "),
         href: `${projectHref}/dashboard`,
         deadlineAt: dashboard.scorerDeadlineAt,
+      }));
+    }
+
+    if (dashboard.selectionStage === "rfp" && dashboard.vendors.length > 0 && notSubmitted.length === 0) {
+      items.push(item({
+        key: `admin:${project._id}:shortlist`,
+        role: "admin",
+        tone: "action",
+        title: "All vendors have submitted: shortlist for the demos",
+        detail: "Move the project to the Demos stage and choose the shortlist; scoring then opens.",
+        href: `${projectHref}#selection-stage`,
       }));
     }
 

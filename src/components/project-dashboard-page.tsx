@@ -317,7 +317,7 @@ export function ProjectDashboardPage({ companyId, projectId }: { companyId: stri
     <>
       <Panel
         title={dashboard.projectName}
-        subtitle={`Project dashboard · ${vendors.length} vendor${vendors.length === 1 ? "" : "s"} · ${dashboard.assignedScorerCount} scorer${dashboard.assignedScorerCount === 1 ? "" : "s"} · scorer deadline ${formatDate(dashboard.scorerDeadlineAt)}`}
+        subtitle={`Project dashboard · ${dashboard.selectionStage === "rfp" ? "RFP stage (scoring not open yet)" : "Demos stage"} · ${vendors.length} vendor${vendors.length === 1 ? "" : "s"} · ${dashboard.assignedScorerCount} scorer${dashboard.assignedScorerCount === 1 ? "" : "s"} · scorer deadline ${formatDate(dashboard.scorerDeadlineAt)}`}
         defaultOpen
       >
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -399,6 +399,7 @@ export function ProjectDashboardPage({ companyId, projectId }: { companyId: stri
                     <tr key={vendor.vendorId} className={`border-t border-slate-200 ${isLeader ? "bg-sky-50" : ""}`}>
                       <td className="py-3 pr-3 font-medium text-slate-900">
                         {vendor.vendorName}{isLeader ? <span className="ml-2 text-[13px] text-sky-700">Leader</span> : null}
+                        {vendor.shortlisted === false ? <span className="ml-2 rounded-full border border-slate-300 bg-white px-2 py-0.5 text-[13px] font-normal text-slate-600">Not shortlisted</span> : null}
                         {basis === "scorers" && mustWarning(vendor.totals.mustCheck) ? (
                           <span className="mt-1 block text-[13px] font-semibold text-rose-800">⚠ {mustWarning(vendor.totals.mustCheck)}</span>
                         ) : null}

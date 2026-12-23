@@ -33,6 +33,8 @@ import type * as scorerNames from "../scorerNames.js";
 import type * as scores from "../scores.js";
 import type * as scoringScale from "../scoringScale.js";
 import type * as security from "../security.js";
+import type * as selection from "../selection.js";
+import type * as selectionStage from "../selectionStage.js";
 import type * as todo from "../todo.js";
 import type * as vendorAnswerBackfill from "../vendorAnswerBackfill.js";
 import type * as vendorAnswers from "../vendorAnswers.js";
@@ -72,6 +74,8 @@ declare const fullApi: ApiFromModules<{
   scores: typeof scores;
   scoringScale: typeof scoringScale;
   security: typeof security;
+  selection: typeof selection;
+  selectionStage: typeof selectionStage;
   todo: typeof todo;
   vendorAnswerBackfill: typeof vendorAnswerBackfill;
   vendorAnswers: typeof vendorAnswers;

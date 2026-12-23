@@ -1,4 +1,5 @@
 import { internalMutation, mutation, query } from "./_generated/server";
+import { isScoringOpen, projectSelectionStage, SCORING_NOT_OPEN, VENDOR_NOT_SHORTLISTED } from "./selectionStage";
 import { clarificationsForScorers, clarificationsForVendor, loadProjectClarifications } from "./clarificationData";
 import { cleanEvidenceLinks, evidenceLinkValidator, safeEvidenceLinks } from "./evidenceLinks";
 import { computeVendorTotals, isSplit, requirementValue } from "./scoreTotals";
@@ -351,8 +352,10 @@ async function listScoringRequirements(ctx: any, project: any) {
     .sort((a: any, b: any) => a.requirementId.localeCompare(b.requirementId));
 }
 
+/** Vendors scorers can score: shortlisted, and only once the project is at the Demos stage. */
 async function listAssignedVendorUsers(ctx: any, project: any) {
-  const vendors = await getProjectVendors(ctx, project);
+  if (!isScoringOpen(project)) return [];
+  const vendors = (await getProjectVendors(ctx, project)).filter((vendor) => vendor.shortlisted);
   return vendors.flatMap((vendor) => vendor.primaryContact ? [{
     vendorId: vendor.vendorId,
     vendorName: vendor.vendorName,
@@ -1361,7 +1364,8 @@ export async function buildScorerWorkboardRows(ctx: any, project: any, scopeKey:
   const args = { projectId: project._id };
   const activeScope = { scopeKey };
   const requirements = await listScoringRequirements(ctx, project);
-  const vendorRows = await getProjectVendors(ctx, project);
+  // Scorers only see shortlisted vendors, and nothing until the Demos stage.
+  const vendorRows = isScoringOpen(project) ? (await getProjectVendors(ctx, project)).filter((vendor) => vendor.shortlisted) : [];
 
   return await Promise.all(vendorRows.map(async (vendor) => {
       const scorerHistory = await getVendorScorerHistory(ctx, args.projectId, vendor.vendorId);
@@ -1415,6 +1419,7 @@ export const getScorerWorkboard = query({
       projectId: args.projectId,
       scorerHistoryMigrationRequired: await scorerHistoryNeedsMigration(ctx, args.projectId),
       scorerCanSeePeerScores: Boolean(project.scorerCanSeePeerScores),
+      selectionStage: projectSelectionStage(project),
       scorerScopes: scopes.map((scope) => ({ scopeKey: scope.scopeKey, scopeType: scope.scopeType, label: scope.label })),
       activeScopeKey: activeScope.scopeKey,
       vendors: rows.sort((a, b) => a.vendorName.localeCompare(b.vendorName)),
@@ -1440,6 +1445,8 @@ export const getScorerVendorGrid = query({
     if (!selectedVendor) {
       throw new Error("Vendor is not assigned to this project");
     }
+    if (!isScoringOpen(project)) throw new Error(SCORING_NOT_OPEN);
+    if (!selectedVendor.shortlisted) throw new Error(VENDOR_NOT_SHORTLISTED);
 
     const requirements = await listScoringRequirements(ctx, project);
     const scorerHistory = await getVendorScorerHistory(ctx, args.projectId, selectedVendor.vendorId);
@@ -1555,6 +1562,7 @@ export const saveScorerScore = mutation({
     const scopes = await resolveScorerScopes(ctx, project, userIds);
     const activeScope = resolveActiveScope(scopes, args.scopeKey);
 
+    if (!isScoringOpen(project)) throw new Error(SCORING_NOT_OPEN);
     const vendorRows = await listAssignedVendorUsers(ctx, project);
     const selectedVendor = vendorRows.find((row) => row.vendorUserId === args.vendorUserId);
     if (!selectedVendor) {
@@ -1671,6 +1679,7 @@ export const completeScorerVendor = mutation({
     const scopes = await resolveScorerScopes(ctx, project, userIds);
     const activeScope = resolveActiveScope(scopes, args.scopeKey);
 
+    if (!isScoringOpen(project)) throw new Error(SCORING_NOT_OPEN);
     const vendorRows = await listAssignedVendorUsers(ctx, project);
     const selectedVendor = vendorRows.find((row) => row.vendorUserId === args.vendorUserId);
     if (!selectedVendor) {
@@ -1745,6 +1754,7 @@ export const reopenScorerVendor = mutation({
       throw new Error("Scorer completion can only be reopened before the scorer deadline.");
     }
 
+    if (!isScoringOpen(project)) throw new Error(SCORING_NOT_OPEN);
     const vendorRows = await listAssignedVendorUsers(ctx, project);
     const selectedVendor = vendorRows.find((row) => row.vendorUserId === args.vendorUserId);
     if (!selectedVendor) {

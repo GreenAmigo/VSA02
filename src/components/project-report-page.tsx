@@ -148,7 +148,7 @@ export function ProjectReportPage({ companyId, projectId }: { companyId: string;
             {report.summary.vendors.map((vendor) => (
               <tr key={vendor.vendorId} className={report.summary.leader.scorers.vendorIds.includes(vendor.vendorId) ? "bg-emerald-50 font-semibold" : ""}>
                 <td className={td}>
-                  {vendor.vendorName}
+                  {vendor.vendorName}{vendor.shortlisted === false ? <span className="ml-1 font-normal text-slate-500">(not shortlisted)</span> : null}
                   {mustWarning(vendor.totals.mustCheck) ? <span className="mt-0.5 block font-semibold not-italic text-rose-800">⚠ {mustWarning(vendor.totals.mustCheck)}</span> : null}
                 </td>
                 <td className={td}>{n(vendor.totals.scorers.requirements)}</td>
