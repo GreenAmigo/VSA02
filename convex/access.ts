@@ -327,6 +327,16 @@ export const seedScenario = internalMutation({
     await ensureCompanyMember(companyB._id, "beta-scorer", "scorer@beta.example", "Beta Scorer", "company-scorer", undefined, companyBGeneralDepartmentId);
     await ensureDepartmentMember(companyB._id, companyBGeneralDepartmentId, "beta-scorer", "scorer@beta.example", "Beta Scorer", "company-scorer");
     await ensureProjectMember(companyB._id, companyBProjectId, "beta-scorer", "company-scorer", "Beta Scorer");
+    // Test data: the test scorer has declared no conflicts of interest, so tests can score straight away.
+    const betaScorerDeclaration = await ctx.db.query("conflictDeclarations")
+      .withIndex("by_project_scorer", (q) => q.eq("projectId", companyBProjectId).eq("scorerUserId", "beta-scorer"))
+      .first();
+    if (!betaScorerDeclaration) {
+      await ctx.db.insert("conflictDeclarations", {
+        companyId: companyB._id, projectId: companyBProjectId, scorerUserId: "beta-scorer", scorerDisplayName: "Beta Scorer",
+        conflictVendorIds: [], declaredAt: Date.now(), updatedAt: Date.now(),
+      });
+    }
 
     const northwindVendorId = await ensureVendorOrganization(companyB._id, "Northwind Labs", "vendor@northwind.example");
     await ensureCompanyMember(companyB._id, "northwind-vendor", "vendor@northwind.example", "Northwind Labs", "vendor", northwindVendorId);

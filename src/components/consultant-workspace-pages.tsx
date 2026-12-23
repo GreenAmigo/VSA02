@@ -43,6 +43,7 @@ import {
   ProjectEditPanel,
   ScoringSettingsPanel,
   SelectionStagePanel,
+  ProjectConflictDeclarationsPanel,
   VendorAnswerNotice,
   ScorerViewNotice,
   ScoringHistoryNotice,
@@ -2447,6 +2448,7 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
       </CollapsibleSection>
       ) : null}
       {!isVendorView ? <ProjectClarificationsPanel projectId={projectId} /> : null}
+      {!isVendorView && canManageProjects ? <ProjectConflictDeclarationsPanel projectId={projectId} /> : null}
     {confirmDialog}
     </WorkspaceShell>
   );

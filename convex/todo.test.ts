@@ -7,7 +7,7 @@ import { api } from "./_generated/api";
 
 const modules: Record<string, () => Promise<unknown>> = import.meta.glob("./**/*.ts");
 
-async function setup(options: { withSetup: boolean }) {
+async function setup(options: { withSetup: boolean; declared?: boolean }) {
   const t = convexTest({ schema, modules });
   const ids = await t.run(async (ctx) => {
     const now = Date.now();
@@ -32,6 +32,9 @@ async function setup(options: { withSetup: boolean }) {
       }
       await ctx.db.insert("projectVendors", { companyId: company, projectId: project, vendorId: vendorOrg, createdAt: now });
       await ctx.db.insert("projectMembers", { companyId: company, projectId: project, userId: "user_scorer", role: "company-scorer", displayName: "Scorer", isActive: true, createdAt: now });
+      if (options.declared !== false) {
+        await ctx.db.insert("conflictDeclarations", { companyId: company, projectId: project, scorerUserId: "user_scorer", scorerDisplayName: "Scorer", conflictVendorIds: [], declaredAt: now, updatedAt: now });
+      }
     }
     return { company, project };
   });
@@ -70,6 +73,12 @@ describe("My to-do", () => {
       title: "Score Acme: 2 of 2 left",
       detail: "This vendor hasn't submitted their answers yet.",
     });
+  });
+
+  test("a scorer who hasn't declared conflicts of interest is asked to first", async () => {
+    const { todos } = await setup({ withSetup: true, declared: false });
+    const result = await todos("user_scorer");
+    expect(result.items.map((item) => item.title)).toEqual(["Declare any conflicts of interest", "Score Acme: 2 of 2 left"]);
   });
 
   test("an admin of a set-up project is told which vendors haven't submitted", async () => {

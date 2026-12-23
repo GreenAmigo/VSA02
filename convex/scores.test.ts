@@ -10,6 +10,16 @@ import { mutation } from "./_generated/server";
 
 const modules: Record<string, () => Promise<unknown>> = import.meta.glob("./**/*.ts");
 
+/** Scorers must declare conflicts of interest before scoring; test scorers declare none. */
+async function declareNoConflicts(t: any, companyId: any, projectId: any, scorerUserId: string) {
+  await t.run(async (ctx: any) => {
+    await ctx.db.insert("conflictDeclarations", {
+      companyId, projectId, scorerUserId, scorerDisplayName: scorerUserId,
+      conflictVendorIds: [], declaredAt: Date.now(), updatedAt: Date.now(),
+    });
+  });
+}
+
 const seedRequirementComparisonFixture = mutation({
   args: {
     companyId: v.id("companies"),
@@ -1537,6 +1547,7 @@ describe("Phase 5 score audit trail", () => {
       displayName: "Peer Scorer",
       email: "peer.scorer@beta.example",
     });
+    await declareNoConflicts(t, seeded.companyBId, seeded.projectBId, "peer-scorer");
 
     await admin.mutation(api.requirements.applyRequirementImport, {
       projectId: seeded.projectBId,
@@ -1594,6 +1605,7 @@ describe("Phase 5 score audit trail", () => {
       displayName: "Ops Member",
       email: "ops.member@beta.example",
     });
+    await declareNoConflicts(t, seeded.companyBId, seeded.projectBId, "ops-member");
 
     await admin.mutation(api.requirements.applyRequirementImport, {
       projectId: seeded.projectBId,
@@ -1854,6 +1866,7 @@ describe("Phase 5 score audit trail", () => {
       displayName: "Peer Scorer",
       email: "peer.scorer@beta.example",
     });
+    await declareNoConflicts(t, seeded.companyBId, seeded.projectBId, "peer-scorer");
 
     const peerScorer = t.withIdentity({ tokenIdentifier: "peer-scorer", name: "Peer Scorer", email: "peer.scorer@beta.example" });
 

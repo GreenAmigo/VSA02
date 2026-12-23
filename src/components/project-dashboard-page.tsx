@@ -294,16 +294,18 @@ export function ProjectDashboardPage({ companyId, projectId }: { companyId: stri
   const range = dashboard.maximum;
   // Bars are drawn against the range, so a full-width bar means every requirement Met.
   const maxCombined = Math.max(1, range.combined, ...vendors.map((row) => totalsFor(row).combined));
-  const incompletePairs = vendors.flatMap((vendor) => vendor.scorerProgress
-    .filter((scorer) => !scorer.completed)
+  // Only shortlisted vendors are scored, and a scorer with a declared conflict isn't expected to score that vendor.
+  const scoredVendors = dashboard.selectionStage === "rfp" ? [] : vendors.filter((vendor) => vendor.shortlisted !== false);
+  const incompletePairs = scoredVendors.flatMap((vendor) => vendor.scorerProgress
+    .filter((scorer) => !scorer.completed && !scorer.conflicted)
     .map((scorer) => ({ vendorName: vendor.vendorName, ...scorer })));
   const vendorsNotSubmitted = vendors.filter((vendor) => vendor.submission.status !== "submitted");
-  const departments = new Map<string, Array<{ name: string; vendorName: string; answered: number; total: number; completed: boolean }>>();
-  for (const vendor of vendors) {
+  const departments = new Map<string, Array<{ name: string; vendorName: string; answered: number; total: number; completed: boolean; conflicted: boolean }>>();
+  for (const vendor of scoredVendors) {
     for (const scorer of vendor.scorerProgress) {
       const key = scorer.departmentName ?? "No department";
       const list = departments.get(key) ?? [];
-      list.push({ name: scorer.name, vendorName: vendor.vendorName, answered: scorer.answered, total: scorer.total, completed: scorer.completed });
+      list.push({ name: scorer.name, vendorName: vendor.vendorName, answered: scorer.answered, total: scorer.total, completed: scorer.completed, conflicted: Boolean(scorer.conflicted) });
       departments.set(key, list);
     }
   }
@@ -531,7 +533,7 @@ export function ProjectDashboardPage({ companyId, projectId }: { companyId: stri
                   {rows.map((row) => (
                     <li key={`${row.name}-${row.vendorName}`} className="flex flex-wrap justify-between gap-2 rounded-lg bg-white px-3 py-2">
                       <span>{row.name} · {row.vendorName}</span>
-                      <span className={row.completed ? "text-emerald-800" : "text-slate-600"}>{row.completed ? "Completed" : `${row.answered} of ${row.total} scored`}</span>
+                      <span className={row.conflicted ? "text-slate-500" : row.completed ? "text-emerald-800" : "text-slate-600"}>{row.conflicted ? "Conflict declared: not scoring" : row.completed ? "Completed" : `${row.answered} of ${row.total} scored`}</span>
                     </li>
                   ))}
                 </ul>

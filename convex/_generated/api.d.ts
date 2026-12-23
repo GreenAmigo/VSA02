@@ -17,6 +17,8 @@ import type * as clarificationData from "../clarificationData.js";
 import type * as clarifications from "../clarifications.js";
 import type * as commercial from "../commercial.js";
 import type * as commercialMaths from "../commercialMaths.js";
+import type * as conflictData from "../conflictData.js";
+import type * as conflicts from "../conflicts.js";
 import type * as dashboard from "../dashboard.js";
 import type * as deadlines from "../deadlines.js";
 import type * as evidenceLinks from "../evidenceLinks.js";
@@ -58,6 +60,8 @@ declare const fullApi: ApiFromModules<{
   clarifications: typeof clarifications;
   commercial: typeof commercial;
   commercialMaths: typeof commercialMaths;
+  conflictData: typeof conflictData;
+  conflicts: typeof conflicts;
   dashboard: typeof dashboard;
   deadlines: typeof deadlines;
   evidenceLinks: typeof evidenceLinks;

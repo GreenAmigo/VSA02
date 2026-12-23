@@ -284,6 +284,20 @@ export default defineSchema({
     .index("by_project_user", ["projectId", "targetUserId"])
     .index("by_project_vendor_id", ["projectId", "vendorId"]),
 
+  // Conflict-of-interest declarations: one per scorer per project, made before scoring.
+  // A scorer can't score a vendor they declared a conflict with, and any scores they had for
+  // that vendor stop counting.
+  conflictDeclarations: defineTable({
+    companyId: v.id("companies"),
+    projectId: v.id("projects"),
+    scorerUserId: v.string(),
+    scorerDisplayName: v.string(),
+    conflictVendorIds: v.array(v.id("vendorOrganizations")),
+    notes: v.optional(v.string()),
+    declaredAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_project_scorer", ["projectId", "scorerUserId"]),
+
   // Clarification log: vendors ask about a requirement; Consultants or company admins answer.
   // Answers go to every vendor on the project (without saying who asked) unless answered privately.
   clarifications: defineTable({

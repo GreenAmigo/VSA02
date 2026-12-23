@@ -1,4 +1,5 @@
 import { internalMutation, mutation, query } from "./_generated/server";
+import { CONFLICTED_VENDOR, DECLARE_BEFORE_SCORING, loadConflictDeclaration } from "./conflictData";
 import { isScoringOpen, projectSelectionStage, SCORING_NOT_OPEN, VENDOR_NOT_SHORTLISTED } from "./selectionStage";
 import { clarificationsForScorers, clarificationsForVendor, loadProjectClarifications } from "./clarificationData";
 import { cleanEvidenceLinks, evidenceLinkValidator, safeEvidenceLinks } from "./evidenceLinks";
@@ -314,6 +315,13 @@ function resolveScorerUserId(
   }
 
   return identity.subject ?? identity.tokenIdentifier ?? "system";
+}
+
+/** Scorers must declare conflicts of interest first, and can't score a vendor they declared a conflict with. */
+async function assertNoConflict(ctx: any, projectId: Id<"projects">, scorerUserId: string, vendorId: Id<"vendorOrganizations">) {
+  const declaration = await loadConflictDeclaration(ctx, projectId, scorerUserId);
+  if (!declaration) throw new Error(DECLARE_BEFORE_SCORING);
+  if (declaration.conflictVendorIds.some((id) => id === vendorId)) throw new Error(CONFLICTED_VENDOR);
 }
 
 function isProductionEnvironment(): boolean {
@@ -1414,15 +1422,27 @@ export const getScorerWorkboard = query({
     const scopes = await resolveScorerScopes(ctx, project, userIds);
     const activeScope = resolveActiveScope(scopes, args.scopeKey);
     const rows = await buildScorerWorkboardRows(ctx, project, activeScope.scopeKey);
+    const declaration = activeScope.scopeKey.startsWith("individual:")
+      ? await loadConflictDeclaration(ctx, args.projectId, activeScope.scopeKey.slice("individual:".length))
+      : null;
+    const conflictIds = new Set((declaration?.conflictVendorIds ?? []).map(String));
 
     return {
+      conflictDeclaration: declaration ? {
+        conflictVendorIds: declaration.conflictVendorIds.map(String),
+        notes: declaration.notes ?? "",
+        declaredAt: declaration.declaredAt,
+        updatedAt: declaration.updatedAt,
+      } : null,
       projectId: args.projectId,
       scorerHistoryMigrationRequired: await scorerHistoryNeedsMigration(ctx, args.projectId),
       scorerCanSeePeerScores: Boolean(project.scorerCanSeePeerScores),
       selectionStage: projectSelectionStage(project),
       scorerScopes: scopes.map((scope) => ({ scopeKey: scope.scopeKey, scopeType: scope.scopeType, label: scope.label })),
       activeScopeKey: activeScope.scopeKey,
-      vendors: rows.sort((a, b) => a.vendorName.localeCompare(b.vendorName)),
+      vendors: rows
+        .map((row) => ({ ...row, conflicted: conflictIds.has(String(row.vendorId)) }))
+        .sort((a, b) => a.vendorName.localeCompare(b.vendorName)),
     };
   },
 });
@@ -1586,6 +1606,7 @@ export const saveScorerScore = mutation({
 
     const now = Date.now();
     const scorerUserId = resolveScorerUserId(activeScope, identity);
+    await assertNoConflict(ctx, args.projectId, scorerUserId, selectedVendor.vendorId);
     const departmentSnapshot = await getScorerDepartmentSnapshot(ctx, project.companyId, scorerUserId);
     const history = await assertWritableScorerHistory(ctx, args.projectId, selectedVendor.vendorId, activeScope.scopeKey);
     const existing = history.state.grouped.get(activeScope.scopeKey)?.get(args.requirementId)?.[0] ?? null;
@@ -1693,6 +1714,7 @@ export const completeScorerVendor = mutation({
 
     const now = Date.now();
     const scorerUserId = resolveScorerUserId(activeScope, identity);
+    await assertNoConflict(ctx, args.projectId, scorerUserId, selectedVendor.vendorId);
     const departmentSnapshot = await getScorerDepartmentSnapshot(ctx, project.companyId, scorerUserId);
     const completion = history.completion;
 

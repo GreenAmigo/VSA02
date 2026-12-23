@@ -58,6 +58,13 @@ This is a multi-company app for IT vendor selection. Each company has its own us
 - Older projects (no stage stored) count as Demos with every vendor shortlisted (convex/selectionStage.ts).
 - My to-do nudges admins when every vendor has submitted at the RFP stage.
 
+## Conflict-of-interest declarations (step 10)
+- Each assigned scorer declares once per project, before scoring: "no conflicts" or which vendors (table `conflictDeclarations`, convex/conflicts.ts). They can change it later; every change is logged.
+- The server refuses scoring until a declaration exists, and refuses scoring a vendor the scorer declared a conflict with (scores.ts `assertNoConflict`).
+- Declaring a conflict after scoring: those scores stop counting (scorerHistory filters conflicted scopes).
+- A conflicted scorer isn't expected to score that vendor: the dashboard's "scoring complete", coverage and My to-do allow for it.
+- Admins see every scorer's declaration on the project page; the sign-off report and export list them. Scorers get a My to-do item until they declare.
+
 ## People on projects
 - A Company Admin can optionally also be a project scorer: add them in Assign scorers (labelled "(Admin)"). The project page then shows them the scoring panel too.
 - "Remove from project" (Assigned members) takes a scorer or vendor off a project (admin.removeProjectScorer / removeProjectVendor). Nothing is deleted:

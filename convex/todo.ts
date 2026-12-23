@@ -3,6 +3,7 @@
 // Queries never read the clock: deadlines are returned as dates and the page
 // shows "in 3 days" or "overdue" itself.
 import { query, type QueryCtx } from "./_generated/server";
+import { loadConflictDeclaration } from "./conflictData";
 import { loadProjectClarifications } from "./clarificationData";
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -65,8 +66,24 @@ async function projectTodos(ctx: QueryCtx, project: Doc<"projects">, identity: A
   if (scopes.length > 0) {
     const rows = await buildScorerWorkboardRows(ctx, project, scopes[0].scopeKey);
     const scorerDeadlineAt = typeof project.scorerDeadline === "number" ? project.scorerDeadline : null;
+    const scorerUserId = scopes[0].scopeKey.startsWith("individual:") ? scopes[0].scopeKey.slice("individual:".length) : null;
+    const declaration = scorerUserId ? await loadConflictDeclaration(ctx, project._id, scorerUserId) : null;
+    if (rows.length > 0 && scorerUserId && !declaration) {
+      // Scoring needs a conflict-of-interest declaration first.
+      items.push(item({
+        key: `scorer:${project._id}:conflicts`,
+        role: "scorer",
+        tone: "action",
+        title: "Declare any conflicts of interest",
+        detail: "You'll be able to score once you've declared.",
+        href: projectHref,
+        deadlineAt: scorerDeadlineAt,
+      }));
+    }
+    const conflictIds = new Set((declaration?.conflictVendorIds ?? []).map(String));
     for (const row of rows) {
       if (row.status === "completed" || row.totalRequirements === 0) continue;
+      if (conflictIds.has(String(row.vendorId))) continue;
       const vendorProgress = await buildVendorProgress(ctx, project, row.vendorId);
       const left = Math.max(row.totalRequirements - row.answeredCount, 0);
       items.push(item({
@@ -118,7 +135,7 @@ async function projectTodos(ctx: QueryCtx, project: Doc<"projects">, identity: A
       if (dashboard.selectionStage === "rfp" || !vendor.shortlisted) continue;
       if (vendor.submission.status !== "submitted") continue;
       for (const scorer of vendor.scorerProgress) {
-        if (!scorer.completed) unfinished.set(scorer.userId, scorer.name);
+        if (!scorer.completed && !scorer.conflicted) unfinished.set(scorer.userId, scorer.name);
       }
     }
     if (unfinished.size > 0) {

@@ -49,6 +49,7 @@ export type ProjectReport = {
   }>;
   scorerScores: Array<{ requirementId: string; vendorName: string; scorerName: string; departmentName: string; score: 0 | 0.5 | 1; comment: string; enteredAt: number }>;
   views: Array<{ vendorName: string; scorerName: string; departmentName: string; viewText: string; updatedAt: number }>;
+  conflictDeclarations?: Array<{ scorerName: string; declaration: string; notes: string; declaredAt: number | null }>;
   clarifications?: Array<{ requirementId: string; vendorName: string; question: string; askedAt: number; answer: string; answeredAt: number | null; answeredBy: string; sharedWith: string }>;
   agreedVerdicts?: Array<{ requirementId: string; vendorName: string; verdict: 0 | 0.5 | 1; reason: string; decidedBy: string; decidedAt: number }>;
   amendments: Array<{ requirementId: string; vendorName: string; originalScore: 0 | 0.5 | 1; newScore: 0 | 0.5 | 1; originalComment: string; newComment: string; amendedBy: string; reason: string; amendedAt: number }>;
@@ -164,6 +165,11 @@ export function buildReportWorkbook(report: ProjectReport, generatedAt: Date) {
       row.notes,
     ]),
   ]), "Commercial");
+
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
+    ["Scorer", "Declaration", "Note", "Date"],
+    ...(report.conflictDeclarations ?? []).map((row) => [row.scorerName, row.declaration, row.notes, formatReportDate(row.declaredAt)]),
+  ]), "Conflicts of interest");
 
   XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
     ["Requirement ID", "Asked by", "Question", "Asked", "Answer", "Answered by", "Answered", "Shared with"],

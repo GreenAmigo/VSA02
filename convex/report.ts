@@ -1,4 +1,5 @@
 import { query, type QueryCtx } from "./_generated/server";
+import { loadConflictDeclarations } from "./conflictData";
 import { loadProjectClarifications } from "./clarificationData";
 import { safeEvidenceLinks, type EvidenceLink } from "./evidenceLinks";
 import type { Doc } from "./_generated/dataModel";
@@ -187,6 +188,25 @@ export const getProjectReport = query({
       views: sortRows(views, (row) => row.scorerName),
       amendments: sortRows(amendments, (row) => `${row.requirementId} ${row.amendedAt}`),
       agreedVerdicts: sortRows(agreedVerdicts, (row) => row.requirementId),
+      conflictDeclarations: await (async () => {
+        const declarations = await loadConflictDeclarations(ctx, args.projectId);
+        const scorerRows = (await ctx.db.query("projectMembers")
+          .withIndex("by_company_project", (q) => q.eq("companyId", project.companyId).eq("projectId", args.projectId))
+          .take(200)).filter((row) => row.role === "company-scorer" && row.isActive);
+        return await Promise.all(scorerRows.map(async (row) => {
+          const declaration = declarations.find((item) => item.scorerUserId === row.userId) ?? null;
+          return {
+            scorerName: await nameOf(row.userId, row.displayName),
+            declaration: !declaration
+              ? "Not declared"
+              : declaration.conflictVendorIds.length === 0
+                ? "No conflicts"
+                : `Conflict with ${declaration.conflictVendorIds.map((id) => vendors.find((vendor) => vendor.vendorId === id)?.vendorName ?? "a former vendor").join(", ")} (did not score ${declaration.conflictVendorIds.length === 1 ? "that vendor" : "those vendors"})`,
+            notes: declaration?.notes ?? "",
+            declaredAt: declaration?.updatedAt ?? null,
+          };
+        }));
+      })(),
       clarifications: await Promise.all((await loadProjectClarifications(ctx, args.projectId)).map(async (row) => ({
         requirementId: row.requirementId,
         vendorName: vendors.find((vendor) => vendor.vendorId === row.vendorId)?.vendorName ?? "Vendor no longer on this project",

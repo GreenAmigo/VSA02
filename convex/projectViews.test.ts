@@ -7,6 +7,16 @@ import { api, internal } from "./_generated/api";
 
 const modules: Record<string, () => Promise<unknown>> = import.meta.glob("./**/*.ts");
 
+/** Scorers must declare conflicts of interest before scoring; test scorers declare none. */
+async function declareNoConflicts(t: any, companyId: any, projectId: any, scorerUserId: string) {
+  await t.run(async (ctx: any) => {
+    await ctx.db.insert("conflictDeclarations", {
+      companyId, projectId, scorerUserId, scorerDisplayName: scorerUserId,
+      conflictVendorIds: [], declaredAt: Date.now(), updatedAt: Date.now(),
+    });
+  });
+}
+
 describe("Phase 6 project view isolation", () => {
   test("admins can read organisation views without an active contact, but vendors cannot", async () => {
     const t = convexTest({ schema, modules });
@@ -389,6 +399,7 @@ describe("Phase 6 project view isolation", () => {
       displayName: "Peer Scorer",
       email: "peer.scorer@beta.example",
     });
+    await declareNoConflicts(t, seeded.companyBId, seeded.projectBId, "peer-scorer");
 
     const peerScorer = t.withIdentity({ tokenIdentifier: "peer-scorer", name: "Peer Scorer", email: "peer.scorer@beta.example" });
 

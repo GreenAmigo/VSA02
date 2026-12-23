@@ -1,4 +1,5 @@
 import type { Doc, Id } from "./_generated/dataModel";
+import { conflictedScopeKeys, loadConflictDeclarations } from "./conflictData";
 import type { QueryCtx } from "./_generated/server";
 
 export async function scorerHistoryNeedsMigration(ctx: Pick<QueryCtx, "db">, projectId: Id<"projects">) {
@@ -31,11 +32,14 @@ export async function getVendorScorerHistory(
     return { scores: [] as Doc<"scorerScores">[], hasConflicts: false, grouped };
   }
   const activeScopes = await activeScorerScopeKeys(ctx, projectId);
+  const conflicted = conflictedScopeKeys(await loadConflictDeclarations(ctx, projectId), vendorId);
   const rows = ctx.db.query("scorerScores")
     .withIndex("by_project_vendor_id_scope_requirement", (q) => q.eq("projectId", projectId).eq("vendorId", vendorId));
   for await (const row of rows) {
     // A scorer taken off the project: their scores are kept but don't count until they're re-added.
     if (row.scorerScopeKey.startsWith("individual:") && !activeScopes.has(row.scorerScopeKey)) continue;
+    // A scorer who declared a conflict with this vendor: their scores for it don't count.
+    if (conflicted.has(row.scorerScopeKey)) continue;
     const requirements = grouped.get(row.scorerScopeKey) ?? new Map<string, Doc<"scorerScores">[]>();
     const scores = requirements.get(row.requirementId) ?? [];
     scores.push(row);

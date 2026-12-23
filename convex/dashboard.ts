@@ -1,4 +1,5 @@
 import { query, type QueryCtx } from "./_generated/server";
+import { conflictedScopeKeys, loadConflictDeclarations } from "./conflictData";
 import { isScoringOpen, projectSelectionStage } from "./selectionStage";
 import { loadVendorCosts } from "./commercial";
 import { periodTotal, pickCheapest, projectCostCurrency, projectCostPeriodYears } from "./commercialMaths";
@@ -73,14 +74,18 @@ export async function buildProjectDashboard(ctx: QueryCtx, project: Doc<"project
     const scorerHistoryMigrationRequired = await scorerHistoryNeedsMigration(ctx, args.projectId);
     const vendors = await getProjectVendors(ctx, project);
 
+    const declarations = await loadConflictDeclarations(ctx, args.projectId);
     const vendorRows = await Promise.all(vendors.map(async (vendor) => {
+      // Scorers who declared a conflict with this vendor aren't expected to score it.
+      const conflicted = conflictedScopeKeys(declarations, vendor.vendorId);
+      const expectedScorers = assignedScorerUserIds.filter((userId) => !conflicted.has(`individual:${userId}`)).length;
       const scorerHistory = await getVendorScorerHistory(ctx, args.projectId, vendor.vendorId);
       const vendorAnswers = [...getUnconflictedVendorAnswers(answerState, vendor.vendorId).values()];
       const agreedVerdicts = verdictValues(await loadAgreedVerdicts(ctx, args.projectId, vendor.vendorId));
       const totals = computeVendorTotals({
         agreedVerdicts,
         requirements,
-        assignedScorerCount: assignedScorerUserIds.length,
+        assignedScorerCount: expectedScorers,
         scale: projectScoringScale(project),
         scorerScores: scorerHistory.scores.map((row) => ({
           requirementId: row.requirementId,
@@ -105,9 +110,10 @@ export async function buildProjectDashboard(ctx: QueryCtx, project: Doc<"project
           total: scorableIds.size,
           completed: completion?.status === "completed",
           completedAt: completion?.status === "completed" ? completion.completedAt ?? null : null,
+          conflicted: conflicted.has(scopeKey),
         };
       }));
-      const scorersCompleted = scorerProgress.filter((row) => row.completed).length;
+      const scorersCompleted = scorerProgress.filter((row) => row.completed && !row.conflicted).length;
 
       const scoredIds = new Set(scorerHistory.scores.map((row) => row.requirementId));
       const unscoredRequirements = scorableRequirementDocs
@@ -131,6 +137,7 @@ export async function buildProjectDashboard(ctx: QueryCtx, project: Doc<"project
         shortlisted: vendor.shortlisted,
         totals,
         scorersCompleted,
+        expectedScorers,
         scorerProgress,
         unscoredRequirements,
         submission: {
@@ -183,7 +190,7 @@ export async function buildProjectDashboard(ctx: QueryCtx, project: Doc<"project
     };
 
     const allScoringComplete = isScoringOpen(project) && assignedScorerUserIds.length > 0 && scoredRows.length > 0
-      && scoredRows.every((row) => row.scorersCompleted === assignedScorerUserIds.length);
+      && scoredRows.every((row) => row.scorersCompleted === row.expectedScorers);
 
     return {
       projectId: args.projectId,

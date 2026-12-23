@@ -984,6 +984,7 @@ export function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId:
       projectId: string;
       scorerCanSeePeerScores: boolean;
       selectionStage?: "rfp" | "demos";
+      conflictDeclaration?: { conflictVendorIds: string[]; notes: string; declaredAt: number; updatedAt: number } | null;
       scorerHistoryMigrationRequired?: boolean;
       scorerScopes: Array<{ scopeKey: string; scopeType: "individual" | "department"; label: string }>;
       activeScopeKey: string;
@@ -999,6 +1000,7 @@ export function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId:
         status: "not-started" | "in-progress" | "completed";
         completedAt: number | null;
         lastScoredAt: number | null;
+        conflicted?: boolean;
       }>;
     }
     | undefined;
@@ -1012,12 +1014,16 @@ export function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId:
       setSelectedScopeKey(workboard.activeScopeKey);
     }
 
-    if (!selectedVendorId || !workboard.vendors.some((vendor) => vendor.vendorId === selectedVendorId)) {
-      setSelectedVendorId(workboard.vendors[0]?.vendorId ?? "");
+    // Never open a vendor the scorer declared a conflict with.
+    const scorable = workboard.vendors.filter((vendor) => !vendor.conflicted);
+    if (!selectedVendorId || !scorable.some((vendor) => vendor.vendorId === selectedVendorId)) {
+      setSelectedVendorId(scorable[0]?.vendorId ?? "");
     }
   }, [workboard, selectedScopeKey, selectedVendorId]);
 
-  const selectedVendor = workboard?.vendors.find((vendor) => vendor.vendorId === selectedVendorId);
+  const selectedVendor = workboard?.conflictDeclaration
+    ? workboard.vendors.find((vendor) => vendor.vendorId === selectedVendorId && !vendor.conflicted)
+    : undefined;
   const selectedVendorUserId = selectedVendor?.vendorUserId ?? "";
 
   const grid = useQuery(
@@ -1273,10 +1279,25 @@ export function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId:
         </div>
       ) : (
         <>
+          <ConflictDeclarationPanel
+            projectId={projectId}
+            vendors={workboard.vendors.map((vendor) => ({ vendorId: vendor.vendorId, vendorName: vendor.vendorName }))}
+            declaration={workboard.conflictDeclaration ?? null}
+          />
+
+          {workboard.conflictDeclaration ? (
+          <>
           <p className="mb-4 text-[13px] text-slate-600">You always score as yourself. Peer scorer values remain read-only and only appear after you complete your own scoring when peer visibility is enabled.</p>
 
           <div className="space-y-3">
-            {workboard.vendors.map((vendor) => (
+            {workboard.vendors.map((vendor) => vendor.conflicted ? (
+              <div key={vendor.vendorId} className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-left opacity-80">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-medium text-slate-700">{vendor.vendorName}</p>
+                  <StatusPill label="Conflict declared: you don't score this vendor" className="border-slate-300 bg-white text-slate-600" />
+                </div>
+              </div>
+            ) : (
               <button
                 key={vendor.vendorId}
                 type="button"
@@ -1601,8 +1622,105 @@ export function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId:
               </div>
             </div>
           ) : null}
+          </>
+          ) : null}
         </>
       )}
+    </section>
+  );
+}
+
+/**
+ * Before scoring, each scorer declares either no conflicts of interest, or which vendors they
+ * have a conflict with. They can change it later; every change is logged.
+ */
+export function ConflictDeclarationPanel({ projectId, vendors, declaration }: {
+  projectId: string;
+  vendors: Array<{ vendorId: string; vendorName: string }>;
+  declaration: { conflictVendorIds: string[]; notes: string; declaredAt: number; updatedAt: number } | null;
+}) {
+  const declareConflicts = useMutation(api.conflicts.declareConflicts);
+  const [editing, setEditing] = useState(!declaration);
+  const [choice, setChoice] = useState<"none" | "some" | null>(declaration ? (declaration.conflictVendorIds.length > 0 ? "some" : "none") : null);
+  const [chosen, setChosen] = useState<Record<string, boolean>>(Object.fromEntries((declaration?.conflictVendorIds ?? []).map((id) => [id, true])));
+  const [notes, setNotes] = useState(declaration?.notes ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const save = async () => {
+    const conflictVendorIds = choice === "some" ? vendors.filter((vendor) => chosen[vendor.vendorId]).map((vendor) => vendor.vendorId) : [];
+    if (choice === null) {
+      setError("Choose whether you have any conflicts of interest.");
+      return;
+    }
+    if (choice === "some" && conflictVendorIds.length === 0) {
+      setError("Tick the vendor or vendors you have a conflict with.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await declareConflicts({ projectId: projectId as Id<"projects">, conflictVendorIds: conflictVendorIds as Id<"vendorOrganizations">[], notes: notes.trim() || undefined });
+      setEditing(false);
+    } catch (caught) {
+      setError(friendlyErrorMessage(caught, "Unable to save your declaration."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const conflictNames = vendors.filter((vendor) => declaration?.conflictVendorIds.includes(vendor.vendorId)).map((vendor) => vendor.vendorName);
+
+  if (declaration && !editing) {
+    return (
+      <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+        <p>
+          <span className="font-medium text-slate-900">Conflict of interest declaration: </span>
+          {conflictNames.length === 0 ? "no conflicts." : `conflict with ${conflictNames.join(", ")}; you won't score ${conflictNames.length === 1 ? "that vendor" : "those vendors"}.`}
+          <span className="ml-1 text-[13px] text-slate-500">Declared {new Date(declaration.updatedAt).toLocaleDateString()}.</span>
+        </p>
+        <button type="button" onClick={() => setEditing(true)} className="mt-2 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-[13px] text-slate-700 hover:border-slate-400">Change declaration</button>
+      </div>
+    );
+  }
+
+  return (
+    <section className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4" aria-labelledby="conflict-heading">
+      <h4 id="conflict-heading" className="text-base font-semibold text-slate-900">Declare any conflicts of interest</h4>
+      <p className="mt-1 text-sm text-slate-700">
+        Before you score, say whether you have a conflict of interest with any vendor on this project, for example a close relationship with someone who works there, a financial interest, or recent employment. You won't score a vendor you have a conflict with. Your declaration is recorded and shown in the sign-off report.
+      </p>
+      <fieldset className="mt-3 space-y-2 text-sm text-slate-800">
+        <legend className="sr-only">Conflicts of interest</legend>
+        <label className="flex items-center gap-2">
+          <input type="radio" name="conflict-choice" checked={choice === "none"} onChange={() => setChoice("none")} disabled={busy} />
+          I have no conflicts of interest with any of these vendors
+        </label>
+        <label className="flex items-center gap-2">
+          <input type="radio" name="conflict-choice" checked={choice === "some"} onChange={() => setChoice("some")} disabled={busy} />
+          I have a conflict of interest with:
+        </label>
+        {choice === "some" ? (
+          <div className="ml-6 space-y-1">
+            {vendors.map((vendor) => (
+              <label key={vendor.vendorId} className="flex items-center gap-2">
+                <input type="checkbox" checked={Boolean(chosen[vendor.vendorId])} onChange={(event) => setChosen((current) => ({ ...current, [vendor.vendorId]: event.target.checked }))} disabled={busy} />
+                {vendor.vendorName}
+              </label>
+            ))}
+          </div>
+        ) : null}
+      </fieldset>
+      <label className="mt-3 block text-sm text-slate-700">
+        <span className="mb-1 block">Note (optional)</span>
+        <textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={2} disabled={busy} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-sky-600" />
+      </label>
+      {declaration ? <p className="mt-2 text-[13px] text-amber-900">If you add a conflict with a vendor you've already scored, those scores stop counting.</p> : null}
+      {error ? <p role="alert" className="mt-2 text-sm text-rose-700">{error}</p> : null}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" onClick={() => void save()} disabled={busy} className="rounded-xl bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-60">Save declaration</button>
+        {declaration ? <button type="button" onClick={() => { setEditing(false); setError(null); }} disabled={busy} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:border-slate-400">Cancel</button> : null}
+      </div>
     </section>
   );
 }
@@ -1867,5 +1985,42 @@ export function SelectionStagePanel({ projectId, project, vendors }: {
       ) : null}
       {confirmDialog}
     </section>
+  );
+}
+
+/** For Consultants and company admins: who has declared, and any conflicts. */
+export function ProjectConflictDeclarationsPanel({ projectId }: { projectId: string }) {
+  const rows = useQuery(api.conflicts.listProjectConflictDeclarations, { projectId: projectId as Id<"projects"> }) as
+    | Array<{ scorerUserId: string; scorerName: string; declared: boolean; conflictVendorNames: string[]; notes: string; updatedAt: number | null }>
+    | undefined;
+  const list = Array.isArray(rows) ? rows : undefined;
+  const notDeclared = list ? list.filter((row) => !row.declared).length : 0;
+  return (
+    <CollapsibleSection
+      title="Conflict of interest declarations"
+      subtitle={list === undefined ? "Loading…" : list.length === 0 ? "No scorers assigned yet" : notDeclared > 0 ? `${notDeclared} of ${list.length} scorers haven't declared yet` : "Every scorer has declared"}
+    >
+      {list === undefined ? null : list.length === 0 ? (
+        <p className="text-sm text-slate-600">Scorers declare before they start scoring.</p>
+      ) : (
+        <ul className="space-y-2">
+          {list.map((row) => (
+            <li key={row.scorerUserId} className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm">
+              <div>
+                <p className="font-medium text-slate-900">{row.scorerName}</p>
+                {row.notes ? <p className="mt-1 text-[13px] text-slate-600">Note: {row.notes}</p> : null}
+              </div>
+              <div className="text-right">
+                <StatusPill
+                  label={!row.declared ? "Not declared yet" : row.conflictVendorNames.length === 0 ? "No conflicts" : `Conflict: ${row.conflictVendorNames.join(", ")}`}
+                  className={!row.declared ? "border-amber-300 bg-amber-50 text-amber-800" : row.conflictVendorNames.length === 0 ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-rose-300 bg-rose-50 text-rose-800"}
+                />
+                {row.updatedAt ? <p className="mt-1 text-[13px] text-slate-500">{new Date(row.updatedAt).toLocaleDateString()}</p> : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </CollapsibleSection>
   );
 }

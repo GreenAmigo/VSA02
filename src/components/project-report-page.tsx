@@ -243,6 +243,22 @@ export function ProjectReportPage({ companyId, projectId }: { companyId: string;
           </div>
         )}
 
+        <Heading>Conflict of interest declarations</Heading>
+        {(report.conflictDeclarations ?? []).length === 0 ? <p className="mt-2 text-slate-500">No scorers were assigned.</p> : (
+          <table className="mt-2 w-full border-collapse text-xs">
+            <thead>
+              <tr><th className={th}>Scorer</th><th className={th}>Declaration</th><th className={th}>Note</th><th className={th}>Date</th></tr>
+            </thead>
+            <tbody>
+              {(report.conflictDeclarations ?? []).map((row, index) => (
+                <tr key={index} className="print:break-inside-avoid">
+                  <td className={td}>{row.scorerName}</td><td className={td}>{row.declaration}</td><td className={td}>{row.notes}</td><td className={td}>{formatReportDate(row.declaredAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+
         <Heading>Clarifications</Heading>
         {(report.clarifications ?? []).length === 0 ? <p className="mt-2 text-slate-500">No vendor questions were asked.</p> : (
           <table className="mt-2 w-full border-collapse text-xs">

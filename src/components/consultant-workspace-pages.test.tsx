@@ -607,6 +607,7 @@ describe("ConsultantWorkspaceProjectsPage", () => {
     useQueryMock.mockImplementationOnce(() => undefined);
     useQueryMock.mockImplementationOnce(() => ({
       projectId: "project-1", scorerCanSeePeerScores: false, scorerScopes: [], activeScopeKey: "individual:scorer",
+      conflictDeclaration: { conflictVendorIds: [], notes: "", declaredAt: 1, updatedAt: 1 },
       vendors: [{
         vendorId: "vendor-1", vendorName: "Historical vendor", vendorUserId: null, vendorContactName: null,
         answeredCount: 1, totalRequirements: 1, status: "completed", completedAt: 1, lastScoredAt: 1,
@@ -699,6 +700,7 @@ describe("ConsultantWorkspaceProjectsPage", () => {
       projectId: "project-1",
       scorerCanSeePeerScores: false,
       scorerScopes: [{ scopeKey: "individual:beta-scorer", scopeType: "individual", label: "Beta Scorer" }],
+      conflictDeclaration: { conflictVendorIds: [], notes: "", declaredAt: 1, updatedAt: 1 },
       activeScopeKey: "individual:beta-scorer",
       vendors: [{
         vendorId: "ven-1",
@@ -789,6 +791,7 @@ describe("ConsultantWorkspaceProjectsPage", () => {
       projectId: "project-1",
       scorerCanSeePeerScores: true,
       scorerScopes: [{ scopeKey: "individual:beta-scorer", scopeType: "individual", label: "Beta Scorer" }],
+      conflictDeclaration: { conflictVendorIds: [], notes: "", declaredAt: 1, updatedAt: 1 },
       activeScopeKey: "individual:beta-scorer",
       vendors: [{
         vendorId: "ven-1",
