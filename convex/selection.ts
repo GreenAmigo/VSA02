@@ -4,6 +4,19 @@ import { mutation } from "./_generated/server";
 import { v } from "convex/values";
 import { assertVendorReviewAccess } from "./scores";
 import { projectSelectionStage } from "./selectionStage";
+import { effectiveVendorDueAt, getVendorDeadline } from "./vendorDeadlines";
+import type { Id } from "./_generated/dataModel";
+
+/** Whether a vendor has submitted, and when their answers lock (null = no deadline). */
+export async function vendorSubmissionState(ctx: any, project: any, vendorId: Id<"vendorOrganizations">) {
+  const { deadline } = await getVendorDeadline(ctx, project._id, vendorId);
+  return { submitted: deadline?.status === "submitted", dueAt: effectiveVendorDueAt(project, deadline) };
+}
+
+async function vendorName(ctx: any, vendorId: Id<"vendorOrganizations">) {
+  const vendor = await ctx.db.get(vendorId);
+  return (vendor as any)?.name ?? "A vendor";
+}
 
 async function activity(ctx: any, project: any, actorUserId: string, email: string | undefined, action: string, details: string) {
   await ctx.db.insert("activityLogs", {
@@ -29,6 +42,25 @@ export const moveToDemos = mutation({
       throw new Error("Only vendors on this project can be shortlisted.");
     }
     if (chosen.size === 0) throw new Error("Shortlist at least one vendor for the demos.");
+
+    // Demos open only once every vendor has submitted, or reached their deadline without submitting.
+    const now = Date.now();
+    const waitingFor: string[] = [];
+    const notSubmitted = new Set<string>();
+    for (const row of assignments) {
+      const state = await vendorSubmissionState(ctx, project, row.vendorId);
+      if (state.submitted) continue;
+      notSubmitted.add(String(row.vendorId));
+      if (state.dueAt === null || state.dueAt > now) waitingFor.push(await vendorName(ctx, row.vendorId));
+    }
+    if (waitingFor.length > 0) {
+      throw new Error(`Move to Demos opens once every vendor has submitted, or their deadline has passed. Still waiting for: ${waitingFor.join(", ")}.`);
+    }
+    const unsubmittedChosen = [...chosen].filter((id) => notSubmitted.has(id));
+    if (unsubmittedChosen.length > 0) {
+      const names = await Promise.all(unsubmittedChosen.map((id) => vendorName(ctx, id as Id<"vendorOrganizations">)));
+      throw new Error(`Only vendors who submitted their answers can be shortlisted. Not submitted: ${names.join(", ")}. Extend their deadline to give them more time, or leave them off.`);
+    }
     for (const row of assignments) {
       await ctx.db.patch(row._id, { shortlisted: chosen.has(String(row.vendorId)) });
     }
@@ -53,6 +85,9 @@ export const setVendorShortlisted = mutation({
     const assignments = await projectAssignments(ctx, project);
     const row = assignments.find((item: any) => item.vendorId === args.vendorId);
     if (!row) throw new Error("Vendor not assigned to this project");
+    if (args.shortlisted && !(await vendorSubmissionState(ctx, project, args.vendorId)).submitted) {
+      throw new Error("Only vendors who submitted their answers can be shortlisted. Extend their deadline to give them more time.");
+    }
     if (!args.shortlisted && !assignments.some((item: any) => item.vendorId !== args.vendorId && item.shortlisted !== false)) {
       throw new Error("At least one vendor must stay on the shortlist.");
     }

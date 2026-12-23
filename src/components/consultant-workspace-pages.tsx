@@ -1778,7 +1778,10 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
           project={project}
           vendors={projectMembersList
             .filter((member) => member.role === "vendor")
-            .map((member) => ({ vendorId: member.userId, vendorName: member.displayName, shortlisted: (member as { shortlisted?: boolean }).shortlisted !== false }))}
+            .map((member) => {
+              const vendorRow = member as { shortlisted?: boolean; submitted?: boolean; dueAt?: number | null };
+              return { vendorId: member.userId, vendorName: member.displayName, shortlisted: vendorRow.shortlisted !== false, submitted: Boolean(vendorRow.submitted), dueAt: vendorRow.dueAt ?? null };
+            })}
         />
       ) : null}
       {!isVendorView && canManageProjects ? <ScoringSettingsPanel companyId={companyId} projectId={projectId} project={project} /> : null}
@@ -2415,7 +2418,8 @@ export function ConsultantWorkspaceProjectDetailPage({ companyId, projectId }: {
         </section>
       ) : null}
 
-      {!isVendorView ? (
+      {/* Admins only. */}
+      {!isVendorView && canManageProjects ? (
       <CollapsibleSection title="Assigned members" subtitle={`${projectMembersList.length} assigned`}>
         <div className="mt-4 space-y-3">
           {projectMembersList.length === 0 ? (
@@ -2717,6 +2721,45 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
           const needsPartlyComment = draft.score === 0.5 && !draft.comment.trim();
           const state = saveState[row.requirementId] ?? "idle";
           const answerLocked = panel.deadlineLocked || Boolean(panel.deadlineMigrationRequired || panel.deadlineConflict || panel.migrationRequired || panel.conflictingRequirementIds?.includes(row.requirementId));
+          const answerButtons = (
+                  <div className="mt-3 flex flex-wrap gap-4 text-sm text-slate-700">
+                    <label className="inline-flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name={`score-${row.requirementId}`}
+                        checked={draft.score === 0}
+                        disabled={answerLocked}
+                        onChange={() => saveRow(row.requirementId, { ...draft, score: 0 })}
+                      />
+                      Not met (0)
+                    </label>
+                    {panel.scoringScale === "three-point" ? (
+                      <label className="inline-flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name={`score-${row.requirementId}`}
+                          checked={draft.score === 0.5}
+                          disabled={answerLocked}
+                          onChange={() => {
+                            if (!draft.comment.trim()) setCollapsedRequirementIds((current) => ({ ...current, [row.requirementId]: false }));
+                            saveRow(row.requirementId, { ...draft, score: 0.5 });
+                          }}
+                        />
+                        Partly met (0.5)
+                      </label>
+                    ) : null}
+                    <label className="inline-flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name={`score-${row.requirementId}`}
+                        checked={draft.score === 1}
+                        disabled={answerLocked}
+                        onChange={() => saveRow(row.requirementId, { ...draft, score: 1 })}
+                      />
+                      Met (1)
+                    </label>
+                  </div>
+          );
 
           return (
             <div
@@ -2742,42 +2785,12 @@ export function VendorProjectAnswerRequirementsPage({ companyId, projectId }: { 
                 </div>
               </div>
 
+              {/* The answer buttons stay visible when the requirement is folded. */}
+              {isCollapsed ? answerButtons : null}
+
               {isCollapsed ? null : (
                 <>
-                  <div className="mt-3 flex flex-wrap gap-4 text-sm text-slate-700">
-                    <label className="inline-flex items-center gap-2">
-                      <input
-                        type="radio"
-                        name={`score-${row.requirementId}`}
-                        checked={draft.score === 0}
-                        disabled={answerLocked}
-                        onChange={() => saveRow(row.requirementId, { ...draft, score: 0 })}
-                      />
-                      Not met (0)
-                    </label>
-                    {panel.scoringScale === "three-point" ? (
-                      <label className="inline-flex items-center gap-2">
-                        <input
-                          type="radio"
-                          name={`score-${row.requirementId}`}
-                          checked={draft.score === 0.5}
-                          disabled={answerLocked}
-                          onChange={() => saveRow(row.requirementId, { ...draft, score: 0.5 })}
-                        />
-                        Partly met (0.5)
-                      </label>
-                    ) : null}
-                    <label className="inline-flex items-center gap-2">
-                      <input
-                        type="radio"
-                        name={`score-${row.requirementId}`}
-                        checked={draft.score === 1}
-                        disabled={answerLocked}
-                        onChange={() => saveRow(row.requirementId, { ...draft, score: 1 })}
-                      />
-                      Met (1)
-                    </label>
-                  </div>
+                  {answerButtons}
 
                   <textarea
                     value={draft.comment}

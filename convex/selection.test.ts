@@ -41,11 +41,20 @@ async function setup() {
     await ctx.db.patch(seeded.projectBId, { selectionStage: "rfp" });
     return { northwind: member!.vendorId as Id<"vendorOrganizations">, southwind };
   });
+  /** Mark vendors as submitted (status "submitted"), with a deadline in the future unless given. */
+  const submit = (vendorIds: Id<"vendorOrganizations">[], dueAt = Date.now() + 86_400_000) => t.run(async (ctx) => {
+    for (const vendorId of vendorIds) {
+      await ctx.db.insert("projectDeadlines", {
+        companyId: seeded.companyBId, projectId: seeded.projectBId, targetType: "vendor", targetUserId: String(vendorId), vendorId,
+        dueAt, status: "submitted", submittedAt: Date.now(), createdAt: Date.now() - 1, updatedAt: Date.now(),
+      });
+    }
+  });
   const workboard = () => scorer.query((api as any).scores.getScorerWorkboard, { projectId: seeded.projectBId });
   const score = (vendorUserId: string) => scorer.mutation((api as any).scores.saveScorerScore, {
     projectId: seeded.projectBId, vendorUserId, requirementId: "R1", score: 1,
   });
-  return { t, seeded, admin, scorer, ...ids, workboard, score };
+  return { t, seeded, admin, scorer, ...ids, submit, workboard, score };
 }
 
 describe("Selection stages and the demo shortlist", () => {
@@ -58,7 +67,8 @@ describe("Selection stages and the demo shortlist", () => {
   });
 
   test("moving to Demos opens scoring for shortlisted vendors only", async () => {
-    const { seeded, admin, northwind, workboard, score } = await setup();
+    const { seeded, admin, northwind, southwind, submit, workboard, score } = await setup();
+    await submit([northwind, southwind]);
     await admin.mutation((api as any).selection.moveToDemos, { projectId: seeded.projectBId, shortlistedVendorIds: [northwind] });
     const board = await workboard();
     expect(board.vendors.map((row: any) => row.vendorName)).toEqual(["Northwind Labs"]);
@@ -72,7 +82,8 @@ describe("Selection stages and the demo shortlist", () => {
   });
 
   test("the shortlist can change during demos, but never to nobody, and going back needs no scores", async () => {
-    const { seeded, admin, northwind, southwind, score } = await setup();
+    const { seeded, admin, northwind, southwind, submit, score } = await setup();
+    await submit([northwind, southwind]);
     await expect(admin.mutation((api as any).selection.moveToDemos, { projectId: seeded.projectBId, shortlistedVendorIds: [] }))
       .rejects.toThrow("Shortlist at least one vendor for the demos.");
     await admin.mutation((api as any).selection.moveToDemos, { projectId: seeded.projectBId, shortlistedVendorIds: [northwind] });
@@ -91,5 +102,25 @@ describe("Selection stages and the demo shortlist", () => {
     const { t, seeded, workboard } = await setup();
     await t.run(async (ctx) => { await ctx.db.patch(seeded.projectBId, { selectionStage: undefined }); });
     expect((await workboard()).vendors.length).toBe(2);
+  });
+
+  test("Demos stay locked until every vendor has submitted or reached their deadline", async () => {
+    const { t, seeded, admin, northwind, southwind, submit } = await setup();
+    await submit([northwind]);
+    await expect(admin.mutation((api as any).selection.moveToDemos, { projectId: seeded.projectBId, shortlistedVendorIds: [northwind] }))
+      .rejects.toThrow("Still waiting for: Southwind Systems.");
+
+    // Southwind's deadline passes without a submission: Demos can open, but Southwind can't be shortlisted.
+    await t.run(async (ctx) => {
+      await ctx.db.insert("projectDeadlines", {
+        companyId: seeded.companyBId, projectId: seeded.projectBId, targetType: "vendor", targetUserId: "southwind-vendor", vendorId: southwind,
+        dueAt: Date.now() - 1000, status: "in-progress", createdAt: Date.now() - 5000, updatedAt: Date.now(),
+      });
+    });
+    await expect(admin.mutation((api as any).selection.moveToDemos, { projectId: seeded.projectBId, shortlistedVendorIds: [northwind, southwind] }))
+      .rejects.toThrow("Only vendors who submitted their answers can be shortlisted. Not submitted: Southwind Systems.");
+    await admin.mutation((api as any).selection.moveToDemos, { projectId: seeded.projectBId, shortlistedVendorIds: [northwind] });
+    await expect(admin.mutation((api as any).selection.setVendorShortlisted, { projectId: seeded.projectBId, vendorId: southwind, shortlisted: true }))
+      .rejects.toThrow("Only vendors who submitted their answers can be shortlisted.");
   });
 });

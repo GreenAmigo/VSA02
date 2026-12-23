@@ -1073,8 +1073,11 @@ export function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId:
     scorerCommentDrafts[commentDraftKey(row.requirementId)] ?? row.ownComment;
   const askForPartlyComment = (requirementId: string) => {
     setNotice({ kind: "error", message: `Partly met needs a comment. Write why ${requirementId} is only partly met, then choose Partly met.` });
-    const box = typeof document !== "undefined" ? document.getElementById(`scorer-comment-${requirementId}`) : null;
-    box?.focus();
+    // Open the requirement if it's folded, then put the cursor in its comment box.
+    setCollapsedRequirementIds((current) => ({ ...current, [requirementId]: false }));
+    if (typeof window !== "undefined") {
+      window.setTimeout(() => document.getElementById(`scorer-comment-${requirementId}`)?.focus(), 0);
+    }
   };
   const completeScorerVendor = useMutation(api.scores.completeScorerVendor);
   const reopenScorerVendor = useMutation(api.scores.reopenScorerVendor);
@@ -1391,50 +1394,7 @@ export function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId:
                 {grid.rows.map((row) => {
                   const isCollapsed = Boolean(collapsedRequirementIds[row.requirementId]);
                   const rowIndex = grid.rows.indexOf(row);
-                  return (
-                    <div
-                      key={row.requirementId}
-                      ref={(element) => { rowRefs.current[row.requirementId] = element; }}
-                      tabIndex={0}
-                      onFocus={(event) => { if (event.target === event.currentTarget) setFocusedRowIndex(rowIndex); }}
-                      onKeyDown={(event) => handleRowKeyDown(event, rowIndex, row)}
-                      aria-label={`${row.requirementId}: ${scoreWord(row.ownScore)}. Press M for Met, N for Not met${partlyMetAllowed ? ", P for Partly met" : ""}, arrow keys to move.`}
-                      className={`rounded-xl border bg-white p-3 outline-none focus:ring-2 focus:ring-sky-500 ${requirementCardClassName(row.type)}`}
-                    >
-                    <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <p className="text-[13px] uppercase tracking-[0.14em] text-slate-600">{row.requirementId}</p>
-                        <p className="text-sm text-slate-900">{row.text}</p>
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          <StatusPill label={requirementTypeLabel(row.type)} className={requirementTypePillClassName(row.type)} />
-                          <StatusPill label={priorityLabel(row.priority)} className={priorityPillClassName(row.priority)} />
-                          <StatusPill
-                            label={`Your score: ${scoreWord(row.ownScore)}`}
-                            className={row.ownScore === 1
-                              ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                              : row.ownScore === 0.5
-                                ? "border-sky-300 bg-sky-50 text-sky-800"
-                              : row.ownScore === 0
-                                ? "border-rose-300 bg-rose-50 text-rose-800"
-                                : "border-amber-300 bg-amber-50 text-amber-800"}
-                          />
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setCollapsedRequirementIds((current) => ({ ...current, [row.requirementId]: !isCollapsed }))}
-                        className="rounded-xl border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 hover:border-slate-400"
-                      >
-                        {isCollapsed ? "Expand" : "Collapse"}
-                      </button>
-                    </div>
-
-                    {isCollapsed ? null : (
-                      <>
-
-                    <div className="grid gap-3 md:grid-cols-2">
-                      <div className="text-sm text-slate-600">
-                        <span className="mb-1 block">Your score</span>
+                  const scoreButtons = (
                         <div className="mt-1 flex flex-wrap gap-4 text-sm text-slate-700">
                           <label className="inline-flex items-center gap-2">
                             <input
@@ -1476,6 +1436,55 @@ export function ScorerScoringPanel({ projectId, scorerDeadlineAt }: { projectId:
                             Met (1)
                           </label>
                         </div>
+                  );
+                  return (
+                    <div
+                      key={row.requirementId}
+                      ref={(element) => { rowRefs.current[row.requirementId] = element; }}
+                      tabIndex={0}
+                      onFocus={(event) => { if (event.target === event.currentTarget) setFocusedRowIndex(rowIndex); }}
+                      onKeyDown={(event) => handleRowKeyDown(event, rowIndex, row)}
+                      aria-label={`${row.requirementId}: ${scoreWord(row.ownScore)}. Press M for Met, N for Not met${partlyMetAllowed ? ", P for Partly met" : ""}, arrow keys to move.`}
+                      className={`rounded-xl border bg-white p-3 outline-none focus:ring-2 focus:ring-sky-500 ${requirementCardClassName(row.type)}`}
+                    >
+                    <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <p className="text-[13px] uppercase tracking-[0.14em] text-slate-600">{row.requirementId}</p>
+                        <p className="text-sm text-slate-900">{row.text}</p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <StatusPill label={requirementTypeLabel(row.type)} className={requirementTypePillClassName(row.type)} />
+                          <StatusPill label={priorityLabel(row.priority)} className={priorityPillClassName(row.priority)} />
+                          <StatusPill
+                            label={`Your score: ${scoreWord(row.ownScore)}`}
+                            className={row.ownScore === 1
+                              ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                              : row.ownScore === 0.5
+                                ? "border-sky-300 bg-sky-50 text-sky-800"
+                              : row.ownScore === 0
+                                ? "border-rose-300 bg-rose-50 text-rose-800"
+                                : "border-amber-300 bg-amber-50 text-amber-800"}
+                          />
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setCollapsedRequirementIds((current) => ({ ...current, [row.requirementId]: !isCollapsed }))}
+                        className="rounded-xl border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 hover:border-slate-400"
+                      >
+                        {isCollapsed ? "Expand" : "Collapse"}
+                      </button>
+                    </div>
+
+                    {/* The score buttons stay visible when the requirement is folded. */}
+                    {isCollapsed ? <div className="mt-1 text-sm text-slate-600">{scoreButtons}</div> : null}
+
+                    {isCollapsed ? null : (
+                      <>
+
+                    <div className="grid gap-3 md:grid-cols-2">
+                      <div className="text-sm text-slate-600">
+                        <span className="mb-1 block">Your score</span>
+                        {scoreButtons}
                       </div>
 
                       <label className="text-sm text-slate-600">
@@ -1867,7 +1876,7 @@ export function AgreedVerdictPanel({ projectId, vendorId, vendorName, requiremen
 export function SelectionStagePanel({ projectId, project, vendors }: {
   projectId: string;
   project: ProjectDetailProject;
-  vendors: Array<{ vendorId: string; vendorName: string; shortlisted: boolean }>;
+  vendors: Array<{ vendorId: string; vendorName: string; shortlisted: boolean; submitted: boolean; dueAt: number | null }>;
 }) {
   const moveToDemos = useMutation(api.selection.moveToDemos);
   const setVendorShortlisted = useMutation(api.selection.setVendorShortlisted);
@@ -1877,7 +1886,18 @@ export function SelectionStagePanel({ projectId, project, vendors }: {
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "success" | "error"; message: string } | null>(null);
-  const isChosen = (vendorId: string) => chosen[vendorId] ?? true;
+  const now = Date.now();
+  // Only vendors who submitted can be shortlisted; others either still have time or missed the deadline.
+  const isChosen = (vendorId: string) => {
+    const vendor = vendors.find((item) => item.vendorId === vendorId);
+    return Boolean(vendor?.submitted) && (chosen[vendorId] ?? true);
+  };
+  const stillAnswering = vendors.filter((vendor) => !vendor.submitted && (vendor.dueAt === null || vendor.dueAt > now));
+  const submissionLabel = (vendor: { submitted: boolean; dueAt: number | null }) => vendor.submitted
+    ? "Submitted"
+    : vendor.dueAt !== null && vendor.dueAt <= now
+      ? "Missed the deadline: not submitted"
+      : `Not submitted yet${vendor.dueAt ? ` (due ${new Date(vendor.dueAt).toLocaleDateString()})` : " (no deadline set)"}`;
 
   const run = async (action: () => Promise<unknown>, success: string, fallback: string) => {
     setBusy(true);
@@ -1930,17 +1950,28 @@ export function SelectionStagePanel({ projectId, project, vendors }: {
         <p className="text-sm text-slate-600">Add vendors to the project first.</p>
       ) : stage === "rfp" ? (
         <>
-          <p className="text-sm text-slate-600">Vendors are answering the requirements; scorers can't score yet. When the demos are arranged, tick the vendors on the shortlist and move the project to the Demos stage.</p>
+          <p className="text-sm text-slate-600">Vendors are answering the requirements; scorers can't score yet. Once every vendor has submitted, or their deadline has passed, tick the vendors on the shortlist and move the project to the Demos stage. Only vendors who submitted can be shortlisted.</p>
           <fieldset className="mt-3 space-y-2">
             <legend className="text-sm font-medium text-slate-900">Shortlist for the demos</legend>
             {vendors.map((vendor) => (
-              <label key={vendor.vendorId} className="flex items-center gap-2 text-sm text-slate-700">
-                <input type="checkbox" checked={isChosen(vendor.vendorId)} onChange={(event) => setChosen((current) => ({ ...current, [vendor.vendorId]: event.target.checked }))} disabled={busy} />
+              <label key={vendor.vendorId} className={`flex flex-wrap items-center gap-2 text-sm ${vendor.submitted ? "text-slate-700" : "text-slate-500"}`}>
+                <input type="checkbox" checked={isChosen(vendor.vendorId)} onChange={(event) => setChosen((current) => ({ ...current, [vendor.vendorId]: event.target.checked }))} disabled={busy || !vendor.submitted} />
                 {vendor.vendorName}
+                <StatusPill
+                  label={submissionLabel(vendor)}
+                  className={vendor.submitted ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-amber-300 bg-amber-50 text-amber-800"}
+                />
               </label>
             ))}
           </fieldset>
-          <button type="button" onClick={() => void handleMoveToDemos()} disabled={busy} className="mt-4 rounded-xl bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:opacity-60">
+          {stillAnswering.length > 0 ? (
+            <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+              Move to Demos unlocks once every vendor has submitted, or their deadline has passed. Still waiting for: {stillAnswering.map((vendor) => vendor.vendorName).join(", ")}.
+            </p>
+          ) : vendors.some((vendor) => !vendor.submitted) ? (
+            <p className="mt-3 text-[13px] text-slate-600">Vendors who missed the deadline can't be shortlisted. To give them more time, extend the vendor deadline (Edit project) before moving on.</p>
+          ) : null}
+          <button type="button" onClick={() => void handleMoveToDemos()} disabled={busy || stillAnswering.length > 0 || !vendors.some((vendor) => vendor.submitted)} className="mt-4 rounded-xl bg-sky-700 px-4 py-2 text-sm font-medium text-white hover:bg-sky-800 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500">
             Move to Demos
           </button>
         </>
@@ -1953,9 +1984,10 @@ export function SelectionStagePanel({ projectId, project, vendors }: {
                 <span className="font-medium text-slate-900">{vendor.vendorName}</span>
                 <span className="flex items-center gap-2">
                   <StatusPill label={vendor.shortlisted ? "Shortlisted" : "Not shortlisted"} className={vendor.shortlisted ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-slate-300 bg-white text-slate-600"} />
+                  {!vendor.submitted && !vendor.shortlisted ? <span className="text-[13px] text-slate-500">Not submitted</span> : null}
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={busy || (!vendor.shortlisted && !vendor.submitted)}
                     onClick={() => void run(
                       () => setVendorShortlisted({ projectId: projectId as Id<"projects">, vendorId: vendor.vendorId as Id<"vendorOrganizations">, shortlisted: !vendor.shortlisted }),
                       vendor.shortlisted ? `${vendor.vendorName} removed from the shortlist.` : `${vendor.vendorName} added to the shortlist.`,

@@ -1,4 +1,5 @@
 import { internalMutation, mutation, query } from "./_generated/server";
+import { effectiveVendorDueAt, getVendorDeadline } from "./vendorDeadlines";
 import { projectScoringScale, scoringScaleValidator } from "./scoringScale";
 import { verifiedIdentityEmail } from "./identityEmail";
 import type { Id } from "./_generated/dataModel";
@@ -3203,15 +3204,21 @@ export const listProjectMembers = query({
         displayName: resolveScorerDisplayName({ enteredByUserId: member.userId, enteredByDisplayName: member.displayName, displayNameByUserId }),
       } : member);
 
-    const vendorRows = projectVendors.map((vendor) => ({
-      _id: vendor.assignmentId,
-      projectId: args.projectId,
-      userId: vendor.vendorId,
-      role: "vendor" as const,
-      displayName: vendor.vendorName,
-      isActive: true,
-      createdAt: vendor.assignedAt,
-      shortlisted: vendor.shortlisted,
+    const vendorRows = await Promise.all(projectVendors.map(async (vendor) => {
+      const { deadline } = await getVendorDeadline(ctx, args.projectId, vendor.vendorId);
+      return {
+        _id: vendor.assignmentId,
+        projectId: args.projectId,
+        userId: vendor.vendorId,
+        role: "vendor" as const,
+        displayName: vendor.vendorName,
+        isActive: true,
+        createdAt: vendor.assignedAt,
+        shortlisted: vendor.shortlisted,
+        // For the Selection stage panel: has the vendor submitted, and when do their answers lock?
+        submitted: deadline?.status === "submitted",
+        dueAt: effectiveVendorDueAt(project, deadline),
+      };
     }));
 
     return [...visibleMembers, ...vendorRows];

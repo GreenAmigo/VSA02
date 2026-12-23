@@ -322,7 +322,7 @@ export function ProjectDashboardPage({ companyId, projectId }: { companyId: stri
         subtitle={`Project dashboard · ${dashboard.selectionStage === "rfp" ? "RFP stage (scoring not open yet)" : "Demos stage"} · ${vendors.length} vendor${vendors.length === 1 ? "" : "s"} · ${dashboard.assignedScorerCount} scorer${dashboard.assignedScorerCount === 1 ? "" : "s"} · scorer deadline ${formatDate(dashboard.scorerDeadlineAt)}`}
         defaultOpen
       >
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm text-slate-600">Show totals from:</p>
           <div role="group" aria-label="Score basis" className="flex rounded-xl border border-slate-300 bg-white p-1 text-sm">
             {([["scorers", "Scorers' scores"], ["vendorSelf", "Vendor self-scores"]] as const).map(([value, label]) => (

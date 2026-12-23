@@ -55,6 +55,7 @@ This is a multi-company app for IT vendor selection. Each company has its own us
 - An admin moves the project to Demos (project page, "Selection stage") and ticks the shortlist (`projectVendors.shortlisted`). Scorers then score shortlisted vendors only, after the demos.
 - Not-shortlisted vendors: not scored, can't lead, don't hold up "scoring complete"; answers kept; vendors are not told. Labelled "Not shortlisted" on the dashboard and report.
 - The shortlist can change during Demos (never to nobody). Moving back to RFP is only possible before any scoring.
+- Move to Demos unlocks only when every vendor has submitted, or reached their own deadline without submitting. Only vendors who submitted can be shortlisted (also when adding during Demos). To give a vendor more time, extend the vendor deadline first.
 - Older projects (no stage stored) count as Demos with every vendor shortlisted (convex/selectionStage.ts).
 - My to-do nudges admins when every vendor has submitted at the RFP stage.
 
@@ -357,6 +358,8 @@ The preview/development seed command must:
 - Leading vendor shows "score / range (percent)", e.g. 184 / 230 (80%).
 - Cancelled and expired invitations fold into "Past invitations" on the People page.
 - Vendors' "Review and submit" sits at the top of their requirements, like the scorers' Mark complete.
+- Folded requirements keep their Not met / (Partly met) / Met buttons visible, for scorers and vendors; choosing Partly met without a comment opens the requirement.
+- Assigned members (project page) is shown to Consultants and company admins only.
 - Light / Dark / Auto switch in the top bar (src/components/theme-toggle.tsx), remembered per browser (localStorage "vs-theme"); Auto follows the device. Dark mode swaps the colour palette in src/app/globals.css (html.dark), so screens keep using the normal light classes: no "dark:" classes needed. The sign-off report (.force-light) and printing always stay light. A tiny script in src/app/layout.tsx sets the mode before the page is drawn.
 
 ## How to work with me
